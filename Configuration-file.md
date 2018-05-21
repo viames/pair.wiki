@@ -19,16 +19,6 @@ By creating different versions of the `config.php` file you can install your web
 
 ## Optional parameters
 
-#### UTC_DATE
-
-The definition of the constant `UTC_DATE` can be omitted from the configuration. By default, the Pair framework converts dates to UTC and stores them through the ActiveRecord child classes in accordance with the UTC TimeZone. Pair uses the PHP DateTime class to handle all dates and automatically executes their conversion when they are displayed to the user based on their TimeZone.
-
-```PHP
-define ('UTC_DATE', FALSE);
-```
-
-Please add this line only if your application should store date according to your Time Zone instead of UTC. This may be easier in the case of applications used only by users who live in the same Time Zone.
-
 #### DB_UTF8
 
 The definition of this constant may be necessary if there are restrictions in the MySQL configuration panel that do not allow all UTF-8 variables to be set as required. This forces all the `character_set_*` and `collation_*` configuration parameters of MySQL to the latest standards that support the extensive charset introduced by smartphones and tablets virtual keyboards. This also solves the problem of storing emoji chars in database fields.
@@ -38,6 +28,16 @@ define ('DB_UTF8', TRUE);
 ```
 
 This constant is added by the installer automatically in case the database does not have the correct configuration to accommodate Pair.
+
+#### UTC_DATE
+
+The definition of the constant `UTC_DATE` can be omitted from the configuration. By default, the Pair framework converts dates to UTC and stores them through the ActiveRecord child classes in accordance with the UTC TimeZone. Pair uses the PHP DateTime class to handle all dates and automatically executes their conversion when they are displayed to the user based on their TimeZone.
+
+```PHP
+define ('UTC_DATE', FALSE);
+```
+
+Please add this line only if your application should store date according to your Time Zone instead of UTC. This may be easier in the case of applications used only by users who live in the same Time Zone.
 
 #### Default timezone
 
