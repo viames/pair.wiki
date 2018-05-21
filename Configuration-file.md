@@ -21,7 +21,7 @@ By creating different versions of the `config.php` file you can install your web
 
 #### DB_UTF8
 
-The definition of this constant may be necessary if there are restrictions in the MySQL configuration panel that do not allow all UTF-8 variables to be set as required. This forces all the `character_set_*` and `collation_*` configuration parameters of MySQL to the latest standards that support the extensive charset introduced by smartphones and tablets virtual keyboards. This also solves the problem of storing [emoji](https://en.wikipedia.org/wiki/Emoji) chars in database fields.
+The definition of this constant may be necessary if there are restrictions in the [MySQL](https://www.mysql.com/) configuration panel that do not allow all [UTF-8](https://en.wikipedia.org/wiki/UTF-8) variables to be set as required. This forces all the `character_set_*` and `collation_*` configuration parameters of MySQL to the latest standards that support the extensive charset introduced by smartphones and tablets virtual keyboards. This also solves the problem of storing [emoji](https://en.wikipedia.org/wiki/Emoji) chars in database fields.
 
 ```PHP
 define ('DB_UTF8', TRUE);
@@ -31,7 +31,7 @@ This constant is added by the installer automatically in case the database does 
 
 #### UTC_DATE
 
-The definition of the constant `UTC_DATE` can be omitted from the configuration. By default, the Pair framework converts dates to UTC and stores them through the ActiveRecord child classes in accordance with the UTC TimeZone. Pair uses the PHP DateTime class to handle all dates and automatically executes their conversion when they are displayed to the user based on their TimeZone.
+The definition of the constant `UTC_DATE` can be omitted from the configuration. By default, the Pair framework converts dates to [UTC](https://en.wikipedia.org/wiki/Coordinated_Universal_Time) TimeZone and stores them through the ActiveRecord child classes in accordance with the UTC TimeZone. Pair uses the PHP DateTime class to handle all dates and automatically executes their conversion when they are displayed to the user based on their TimeZone.
 
 ```PHP
 define ('UTC_DATE', FALSE);
