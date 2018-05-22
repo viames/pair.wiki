@@ -12,4 +12,4 @@ There are also three files in the root, necessary for its operation:
 
 * [.htaccess](https://github.com/Viames/Pair/wiki/htaccess)
 * [config.php](https://github.com/Viames/Pair/wiki/Configuration-file)
-* index.php
+* [index.php](https://github.com/Viames/Pair/wiki/index)
