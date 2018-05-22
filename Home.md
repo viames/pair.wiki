@@ -8,8 +8,8 @@ Welcome to the wiki pages of Pair PHP framework. The folders that Pair expects t
 * vendor
 * widget
 
-There are also two files in the root, necessary for its operation:
+There are also three files in the root, necessary for its operation:
 
-* .htaccess
+* [.htaccess](https://github.com/Viames/Pair/wiki/htaccess)
 * [config.php](https://github.com/Viames/Pair/wiki/Configuration-file)
 * index.php
