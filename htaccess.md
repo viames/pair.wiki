@@ -16,10 +16,16 @@ RewriteRule (.*) index.php
 ```
 
 The rules just mentioned are used to deny direct access to php files, ini and xml, which could give valuable clues to those who maliciously want to explore the web project.
-Depending on the configuration and permissions of the web server on which the project is running, it may be necessary to modify or exclude the second line of the `.htaccess` file.
+Depending on the configuration and permissions of the web server on which the project is running, it may be necessary to modify or comment the second line of the `.htaccess` file.
 
 ```apacheconf
-# Options + FollowSymLinks -Indexes
+# modified
+Options -FollowSymLinks -Indexes
+```
+
+```apacheconf
+# disabled
+# Options +FollowSymLinks -Indexes
 ```
 
 In fact, if the configuration of the server is denied the possibility of modifying one or both of these attributes, an Apache blocking error will be generated when the project is launched.
