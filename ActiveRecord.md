@@ -36,10 +36,10 @@ class Person extends ActiveRecord {
 	protected $id;
 
 	/**
-	 * Property that binds “name” column.
+	 * Property that binds “full_name” column.
 	 * @var string
 	 */
-	protected $name;
+	protected $fullName;
 
 	/**
 	 * Method called by the constructor after populating the object.
@@ -55,15 +55,15 @@ class Person extends ActiveRecord {
 
 In the example there are two constants `TABLE_NAME` and` TABLE_KEY` which define respectively the name of the table connected to this class and its *primary-key* / *compound-key*.
 
-Below is a list of properties linked to the table columns. In the example there are `id` (integer) and` name` (string). Following these, the `init()` method that automatically casts `id` to a PHP integer, although the MySQL driver returns it to PHP as a string.
+Below is a list of properties linked to the table columns. In the example there are `id` (integer) and `fullName` (string). Following these, the `init()` method that automatically casts `id` to a PHP integer, although the MySQL driver returns it to PHP as a string.
 
-The ActiveRecord class expects each property to have a corresponding column in the mapped DB table. This is done automatically by ActiveRecord by converting the DB column names from [snake case](https://en.wikipedia.org/wiki/Snake_case) to the names provided by Pair in [camel case](https://en.wikipedia.org/wiki/Camel_case), for example the `attribute_name` column is linked to the` attributeName` property of the object.
+The ActiveRecord class expects each property to have a corresponding column in the mapped DB table. This is done automatically by ActiveRecord by converting the DB column names from [snake case](https://en.wikipedia.org/wiki/Snake_case) to the names provided by Pair in [camel case](https://en.wikipedia.org/wiki/Camel_case), for example the `attribute_name` column is linked to the` attributeName` property of the object. In the example, the `full_name` column of the `persons` table will automatically be available as the `fullName` property of the `Person` object.
 
-The static method that takes care of this connection is `getBinds()`. If you want to specify another naming system to link fields and properties you can overload this method and return an associative array with this structure: 
+The static method that takes care of this connection is `getBinds()`. You can customize the naming system to link table columns and properties overloading the method and returning an associative array with this structure: 
 
 ```php
 	/**
-	 * Returns array with matching object property name on related db columns.
+	 * Returns array with matching object property name on related table columns.
 	 *
 	 * @return array
 	 */
@@ -101,11 +101,12 @@ A query to the database will retrieve the object identified by the key value and
 Example:
 
 ```PHP
+<?php
 
 $id = 1;
 $person = new Person($id);
 
-print $person->name;
+print $person->fullName;
 ```
 
 The `$person` object has the `id` and `name` properties populated as in the record of db where id = 1.
