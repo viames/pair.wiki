@@ -6,7 +6,7 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * [ActiveRecord](https://github.com/Viames/Pair/wiki/ActiveRecord)
 * Application
 * Breadcrumb
-* Controller
+* [Controller](https://github.com/Viames/Pair/wiki/Controller)
 * Database
 * ErrorLog
 * Form
