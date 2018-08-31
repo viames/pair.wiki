@@ -4,7 +4,7 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 
 * Acl
 * [ActiveRecord](https://github.com/Viames/Pair/wiki/ActiveRecord)
-* Application
+* [Application](https://github.com/Viames/Pair/wiki/Application)
 * Breadcrumb
 * [Controller](https://github.com/Viames/Pair/wiki/Controller)
 * Database
@@ -21,7 +21,7 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * Pagination
 * Plugin
 * PluginInterface
-* Router
+* [Router](https://github.com/Viames/Pair/wiki/Router)
 * Rule
 * Session
 * Template
@@ -34,7 +34,7 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 
 ## Web project structure
 
-The folders that Pair expects to find in the web project are as follows:
+The [Pair_example](https://github.com/viames/Pair_example) is a good starting point to build your new web project in a breeze with Pair PHP framework using the [installer](https://github.com/Viames/Pair_example/wiki/Installer) wizard. As of the example, the folders that Pair expects to find in the web project are as follows:
 
 * [classes](https://github.com/Viames/Pair/wiki/Classes-folder)
 * languages
