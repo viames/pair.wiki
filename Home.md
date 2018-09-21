@@ -7,12 +7,14 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * [Application](https://github.com/Viames/Pair/wiki/Application)
 * Breadcrumb
 * [Controller](https://github.com/Viames/Pair/wiki/Controller)
+* Country
 * Database
 * ErrorLog
-* Form
+* [Form](https://github.com/Viames/Pair/wiki/Form)
 * Group
 * Input
 * Language
+* Locale
 * Logger
 * Menu
 * Model
@@ -37,15 +39,16 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 The [Pair_example](https://github.com/viames/Pair_example) is a good starting point to build your new web project in a breeze with Pair PHP framework using the [installer](https://github.com/Viames/Pair_example/wiki/Installer) wizard. As of the example, the folders that Pair expects to find in the web project are as follows:
 
 * [classes](https://github.com/Viames/Pair/wiki/Classes-folder)
-* languages
 * modules
 * temp
 * templates
+* translations
 * vendor
 * widget
 
-There are also three files in the root, necessary for its operation:
+There are also three files in the root, necessary for its operation, and one optional:
 
 * [.htaccess](https://github.com/Viames/Pair/wiki/htaccess)
 * [config.php](https://github.com/Viames/Pair/wiki/Configuration-file)
 * [index.php](https://github.com/Viames/Pair/wiki/index)
+* [routes.php](https://github.com/Viames/Pair/wiki/Router) _(optional)_

@@ -96,10 +96,8 @@ class PersonsController extends Controller {
 
 	public function getAction() {
 
-		$router = Router::getInstance();
-
 		// get the first available parameter (zero index), that equals to 4
-		$personId = $router->getParam(0);
+		$personId = Router::get(0);
 
 		// load the person with primary-key = 4
 		$person = new Person($personId);
@@ -117,11 +115,11 @@ The following paragraph shows how to set Pair’s custom routes, which will be t
 
 ## Custom routes
 
-When a module is invoked, Pair searches for a file called `router.php` in the module root folder. If found, read definition of custom routes.
+When a module is invoked, Pair searches for a file called `routes.php` in the module root folder. If found, read definition of custom routes.
 
 #### Custom action name
 
-Let’s start by creating a file called `router.php` in the root directory of the` persons` module. The complete path to the file will then be `/myproject/modules/persons/router.php`.
+Let’s start by creating a file called `routes.php` in the root directory of the `persons` module. The complete path to the file will then be `/myproject/modules/persons/routes.php`.
 This will be its content:
 
 ```php
@@ -142,7 +140,7 @@ When invoking the `persons/modifyPerson` URL it routes the request to the contro
 
 In a custom route, you can indicate an alternative name for an action and define the parameters name by preceding it with the colon char `:`.
 
-For example, by declaring the rule in the `router.php` file:
+For example, by declaring the rule in the `routes.php` file:
 
 ```php
 Router::addRoute('/modifyPerson/:personId', 'edit');
@@ -159,14 +157,15 @@ the `editAction` function will be invoked in the controller of the subject modul
 ```php
 <?php
 
-class PersonsController extends Pair\Controller {
+use Pair\Controller;
+use Pair\Router;
+
+class PersonsController extends Controller {
 
 	public function editAction() {
 	
-		$router = Router::getInstance();
-		
 		// 33
-		print $router->getParam('personId');
+		print Router::get('personId');
 
 	}
 	
