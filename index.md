@@ -7,4 +7,26 @@ The following code allows to specify a module by its name that could be run by o
 $app->setGuestModule('cronjob');
 ```
 
+A classic start file to start a Pair application contains the following lines:
 
+```php
+<?php
+
+// initialize composer
+require 'vendor/autoload.php';
+
+// initialize project classes
+require 'classes/classLoader.php';
+
+// start the Application
+$app = Pair\Application::getInstance();
+
+// any API requests
+$app->runApi('api');
+
+// any session
+$app->manageSession();
+
+// start controller and then display
+$app->startMvc();
+```
