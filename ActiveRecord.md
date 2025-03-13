@@ -1,3 +1,5 @@
+# Pair framework: ActiveRecord class
+
 Pair allows the creation of objects related to each respective database table using the ActiveRecord class, based on the homonymous [ActiveRecord pattern](https://en.wikipedia.org/wiki/Active_record_pattern).
 
 The configuration of the objects described above does not require the creation of XML files, as usual, in the ORM. Objects created by the DB records are converted in both directions to the desired PHP type. See further on this page.
@@ -13,33 +15,29 @@ To create a new ActiveRecord class, is necessary to indicate which are the colum
 ```php
 <?php
 
-use Pair\ActiveRecord;
+use Pair\Orm\ActiveRecord;
 
 class Person extends ActiveRecord {
 
 	/**
 	 * Name of related db table.
-	 * @var string
 	 */
 	const TABLE_NAME = 'persons';
 		
 	/**
 	 * Name of the primary-key column.
-	 * @var array
 	 */
 	const TABLE_KEY = ['id'];
 	
 	/**
 	 * Property that binds “id” column.
-	 * @var int
 	 */
-	protected $id;
+	protected int $id;
 
 	/**
 	 * Property that binds “full_name” column.
-	 * @var string
 	 */
-	protected $fullName;
+	protected string $fullName;
 
 	/**
 	 * Method called by the constructor after populating the object.
@@ -124,7 +122,7 @@ Example:
 ```php
 <?php
 
-use Pair\Database;
+use Pair\Orm\Database;
 
 // load  an array of stdClass object with all rows in persons
 $db = Database::getInstance();
@@ -151,8 +149,8 @@ $persons = Person::getAllObjects();
 
 ## Automatic properties cast
 
-Each property of a Pair\ActiveRecord object can be automatically converted to a specific type of PHP.  This happens when an object is requested by loading it from the DB. When an object is to be stored in the DB, a smart reverse conversion occurs.
-It is recommended to call these methods within the init() method available for each Pair\ActiveRecord child object.
+Each property of a Pair\Orm\ActiveRecord object can be automatically converted to a specific type of PHP.  This happens when an object is requested by loading it from the DB. When an object is to be stored in the DB, a smart reverse conversion occurs.
+It is recommended to call these methods within the init() method available for each Pair\Orm\ActiveRecord child object.
 
 The following self-explanatory methods perform the proper conversions when loaded a record from DB and when the object is saved to DB.
 
@@ -170,7 +168,7 @@ This is the most sophisticated method of the series. The date can be set in diff
 
 First assign the TimeZone of the connected user, if there is one, otherwise assign the default TimeZone in the case of a guest or stand-alone process.
 
-Then it distinguishes the different cases in which the date can be indicated. If the constant `UTC_DATE` in [configuration file](https://github.com/Viames/Pair/wiki/Configuration-file) is TRUE and the date is of type integer or consisting of a string of numbers only, then it interprets it as a [timestamp](https://en.wikipedia.org/wiki/Timestamp).
+Then it distinguishes the different cases in which the date can be indicated. If the constant `UTC_DATE` in [configuration file](https://github.com/viames/pair/wiki/Configuration-file) is TRUE and the date is of type integer or consisting of a string of numbers only, then it interprets it as a [timestamp](https://en.wikipedia.org/wiki/Timestamp).
 
 Then check if the date is in date or time format of the dbms and in the case or directly a PHP DateTime object and assign it to the object property.
 

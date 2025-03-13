@@ -1,13 +1,15 @@
+# Pair framework: Controller class
+
 The controller, according to the [MVC](https://en.wikipedia.org/wiki/Model–view–controller) paradigm, manages the user input and communicates to the model the actions to be performed on the data. Some best practices suggest keeping the controller small by moving all operations and data management logic into the model.
 
-The following is an essential controller that performs [CRUD](https://en.wikipedia.org/wiki/Create,_read,_update_and_delete) operations for the Person object, which inherits from [ActiveRecord](https://github.com/Viames/Pair/wiki/ActiveRecord).
+The following is an essential controller that performs [CRUD](https://en.wikipedia.org/wiki/Create,_read,_update_and_delete) operations for the Person object, which inherits from [ActiveRecord](https://github.com/viames/pair/wiki/ActiveRecord).
 
 ```php
 <?php
 
 // Pair namespace
-use Pair\Breadcrumb;
-use Pair\Controller;
+use Pair\Core\Controller;
+use Pair\Html\Breadcrumb;
 
 class PersonsController extends Controller {
 	
@@ -15,9 +17,9 @@ class PersonsController extends Controller {
 	 * Initialize the Breadcrumb.
 	 * {@inheritDoc}
 	 *
-	 * @see Pair\Controller::init()
+	 * @see Pair\Core\Controller::init()
 	 */
-	protected function init() {
+	protected function init(): void {
 		
 		// breadcrumb is now / Home / Persons
 		$breadcrumb = Breadcrumb::getInstance();

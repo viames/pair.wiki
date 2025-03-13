@@ -1,3 +1,5 @@
+# Pair framework: Router class
+
 The Router class takes care of recognizing the requested module, the action to be performed and any additional parameters.
 
 Pair URLs are [search engine friendly](https://en.wikipedia.org/wiki/Search_engine_optimization) by default and very simple to understand.
@@ -12,7 +14,7 @@ URLs follow this pattern:
 
 So, the first parameter immediately after the project root will be the exact name of the module you want to use.
 
-The second parameter is the action to be invoked in the module [Controller](https://github.com/Viames/Pair/wiki/Controller) in the previous paragraph. It is good to remember that the suffix `Action` must be added to the name of the function in the controller to be executed.
+The second parameter is the action to be invoked in the module [Controller](https://github.com/viames/pair/wiki/Controller) in the previous paragraph. It is good to remember that the suffix `Action` must be added to the name of the function in the controller to be executed.
 
 For example, if your application base root is `domain.com`, by calling this URL in the browser:
 
@@ -25,7 +27,7 @@ Pair will try to run the `listAllAction` function on the controller of the `pers
 ```php
 <?php
 
-class PersonsController extends Pair\Controller {
+class PersonsController extends Pair\Core\Controller {
 
 	public function listAllAction() {
 		// code
@@ -49,7 +51,7 @@ To print each of the parameters indicated in the URL, you can use this code:
 ```php
 <?php
 
-use Pair\Router;
+use Pair\Core\Router;
 
 $router = Router::getInstance();
 
@@ -88,9 +90,9 @@ The request runs in the controller and send back raw data via AJAX:
 ```php
 <?php
 
-use Pair\Controller;
-use Pair\Router;
-use Pair\Utilities;
+use Pair\Core\Controller;
+use Pair\Core\Router;
+use Pair\Helpers\Utilities;
 
 class PersonsController extends Controller {
 
@@ -126,7 +128,7 @@ This will be its content:
 <?php
 
 // set namespace
-use Pair\Router;
+use Pair\Core\Router;
 
 // add a custom route
 Router::addRoute('/modifyPerson', 'edit');
@@ -157,8 +159,8 @@ the `editAction` function will be invoked in the controller of the subject modul
 ```php
 <?php
 
-use Pair\Controller;
-use Pair\Router;
+use Pair\Core\Controller;
+use Pair\Core\Router;
 
 class PersonsController extends Controller {
 
