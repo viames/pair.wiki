@@ -2,23 +2,32 @@
 
 Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework, ideal for medium or small web projects. The following list shows all classes that compose it and explains its functionality.
 
+## Assets
+
+* [PairUI.js](https://github.com/viames/pair/wiki/PairUI.js)
+
 ## Namespace
 
 ### Core
+
 * [Application](https://github.com/viames/pair/wiki/Application)
-* Config
 * [Controller](https://github.com/viames/pair/wiki/Controller)
-* Logger
-* Model
+* [Env](https://github.com/viames/pair/wiki/Env)
+* [Logger](https://github.com/viames/pair/wiki/Logger)
+* [Model](https://github.com/viames/pair/wiki/Model)
 * [Router](https://github.com/viames/pair/wiki/Router)
-* View
+* [View](https://github.com/viames/pair/wiki/View)
+
 ### Exceptions
+
 * ApiException
 * AppException
 * CriticalException
 * ErrorCodes
 * PairException
+
 ### Helpers
+
 * Chrf
 * LogBar
 * Mailer
@@ -30,7 +39,9 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * Translator
 * Upload
 * Utilities
+
 ### Html
+
 * FormControls
     * Address
     * Button
@@ -61,7 +72,9 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * Pagination
 * SweetAlert
 * Widget
+
 ### Models
+
 * Acl
 * Audit
 * Country
@@ -80,12 +93,16 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * Token
 * User
 * UserRemember
+
 ### Orm
+
 * [ActiveRecord](https://github.com/viames/pair/wiki/ActiveRecord)
 * [Collection](https://github.com/viames/pair/wiki/Collection)
 * Database
 * Query
+
 ### Services
+
 * AmazonS3
 * AmazonSes
 * ElkLogger
@@ -94,7 +111,9 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * SendMail
 * SmtpMailer
 * TelegramNotifier
+
 ### Traits
+
 * AppTrait
 * LogTrait
 
@@ -123,5 +142,5 @@ The [Pair_boilerplate](https://github.com/viames/pair_boilerplate) is a good sta
 * composer.json
 * composer.lock
 * cronjob.php
-* migrate.php
+* migrate-cli.php
 * [routes.php](https://github.com/viames/pair/wiki/Router) _(optional)_

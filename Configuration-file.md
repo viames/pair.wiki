@@ -4,39 +4,40 @@ The configuration file is named `.env` and contains customizable parameters requ
 
 ```ini
 # Product
-PRODUCT_VERSION = 1.0
-PRODUCT_NAME = Your application name
-UTC_DATE = TRUE
+APP_NAME=Your application name
+APP_VERSION=1.0.0
+APP_ENV=development
+APP_DEBUG=false
+UTC_DATE=false
 
 # Database
-DB_HOST = your_host
-DB_NAME = your_name
-DB_USER = your_user
-DB_PASS = your_pass
-DB_UTF8 = TRUE
+DB_HOST=your_host
+DB_NAME=your_name
+DB_USER=your_user
+DB_PASS=your_pass
+DB_UTF8=true
 
-# Date in locale format
-PAIR_FORM_DATE_FORMAT = d-m-Y
-PAIR_FORM_DATETIME_FORMAT = d-m-Y H:i
-
-# Options
-PAIR_ENVIRONMENT = production
-PAIR_AUDIT_PASSWORD_CHANGED = TRUE
-PAIR_AUDIT_LOGIN_FAILED = TRUE
-PAIR_AUDIT_LOGIN_SUCCESSFUL = TRUE
-PAIR_AUDIT_LOGOUT = TRUE
-PAIR_AUDIT_SESSION_EXPIRED = TRUE
-PAIR_AUDIT_REMEMBER_ME_LOGIN = TRUE
-PAIR_AUDIT_USER_CREATED = TRUE
-PAIR_AUDIT_USER_DELETED = TRUE
-PAIR_AUDIT_USER_CHANGED = TRUE
-PAIR_AUDIT_PERMISSIONS_CHANGED = TRUE
-PAIR_SINGLE_SESSION = TRUE
-PAIR_AUTH_BY_EMAIL = TRUE
+PAIR_AUDIT_ALL=false
+PAIR_SINGLE_SESSION=true
+PAIR_AUTH_BY_EMAIL=true
+PAIR_LOGGER_EMAIL_RECIPIENTS=
+PAIR_LOGGER_EMAIL_THRESHOLD=
+PAIR_LOGGER_TELEGRAM_CHAT_IDS=
+PAIR_LOGGER_TELEGRAM_THRESHOLD=
 
 # Crypt keys
-OPTIONS_CRYPT_KEY = e94g83948g3h345230g3hj4in34Liwu349UB924iuregnIJbweki239
-AES_CRYPT_KEY = AUNE834btg34ung324oi3n5rhg35h239324ng35okn456hj843ybt62
+OPTIONS_CRYPT_KEY=
+AES_CRYPT_KEY=
+
+# Sentry
+SENTRY_DSN=
+
+# Insight Hub
+INSIGHT_HUB_API_KEY=
+INSIGHT_HUB_PERFORMANCE=false
+
+# MySqlDump
+MYSQLDUMP_PATH=
 ```
 
 By creating different versions of the `.env` file you can install your web project on different web servers for different purposes. This is useful, for example, to run a development version, a staging version, and a production version.
@@ -48,7 +49,7 @@ By creating different versions of the `.env` file you can install your web proje
 The definition of this constant may be necessary if there are restrictions in the [MySQL](https://www.mysql.com/) configuration panel that do not allow all [UTF-8](https://en.wikipedia.org/wiki/UTF-8) variables to be set as required. This forces all the `character_set_*` and `collation_*` configuration parameters of MySQL to the latest standards that support the extensive charset introduced by smartphones and tablets virtual keyboards. This also solves the problem of storing [emoji](https://en.wikipedia.org/wiki/Emoji) chars in database fields.
 
 ```ini
-DB_UTF8 = TRUE
+DB_UTF8=true
 ```
 
 This value is added by the installer automatically in case the database does not have the correct configuration to accommodate Pair.
@@ -58,14 +59,14 @@ This value is added by the installer automatically in case the database does not
 The definition of the value `UTC_DATE` can be omitted from the configuration. By default, the Pair framework converts dates to [UTC](https://en.wikipedia.org/wiki/Coordinated_Universal_Time) TimeZone and stores them through the ActiveRecord child classes in accordance with the UTC TimeZone. Pair uses the PHP DateTime class to handle all dates and automatically executes their conversion when they are displayed to the user based on their TimeZone.
 
 ```ini
-UTC_DATE = FALSE
+UTC_DATE=false
 ```
 
 Change this line if your application should store date according to your Time Zone instead of UTC. This may be easier in the case of applications used only by users who live in the same Time Zone.
 
 #### Default timezone
 
-If you are using Pair without forcing the UTC timezone (`UTC_DATE` = FALSE or undefined) and the default timezone was not specified in the php.ini you will get a configuration error. You can avoid the error by adding the following optional code line to the index.php file:
+If you are using Pair without forcing the UTC timezone (`UTC_DATE`=false or undefined) and the default timezone was not specified in the php.ini you will get a configuration error. You can avoid the error by adding the following optional code line to the index.php file:
 
 ```PHP
 date_default_timezone_set('Europe/Rome');
