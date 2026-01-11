@@ -5,6 +5,7 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 ## Assets
 
 * [PairUI.js](https://github.com/viames/pair/wiki/PairUI.js)
+* [PairPush.js](https://github.com/viames/pair/wiki/PairPush.js)
 
 ## Namespace
 
