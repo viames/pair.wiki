@@ -1,462 +1,218 @@
 # Pair framework: Router class
 
-The `Router` class is responsible for parsing the current request URL and exposing:
+`Pair\Core\Router` parses the request URL and resolves:
 
-- the **module** name (`$router->module`);
-- the **action** name (`$router->action`);
-- additional **parameters** (both *path parameters* and *query-string parameters*);
-- pagination and ordering hints (`page-N`, `order-N`).
+* module
+* action
+* path params
+* query params
+* special tokens (`order-*`, `page-*`, `noLog`)
 
-Pair URLs are designed to be **simple and SEO-friendly**.
+It also supports custom routes from `routes.php`.
 
----
+## Standard pattern
 
-## Standard routes
+Default route structure:
 
-Pair uses this default pattern:
+`/module/action/param1/param2/...`
 
-```
-/module/action/param_1/param_2/...
-```
+Example:
 
-Where:
+`/persons/edit/42`
 
-- `module` maps to a module folder: `modules/<module>/`
-- `action` maps to a controller method: `<action>Action()`
+* module: `persons`
+* action: `edit`
+* first param (`Router::get(0)`): `42`
 
-Example request:
-
-```
-/persons/listAll
-```
-
-Pair will call `listAllAction()` on `PersonsController`:
+Controller mapping example:
 
 ```php
-<?php
-
 class PersonsController extends Pair\Core\Controller {
 
-    public function listAllAction()
+    public function editAction(): void
     {
+        $id = Pair\Core\Router::get(0);
         // ...
     }
 
 }
 ```
 
-If the action method does not exist, Pair will show a “resource not found” error to the connected user.
-
----
-
-## Reading route data
-
-Get the router instance:
+## Getting router data
 
 ```php
 use Pair\Core\Router;
 
 $router = Router::getInstance();
+
+$module = $router->module;
+$action = $router->action;
+$id = Router::get(0);
+$status = Router::get('status'); // from query string
 ```
 
-### Module and action
+`Router::get()` and `$router->getParam()` are equivalent accessors.
 
-Module and action are available as properties through magic getter:
+You can also read through magic properties:
 
 ```php
-echo $router->module; // e.g. "persons"
-echo $router->action; // e.g. "edit"
+$module = Router::getInstance()->module;
+$action = Router::getInstance()->action;
 ```
 
-### Path parameters
+## Query-string parsing
 
-Parameters after `/module/action` are stored in the router and can be read by position:
+If URL is:
+
+`/persons/list?status=active&year=2026`
+
+Router stores:
+
+* `status` => `active`
+* `year` => `2026`
+
+So you can read:
 
 ```php
-// URL: /persons/edit/3/24
-
-echo $router->getParam(0); // "3"
-echo $router->getParam(1); // "24"
+$status = Router::get('status');
+$year = Router::get('year');
 ```
 
-Or statically:
+## Special URL tokens
 
-```php
-echo Router::get(0);
-echo Router::get(1);
-```
+After `/module/action`, Router recognizes:
 
----
-
-## Query-string parameters (CGI)
-
-If the URL contains a query string, Pair parses it and stores every `key=value` as router parameters.
+* `order-N` -> sets ordering value (`$router->order`)
+* `page-N` -> sets current page (`$router->getPage()`)
+* `noLog` -> disables AJAX log output (`$router->sendLog() === false`)
 
 Example:
 
-```
-/persons/listAll?status=active&year=2026
-```
+`/persons/list/order-2/page-3/noLog`
 
-Read them by key:
+## Pagination persistence
 
-```php
-echo Router::get('status'); // "active"
-echo Router::get('year');   // "2026"
-```
+`getPage()` persists current page in cookie (scoped by module+action) and defaults to `1`.
 
-> Query-string parameters are stored in the same internal bag as path parameters, but their keys are strings.
-
----
-
-## Special path tokens: ordering, pagination, and logging
-
-After the action segment, Router recognizes some special tokens.
-
-### Ordering (`order-N`)
-
-If Router finds a token like:
-
-```
-/persons/listAll/order-2
-```
-
-it stores the order value (`2`) into `$router->order`.
-
-This is typically used by the View helper `sortable()` (see the `View` documentation) together with `Model::getOrderLimitSql()`.
-
-### Pagination (`page-N`)
-
-If Router finds a token like:
-
-```
-/persons/listAll/page-3
-```
-
-it stores the page number (`3`) and persists it in a cookie (per module + action).
-
-Read the current page:
+You can reset it:
 
 ```php
-$page = $router->getPage(); // int, default 1
+Router::getInstance()->resetPage();
 ```
 
-### Disable logging (`noLog`)
-
-If a token equals `noLog`, Router disables “log display” for the request:
-
-```
-/persons/get/4/noLog
-```
-
-Check it:
+Fallback helper when current page becomes invalid after data changes:
 
 ```php
-if (!Router::getInstance()->sendLog()) {
-    // avoid printing log widgets for this request
-}
-```
-
-This is commonly used for AJAX endpoints that should not render any UI.
-
----
-
-## Building URLs
-
-Router can build internal URLs as `module/action/...` strings (without `BASE_HREF`).
-
-### `Router::getInstance()->getUrl()`
-
-Builds a URL from the current router state:
-
-- includes numeric path params (`$vars` with integer keys)
-- adds `/order-N` when order is set
-- adds `/page-N` when page is set
-- appends query-string when string-key params exist
-
-Example:
-
-```php
-$router = Router::getInstance();
-
-$router->setParam(0, '10');      // /.../10
-$router->setParam('status', '1'); // ?status=1
-
-echo $router->getUrl();
-// persons/listAll/10?status=1
-```
-
-### `Router::getOrderUrl(?int $val = null)`
-
-Returns the current URL with a different `order` value.
-
-```php
-echo $router->getOrderUrl(2); // .../order-2
-echo $router->getOrderUrl(0); // removes ordering token (null/0)
-```
-
-### `Router::getPageUrl(?int $page = null)`
-
-Returns the current URL with a different `page` value.
-
-```php
-echo $router->getPageUrl(1); // .../page-1 (or omitted depending on state)
-```
-
-### `__toString()`
-
-Casting the Router to string returns `module/action` plus raw `vars` joined by `/`.
-
-> Note: `__toString()` does **not** append `order-N`, `page-N`, or query-string parameters.  
-> Use `getUrl()` when you need the full URL.
-
----
-
-## Encoding / decoding parameter values
-
-Router can store “encoded” values that are safe to keep in the URL and then decode them back.
-
-### `setParam(..., $encode = true)` + `get(..., $decode = true)`
-
-```php
-$router = Router::getInstance();
-
-// store an encoded value
-$router->setParam('filters', ['year' => 2026, 'status' => 'active'], true);
-
-// read it back (decoded)
-$filters = Router::get('filters', true);
-```
-
-Use this when you want to keep structured values in a single parameter without worrying about unsafe characters.
-
----
-
-## Custom routes
-
-Pair supports custom, human-friendly routes through `Router::addRoute()`.
-
-Custom routes can be defined in:
-
-1. a root file: `APPLICATION_PATH/routes.php`
-2. a module file: `modules/<module>/routes.php` (loaded after module detection)
-
-### Basic custom action name
-
-Inside `modules/persons/routes.php`:
-
-```php
-<?php
-
-use Pair\Core\Router;
-
-// /persons/modifyPerson  -> action "edit"
-Router::addRoute('/modifyPerson', 'edit');
-```
-
-Calling:
-
-```
-/persons/modifyPerson
-```
-
-invokes `editAction()`.
-
-> The route path must start with `/`. If you omit it, Router will add it automatically.
-
-### Named parameters (`:paramName`)
-
-```php
-Router::addRoute('/modifyPerson/:personId', 'edit');
-```
-
-Calling:
-
-```
-/persons/modifyPerson/33
-```
-
-then:
-
-```php
-echo Router::get('personId'); // "33"
-```
-
-### Regex-constrained parameters (`:name(regex)`)
-
-```php
-// Accept only digits in :id
-Router::addRoute('/editPerson/:id([0-9]+)', 'edit');
-```
-
-Valid:
-
-- `/persons/editPerson/123`
-
-Invalid:
-
-- `/persons/editPerson/12a`
-- `/persons/editPerson/` (missing)
-
-This lets you create multiple routes sharing a prefix while still being unambiguous.
-
----
-
-## Root routes (module-less shortcuts)
-
-Root `routes.php` (in `APPLICATION_PATH`) is evaluated **before** the module is defined.
-This allows “shortcut” URLs like `/login`, `/logout`, `/dashboard`, etc.
-
-Example `APPLICATION_PATH/routes.php`:
-
-```php
-<?php
-
-use Pair\Core\Router;
-
-// /login -> module "user", action "login"
-Router::addRoute('/login', 'login', 'user');
-```
-
-Now:
-
-- `/login` resolves to `user/login`
-
----
-
-## `/ajax` and `/raw` prefixes
-
-Pair historically supported special prefixes:
-
-- `/ajax/...`
-- `/raw/...`
-
-In the current Router implementation, those prefixes are mainly supported for **custom route matching**, because route matching strips them while comparing paths.
-
-Practical rule:
-
-- If you use `/ajax/...` or `/raw/...`, prefer defining the route with an explicit `$module` in `addRoute()`, so Router can still correctly resolve the module.
-
-Example:
-
-```php
-// routes.php
-Router::addRoute('/persons/get/:id([0-9]+)', 'get', 'persons');
-```
-
-This will match both:
-
-- `/persons/get/4`
-- `/ajax/persons/get/4`
-- `/raw/persons/get/4`
-
----
-
-## Pagination persistence and fallback
-
-### Persistent page cookie
-
-`getPage()` reads the current page in this order:
-
-1. `$router->page` (when set during current request)
-2. cookie for `<module + action>` (30 days)
-3. `1`
-
-`setPage()` stores the page in the cookie automatically.
-
-`resetPage()` clears that cookie and resets page to `1`.
-
-### `Router::exceedingPaginationFallback()`
-
-When the current page becomes invalid (e.g. deleting the last item on the last page), you can force a safe fallback:
-
-```php
-use Pair\Core\Router;
-
 Router::exceedingPaginationFallback();
 ```
 
-If the current page is `> 1`, Pair resets the page and redirects to the first page URL.
+## Building URLs
 
----
+```php
+$router = Router::getInstance();
+$url = $router->getUrl();
+$orderUrl = $router->getOrderUrl(2);
+$pageUrl = $router->getPageUrl(4);
+```
 
-## Method reference
+`getUrl()` includes:
 
-### `Router::getInstance(): Router`
+* module/action
+* indexed params
+* `/order-*`
+* `/page-*`
+* query-string params
 
-Returns the router singleton.
+Detailed example:
 
-### `Router::get(int|string $paramIdx, bool $decode = false): ?string`
+```php
+$router = Router::getInstance();
+$router->setParam(0, '42');
+$router->setParam('status', 'active');
+$router->setOrder(2);
+$router->setPage(3);
 
-Reads a parameter (by position or by key) from the current router instance.
+echo $router->getUrl();
+// persons/edit/42/order-2/page-3?status=active
+```
 
-### `Router::parseRoutes(): void`
+## Custom routes
 
-Parses the current request URL and applies:
+Pair loads custom routes from:
 
-1. query-string parsing (`?a=b`)
-2. root routes (`APPLICATION_PATH/routes.php`)
-3. module detection (`MODULE_PATH`)
-4. module routes (`modules/<module>/routes.php`)
-5. standard routing fallback
+* `APPLICATION_PATH/routes.php`
+* `modules/<module>/routes.php`
 
-> Usually called by `Application` during boot.
+Register routes with:
 
-### `Router::getParam(int|string $paramIdx, bool $decode = false): ?string`
+```php
+use Pair\Core\Router;
 
-Instance variant of `Router::get()`.
+Router::addRoute('/modifyPerson', 'edit');
+```
 
-### `Router::setParam(mixed $paramIdx, string $value, bool $encode = false): void`
+Root shortcut with explicit module:
 
-Sets a parameter by index or key. If `$encode=true`, value is encoded for URL safety.
+```php
+Router::addRoute('/login', 'login', 'user');
+```
 
-### `Router::resetParams(): void`
+With named placeholders:
 
-Clears all parameters.
+```php
+Router::addRoute('/article/:slug', 'show');
+```
 
-### `Router::getPage(): int`  
-### `Router::setPage(int $number): void`  
-### `Router::resetPage(): void`
+With regex placeholders:
 
-Pagination helpers with cookie persistence.
+```php
+Router::addRoute('/invoice/:id([0-9]+)', 'detail');
+```
 
-### `Router::setOrder(int $order): void`
+When placeholders are matched, Router stores values into named vars (`slug`, `id`) so `Router::get('id')` works.
 
-Sets the order number used to build `/order-N`.
+Example:
 
-### `Router::setModule(string $moduleName): void`
+```php
+// URL: /invoice/1001
+$invoiceId = Router::get('id'); // "1001"
+```
 
-Sets the module and defines `MODULE_PATH` (only once).
+## Route matching notes
 
-### `Router::setAction(?string $action): void`  
-### `Router::getAction(): ?string`
+* custom routes are checked before standard parsing
+* module-level routes are prefixed with module path automatically
+* URL prefixes `raw/` and `ajax/` are ignored in path matching
 
-Action setters/getters.
+Examples that can match the same custom rule:
 
-### `Router::setDefaults(string $module, string $action): void`  
-### `Router::getDefaultUrl(): string`
+* `/persons/get/4`
+* `/ajax/persons/get/4`
+* `/raw/persons/get/4`
 
-Stores and returns a default URL (useful for “user default landing page” logic).
+## Defaults
 
-### `Router::addRoute(string $path, string $action, ?string $module = null, ?bool $raw = false): void`
+You can set fallback module/action when URL is empty:
 
-Registers a custom route.  
-`$raw` is currently reserved (kept for compatibility).
+```php
+Router::getInstance()->setDefaults('home', 'default');
+```
 
-### `Router::getUrl(): string`  
-### `Router::getOrderUrl(?int $val = null): string`  
-### `Router::getPageUrl(?int $page = null): string`
+Get fallback URL:
 
-URL builders.
+```php
+$defaultUrl = Router::getInstance()->getDefaultUrl(); // "home/default"
+```
 
-### `Router::sendLog(): bool`
+## Encoding/decoding parameters
 
-Returns whether this request should display log UI (can be disabled by `/noLog` token).
+Router can store encoded values via `setParam(..., true)` and decode with `get(..., true)`:
 
----
+```php
+$router = Router::getInstance();
+$router->setParam('stateToken', 'filters:year=2026;status=active', true);
 
-## Notes
+$stateToken = Router::get('stateToken', true);
+```
 
-- Router stores all parameters (path and query-string) in one internal bag.
-- For sorting and pagination, Pair uses simple path tokens (`order-N`, `page-N`) instead of query-string parameters.
-- Prefer custom routes for “pretty URLs” and for shortcut URLs like `/login`.
+See also: [Controller](Controller), [View](View), [Application](Application), [index.php](index).

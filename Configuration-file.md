@@ -1,75 +1,143 @@
-# Pair framework: .env configuration file
+# Pair framework: `.env` configuration
 
-The configuration file is named `.env` and contains customizable parameters required by Pair. In case of subsequent changes after the installation, you can edit it manually.
+Pair reads runtime configuration from `APPLICATION_PATH/.env` through `Pair\Core\Env`.
+
+If the file does not exist, Pair loads internal defaults and can still boot.
+
+## Example `.env`
 
 ```ini
-# Product
-APP_NAME=Your application name
+# Application
+APP_NAME=My Pair App
 APP_VERSION=1.0.0
 APP_ENV=development
-APP_DEBUG=false
-UTC_DATE=false
+APP_DEBUG=true
+
+# Time zone handling
+UTC_DATE=true
 
 # Database
-DB_HOST=your_host
-DB_NAME=your_name
-DB_USER=your_user
-DB_PASS=your_pass
+DB_HOST=localhost
+DB_NAME=app_db
+DB_USER=root
+DB_PASS=secret
 DB_UTF8=true
 
-PAIR_AUDIT_ALL=false
+# Pair behavior
+PAIR_AUDIT_ALL=true
 PAIR_SINGLE_SESSION=true
 PAIR_AUTH_BY_EMAIL=true
+
+# Logging integrations (optional)
 PAIR_LOGGER_EMAIL_RECIPIENTS=
 PAIR_LOGGER_EMAIL_THRESHOLD=
 PAIR_LOGGER_TELEGRAM_CHAT_IDS=
 PAIR_LOGGER_TELEGRAM_THRESHOLD=
 
-# Crypt keys
+# Security / crypt keys (optional but recommended)
 OPTIONS_CRYPT_KEY=
 AES_CRYPT_KEY=
 
-# Sentry
-SENTRY_DSN=
+# OAuth2 (optional)
+OAUTH2_TOKEN_LIFETIME=3600
 
-# Insight Hub
+# Third-party services (optional)
+SENTRY_DSN=
 INSIGHT_HUB_API_KEY=
 INSIGHT_HUB_PERFORMANCE=false
-
-# MySqlDump
 MYSQLDUMP_PATH=
 ```
 
-By creating different versions of the `.env` file you can install your web project on different web servers for different purposes. This is useful, for example, to run a development version, a staging version, and a production version.
+## Environment variants example
 
-## Optional parameters
-
-#### DB_UTF8
-
-The definition of this constant may be necessary if there are restrictions in the [MySQL](https://www.mysql.com/) configuration panel that do not allow all [UTF-8](https://en.wikipedia.org/wiki/UTF-8) variables to be set as required. This forces all the `character_set_*` and `collation_*` configuration parameters of MySQL to the latest standards that support the extensive charset introduced by smartphones and tablets virtual keyboards. This also solves the problem of storing [emoji](https://en.wikipedia.org/wiki/Emoji) chars in database fields.
+### Local development
 
 ```ini
+APP_ENV=development
+APP_DEBUG=true
+UTC_DATE=true
 DB_UTF8=true
 ```
 
-This value is added by the installer automatically in case the database does not have the correct configuration to accommodate Pair.
-
-#### UTC_DATE
-
-The definition of the value `UTC_DATE` can be omitted from the configuration. By default, the Pair framework converts dates to [UTC](https://en.wikipedia.org/wiki/Coordinated_Universal_Time) TimeZone and stores them through the ActiveRecord child classes in accordance with the UTC TimeZone. Pair uses the PHP DateTime class to handle all dates and automatically executes their conversion when they are displayed to the user based on their TimeZone.
+### Production
 
 ```ini
-UTC_DATE=false
+APP_ENV=production
+APP_DEBUG=false
+UTC_DATE=true
+DB_UTF8=true
+PAIR_LOGGER_EMAIL_RECIPIENTS=alerts@example.com
+PAIR_LOGGER_EMAIL_THRESHOLD=error
 ```
 
-Change this line if your application should store date according to your Time Zone instead of UTC. This may be easier in the case of applications used only by users who live in the same Time Zone.
+## Real default values used by `Env`
 
-#### Default timezone
+When `.env` is missing, `Pair\Core\Env::DEFAULTS` is used:
 
-If you are using Pair without forcing the UTC timezone (`UTC_DATE`=false or undefined) and the default timezone was not specified in the php.ini you will get a configuration error. You can avoid the error by adding the following optional code line to the index.php file:
+* `APP_NAME=Pair Application`
+* `APP_VERSION=1.0`
+* `APP_ENV=production`
+* `APP_DEBUG=false`
+* `DB_UTF8=true`
+* `OAUTH2_TOKEN_LIFETIME` from `OAuth2Token::LIFETIME`
+* `PAIR_SINGLE_SESSION=true`
+* `PAIR_AUDIT_ALL=true`
+* `PAIR_AUTH_BY_EMAIL=true`
+* `UTC_DATE=true`
 
-```PHP
+## Type casting rules
+
+`Env::load()` automatically casts unquoted values:
+
+* `true` / `false` -> boolean
+* `123` -> integer
+* `12.5` -> float
+* everything else -> string
+
+Quoted values remain strings:
+
+```ini
+APP_DEBUG="false"   # string, not boolean
+```
+
+## Key options
+
+### `UTC_DATE`
+
+If `true`, Pair forces PHP timezone to UTC (`BASE_TIMEZONE=UTC`) and handles date conversion around UTC-oriented persistence.
+
+If `false`, Pair keeps PHP default timezone behavior.
+
+If your server does not define a default timezone and you set `UTC_DATE=false`, define it explicitly in bootstrap:
+
+```php
 date_default_timezone_set('Europe/Rome');
 ```
 
-You can customize the default timezone for your project by picking an entry from [this list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
+### `DB_UTF8`
+
+If enabled, Pair applies UTF-8/utf8mb4 settings on DB connection startup (`Database::setUtf8unicode()`).
+
+This is useful to avoid charset/collation mismatches and emoji issues.
+
+### `APP_ENV`
+
+Used by `Application::getEnvironment()`:
+
+* `development`
+* `staging`
+* `production` (default)
+
+### `PAIR_SINGLE_SESSION`
+
+Controls whether multiple concurrent sessions for the same user are allowed.
+
+## Best practices
+
+* Keep secrets in `.env`, not in Git.
+* Use different `.env` files per environment (local/staging/production).
+* Prefer booleans/numbers without quotes when you want typed values.
+* Keep `DB_UTF8=true` unless you have a very specific legacy constraint.
+* Keep VAPID private key and API secrets out of frontend-exposed code.
+
+See also: [Env](Env), [Application](Application), [index.php](index).

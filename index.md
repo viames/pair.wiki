@@ -1,42 +1,79 @@
 # Pair framework: index.php
 
-This is the only access point of the project, as foreseen by the monolithic application architecture. This file provides for the initialization of the framework, the possible start up of the API functions, the management of user sessions, the loading of any shared libraries and finally the start of the module according to the [Model-View-Controller](https://en.wikipedia.org/wiki/Model-View-Controller) schema.
+This is the single entry point of a Pair web application. It initializes Composer and starts the framework runtime.
 
-The following code allows to specify a module by its name that could be run by outside the authenticated area. Name of the module is `catalog` in the example.
-
-```php
-// guest module
-$app->setGuestModule('catalog');
-```
-
-A default start file of a Pair application contains the following lines:
+In current Pair versions, the preferred bootstrap is:
 
 ```php
 <?php
 
 use Pair\Core\Application;
 
-// custom user class (optional)
-define ('PAIR_USER_CLASS', 'CustomUser');
-
-// initialize composer
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-// start the Application
+$app = Application::getInstance();
+$app->run();
+```
+
+## Optional configuration in `index.php`
+
+### Add guest modules/actions
+
+Use this if some modules (or actions) must be accessible without authentication.
+
+```php
+$app->guestModule('catalog'); // all actions of catalog module
+$app->guestModule('oauth2');  // common OAuth2 use case
+$app->guestModule('public', ['status', 'ping']); // selected actions only
+```
+
+### Customize API module names
+
+By default, Pair treats `api` as API module. You can extend/override it:
+
+```php
+$app->setApiModules(['api', 'v1']);
+```
+
+### Headless mode (CLI / background scripts)
+
+For scripts that should not render HTML:
+
+```php
+Application::getInstance()
+    ->headless()
+    ->run();
+```
+
+## Extended bootstrap example
+
+If you need app-level startup customization:
+
+```php
+<?php
+
+use Pair\Core\Application;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
 $app = Application::getInstance();
 
-// oAuth2 token creation (optional)
-$app->setGuestModule('oauth2');
+// guest access rules
+$app->guestModule('oauth2');
+$app->guestModule('public', ['status']);
 
-// initialize project classes
-require APPLICATION_PATH . '/classes/classLoader.php';
+// optional: custom API module names
+$app->setApiModules(['api', 'v1']);
 
-// any API requests (optional)
-$app->runApi();
-
-// any session
-$app->manageSession();
-
-// start controller and then display
-$app->startMvc();
+// run API or MVC automatically depending on route
+$app->run();
 ```
+
+## Notes
+
+* `Application::run()` automatically routes either MVC or API requests.
+* Environment variables are loaded from `APPLICATION_PATH/.env`.
+* Pair v3 uses `guestModule(...)` for unauthenticated module/action access.
+* You usually do not need to call separate legacy boot methods manually.
+
+See also: [Application](Application), [Router](Router), [API](API).

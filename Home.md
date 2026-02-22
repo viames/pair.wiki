@@ -1,106 +1,126 @@
 # Pair framework documentation
 
-Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework, ideal for medium or small web projects. The following list shows all classes that compose it and explains its functionality.
+Pair is a compact PHP framework for server-rendered applications, with MVC, ActiveRecord, API helpers, and lightweight frontend utilities in plain JavaScript.
 
-## Assets
+This wiki reflects the current `v3` codebase.
 
-* [PairUI.js](https://github.com/viames/pair/wiki/PairUI.js)
-* [PairPush.js](https://github.com/viames/pair/wiki/PairPush.js)
+## Start here
 
-## Namespace
+* [Application](Application)
+* [Controller](Controller)
+* [Router](Router)
+* [View](View)
+* [Widget](Widget)
+* [Model](Model)
+* [ActiveRecord](ActiveRecord)
+* [Collection](Collection)
+* [Query](Query)
+* [Database](Database)
+* [index.php](index)
+* [.htaccess](htaccess)
+* [.env / configuration](Configuration-file)
+
+## Frontend assets (no build step)
+
+* [PairUI.js](PairUI.js)
+* [PairPush.js](PairPush.js)
+* [PWA helpers (PairPWA/PairSW/PairRouter/PairSkeleton/PairDevice)](PWA)
+* [PwaConfig](PwaConfig)
+* [PwaManifest](PwaManifest)
+
+## API and backend integrations
+
+* [API (ApiController, CrudController, middleware, idempotency)](API)
+* [ApiController](ApiController)
+* [ApiExposable](ApiExposable)
+* [CrudController](CrudController)
+* [ApiResponse](ApiResponse)
+* [Request](Request)
+* [Idempotency](Idempotency)
+* [QueryFilter](QueryFilter)
+* [Middleware](Middleware)
+* [MiddlewarePipeline](MiddlewarePipeline)
+* [CorsMiddleware](CorsMiddleware)
+* [ThrottleMiddleware](ThrottleMiddleware)
+* [Resource](Resource)
+* [RateLimiter](RateLimiter)
+* [AppTrait](AppTrait)
+
+## Push backend
+
+* [PushDispatcher](PushDispatcher)
+* [SubscriptionRepository](SubscriptionRepository)
+* [WebPushSender](WebPushSender)
+* [VapidConfig](VapidConfig)
+* [Notification](Notification)
+* [DeliveryResult](DeliveryResult)
+
+## Main namespaces
 
 ### Core
 
-* [Application](https://github.com/viames/pair/wiki/Application)
-* [Controller](https://github.com/viames/pair/wiki/Controller)
-* [Env](https://github.com/viames/pair/wiki/Env)
-* [Logger](https://github.com/viames/pair/wiki/Logger)
-* [Model](https://github.com/viames/pair/wiki/Model)
-* [Router](https://github.com/viames/pair/wiki/Router)
-* [View](https://github.com/viames/pair/wiki/View)
+* Application
+* Controller
+* Env
+* Logger
+* Model
+* Router
+* View
 
-### Exceptions
+### Api
 
-* ApiException
-* AppException
-* CriticalException
-* ErrorCodes
-* PairException
+* ApiController
+* ApiResponse
+* CrudController
+* Request
+* Resource
+* QueryFilter
+* Middleware
+* MiddlewarePipeline
+* CorsMiddleware
+* ThrottleMiddleware
+* RateLimiter
+* Idempotency
+* OpenApi\\SpecGenerator
+* OpenApi\\SchemaGenerator
+
+### Push
+
+* Notification
+* DeliveryResult
+* SubscriptionRepository
+* WebPushSender
+* PushDispatcher
+* VapidConfig
+
+### Orm
+
+* ActiveRecord
+* Collection
+* Database
+* Query
+* QueryGrammar
+* JoinClause
 
 ### Helpers
 
-* Chrf
+* ChartJs
+* ChartJsDataset
+* DateRange
+* Log
 * LogBar
 * Mailer
+* Markdown
 * Options
 * Plugin
-* PluginInterface
+* PluginBase
 * Post
+* PwaConfig
+* PwaManifest
 * Schedule
 * Translator
 * Upload
 * Utilities
-
-### Html
-
-* FormControls
-    * Address
-    * Button
-    * Checkbox
-    * Color
-    * Date
-    * Datetime
-    * Email
-    * File
-    * Hidden
-    * Image
-    * Month
-    * Number
-    * Password
-    * Search
-    * Select
-    * Tel
-    * Text
-    * Textarea
-    * Time
-    * Url
-* BootstrapMenu
-* Breadcrumb
-* [Form](https://github.com/viames/pair/wiki/Form)
-* FormControl
-* IziToast
-* Menu
-* Pagination
-* SweetAlert
-* Widget
-
-### Models
-
-* Acl
-* Audit
-* Country
-* ErrorLog
-* Group
-* Language
-* Locale
-* Migration
-* Module
-* Oauth2Client
-* Oauth2Token
-* Rule
-* ScheduleLog
-* Session
-* Template
-* Token
-* User
-* UserRemember
-
-### Orm
-
-* [ActiveRecord](https://github.com/viames/pair/wiki/ActiveRecord)
-* [Collection](https://github.com/viames/pair/wiki/Collection)
-* Database
-* Query
 
 ### Services
 
@@ -108,40 +128,53 @@ Welcome to the wiki pages of Pair PHP framework. Pair is a compact PHP framework
 * AmazonSes
 * ElkLogger
 * InsightHub
+* OneSignalNotification
 * Report
 * SendMail
 * SmtpMailer
-* TelegramNotifier
+* StripeGateway
+* TelegramSender
 
-### Traits
+### Html
 
+* Form
+* FormControl + FormControls/*
+* TemplateRenderer
+* Widget
+* Menu
+* BootstrapMenu
+* Breadcrumb
+* Pagination
+* IziToast
+* SweetAlert
+
+### Exceptions / Traits
+
+* ApiException
+* AjaxException
+* AppException
+* CriticalException
+* ErrorCodes
+* PairException
 * AppTrait
 * LogTrait
 
-## Web project structure
+## Typical project structure
 
-The [Pair_boilerplate](https://github.com/viames/pair_boilerplate) is a good starting point to create your new web project in an instant thanks to the PHP Pair framework using the [installer](https://github.com/viames/pair_boilerplate/wiki/installer) wizard. In the created project, you will find the following files and folders structure:
+The [pair_boilerplate](https://github.com/viames/pair_boilerplate) project is the recommended starting point.
 
-* [classes](https://github.com/viames/pair/wiki/Classes-folder)/
+Typical app tree:
+
+* [classes](Classes-folder)/
 * migrations/
 * modules/
 * public/
-  * assets/
-  * css/
-  * img/
-  * js/
-  * [.htaccess](https://github.com/viames/pair/wiki/htaccess)
-  * [index.php](https://github.com/viames/pair/wiki/index)
-  * robots.txt
 * temp/
 * templates/
 * translations/
 * vendor/
 * widget/
-* [.env](https://github.com/viames/pair/wiki/Configuration-file)
-* [.htaccess](https://github.com/viames/pair/wiki/htaccess)
+* [.env](Configuration-file)
+* [.htaccess](htaccess)
 * composer.json
-* composer.lock
-* cronjob.php
-* migrate-cli.php
-* [routes.php](https://github.com/viames/pair/wiki/Router) _(optional)_
+* [routes.php](Router) (optional)
