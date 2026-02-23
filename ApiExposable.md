@@ -4,6 +4,10 @@
 
 It defines API behavior such as filtering, sorting, searchable fields, includes, pagination limits, and validation rules.
 
+## When to use
+
+Use this trait on ActiveRecord models that must be exposed through auto-CRUD endpoints with strict, explicit query/output policies.
+
 ## Main methods
 
 ### `apiConfig(): array`
@@ -72,5 +76,41 @@ Example request:
 `GET /api/faqs?search=payment&sort=-createdAt&filter[isPublished]=1&page=2&perPage=20`
 
 CrudController + QueryFilter will enforce only declared `searchable/sortable/filterable` fields.
+
+## Frequent usage recipes
+
+### Lock down query surface
+
+```php
+public static function apiConfig(): array
+{
+    return [
+        'filterable' => ['status', 'customerId'],
+        'sortable' => ['id', 'createdAt'],
+        'searchable' => ['reference'],
+    ];
+}
+```
+
+### Separate create/update validation strictness
+
+```php
+'rules' => [
+    'create' => [
+        'email' => 'required|email',
+        'name' => 'required|string|max:120',
+    ],
+    'update' => [
+        'email' => 'email',
+        'name' => 'string|max:120',
+    ],
+]
+```
+
+## Common pitfalls
+
+* Exposing internal fields in `filterable`/`sortable`.
+* Forgetting to cap `maxPerPage`.
+* Returning unstable output shape by skipping a dedicated `resource` class.
 
 See also: [CrudController](CrudController), [QueryFilter](QueryFilter), [Resource](Resource).

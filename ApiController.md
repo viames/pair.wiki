@@ -4,6 +4,10 @@
 
 It extends `Pair\Core\Controller` and adds request parsing, auth helpers, and middleware pipeline support.
 
+## When to use
+
+Use `ApiController` as the base for endpoints that return JSON only and need centralized auth/request/middleware behavior.
+
 ## Initialization
 
 When overriding `_init()`, call parent first:
@@ -120,5 +124,41 @@ class ApiController extends BaseApiController {
 
 }
 ```
+
+## Frequent usage recipes
+
+### Authenticated endpoint
+
+```php
+public function profileAction(): void
+{
+    $this->runMiddleware(function () {
+        $user = $this->requireAuth();
+        ApiResponse::respond($user->toArray());
+    });
+}
+```
+
+### Strict JSON POST endpoint
+
+```php
+public function loginAction(): void
+{
+    $payload = $this->requireJsonPost();
+
+    $data = $this->request->validate([
+        'email' => 'required|email',
+        'password' => 'required|string|min:8',
+    ]);
+
+    ApiResponse::respond(['ok' => true, 'email' => $data['email']]);
+}
+```
+
+## Common pitfalls
+
+* Overriding `_init()` without `parent::_init()`.
+* Mixing HTML redirects/views in API actions.
+* Calling `requireBearer()` before setting bearer token from your auth flow.
 
 See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [Middleware](Middleware).

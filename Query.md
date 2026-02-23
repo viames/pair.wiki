@@ -110,4 +110,136 @@ $rows = Query::table('orders o')
     ->get();
 ```
 
+## Additional recipes
+
+### Pagination payload for API endpoints
+
+```php
+$result = Query::table('orders')
+    ->where('status', 'paid')
+    ->paginate(perPage: 25, page: 2);
+
+// ['data' => Collection, 'total' => int, 'per_page' => int, 'current_page' => int, ...]
+```
+
+### Aggregate dashboard query
+
+```php
+$total = Query::table('orders')->where('status', 'paid')->sum('total');
+$count = Query::table('orders')->where('status', 'paid')->count();
+```
+
+### Hydrate directly to ActiveRecord objects
+
+```php
+$users = Query::table('users')
+    ->setModel(\App\Orm\User::class)
+    ->where('active', 1)
+    ->latest('created_at')
+    ->get();
+```
+
+## Frequent usage recipes
+
+### 1) Dynamic filters with nested conditions
+
+```php
+$q = trim((string)(\Pair\Core\Router::get('q') ?? ''));
+
+$rows = Query::table('users')
+    ->where('active', 1)
+    ->whereNested(function (\Pair\Orm\Query $query) use ($q) {
+        if ($q !== '') {
+            $query->where('email', 'like', '%' . $q . '%')
+                  ->orWhere('full_name', 'like', '%' . $q . '%');
+        }
+    })
+    ->orderBy('full_name')
+    ->get();
+```
+
+### 2) `value()` and `pluck()` helpers
+
+```php
+$adminEmail = Query::table('users')
+    ->where('role', 'admin')
+    ->value('email');
+
+$emailsById = Query::table('users')
+    ->where('active', 1)
+    ->pluck('email', 'id'); // [id => email]
+```
+
+### 3) `firstWhere()` for quick lookup
+
+```php
+$row = Query::table('users')
+    ->firstWhere('email', 'ada@example.com');
+```
+
+### 4) `whereExists()` subquery
+
+```php
+$customers = Query::table('users u')
+    ->whereExists(function (\Pair\Orm\Query $q) {
+        $q->from('orders o')
+          ->selectRaw('1')
+          ->whereColumn('o.user_id', 'u.id')
+          ->where('o.status', 'paid');
+    })
+    ->get();
+```
+
+### 5) `joinSub()` for aggregate joins
+
+```php
+$totals = Query::table('orders')
+    ->select('user_id')
+    ->selectRaw('SUM(total) as total_spent')
+    ->groupBy('user_id');
+
+$rows = Query::table('users u')
+    ->leftJoinSub($totals, 't', 't.user_id', '=', 'u.id')
+    ->select('u.id', 'u.email', 't.total_spent')
+    ->orderByDesc('t.total_spent')
+    ->get();
+```
+
+### 6) `unionAll()` for combined feeds
+
+```php
+$a = Query::table('orders')->selectRaw(\"id, 'order' as type, created_at\");
+$b = Query::table('tickets')->selectRaw(\"id, 'ticket' as type, created_at\");
+
+$feed = $a->unionAll($b)
+    ->orderByDesc('created_at')
+    ->limit(50)
+    ->get();
+```
+
+### 7) Row locking in transaction
+
+```php
+\Pair\Orm\Database::start();
+
+try {
+    $account = Query::table('accounts')
+        ->where('id', 1)
+        ->lockForUpdate()
+        ->first();
+
+    // perform balance update...
+    \Pair\Orm\Database::commit();
+} catch (\Throwable $e) {
+    \Pair\Orm\Database::rollback();
+    throw $e;
+}
+```
+
+## Common pitfalls
+
+* Mixing raw SQL and builder bindings inconsistently.
+* Forgetting deterministic `orderBy()` before pagination.
+* Using `lockForUpdate()` outside a transaction.
+
 See also: [Database](Database), [ActiveRecord](ActiveRecord), [Collection](Collection), [QueryFilter](QueryFilter).

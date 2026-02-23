@@ -108,3 +108,38 @@ These helpers support:
 * `setUtf8unicode()` is automatically used when `DB_UTF8=true` in app boot.
 
 See also: [Query](Query), [ActiveRecord](ActiveRecord), [Configuration-file](Configuration-file).
+
+## Additional implementation examples
+
+### Prepared SELECT with named parameters
+
+```php
+$users = Database::load(
+    'SELECT id, email FROM users WHERE created_at >= :from AND active = :active',
+    [':from' => '2026-01-01 00:00:00', ':active' => 1],
+    Database::OBJECT_LIST
+);
+```
+
+### Insert using `insertObject()`
+
+```php
+$row = new stdClass();
+$row->email = 'hello@example.com';
+$row->active = 1;
+$row->createdAt = new DateTimeImmutable('now');
+
+Database::getInstance()->insertObject('users', $row);
+```
+
+### Update using `updateObject()`
+
+```php
+$row = new stdClass();
+$row->email = 'updated@example.com';
+
+$key = new stdClass();
+$key->id = 42;
+
+Database::getInstance()->updateObject('users', $row, $key);
+```

@@ -4,6 +4,10 @@
 
 It works with classes implementing `Pair\Api\Middleware`.
 
+## When to use
+
+Use the pipeline when you need deterministic request guards (CORS, throttling, auth, tenancy checks) before action logic.
+
 ## Public methods
 
 ### `add(Middleware $middleware): static`
@@ -65,5 +69,11 @@ $this->runMiddleware(function () {
     ApiResponse::respond(['ok' => true]);
 });
 ```
+
+## Common pitfalls
+
+* Middleware that never calls `$next($request)` (unintentional request blocking).
+* Middleware that calls `$next()` multiple times.
+* Side effects (headers/state) executed after destination already sent output.
 
 See also: [Middleware](Middleware), [CorsMiddleware](CorsMiddleware), [ThrottleMiddleware](ThrottleMiddleware), [ApiController](ApiController).

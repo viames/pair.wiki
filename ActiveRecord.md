@@ -259,6 +259,109 @@ Returns TRUE if object's cache has been previously set, FALSE otherwise. Expect 
 
 Reset to cache variable by its name.
 
+## Frequently used methods (quick reference)
+
+Static:
+
+* `find(int|string|array $primaryKey): ?static`
+* `findOrFail(int|string|array $primaryKey): static`
+* `all(): Collection`
+* `query(): Query`
+* `where(...)`, `whereIn(...)`, `whereBetween(...)`, `whereNull(...)`
+* `latest(string $column = 'created_at'): Query`
+* `oldest(string $column = 'created_at'): Query`
+* `countAllObjects(array $filters = []): int`
+
+Instance:
+
+* `store(): bool`, `create(): bool`, `update(mixed $properties = null): bool`
+* `updateNotNull(): bool`
+* `delete(): bool`, `isDeletable(): bool`
+* `reload(): void`, `hasChanged(): bool`
+* `populateByRequest(): bool`
+* `toArray(): array`, `toJson(int $options = 0): string`
+* `getErrors(): array`, `getLastError(): false|string`, `resetErrors()`
+
+## Frequent usage patterns
+
+### 1) Find-or-fail flow
+
+```php
+try {
+    $person = \App\Orm\Person::findOrFail(42);
+} catch (\Throwable $e) {
+    // handle missing row / invalid key
+}
+```
+
+### 2) Conditional list query
+
+```php
+$persons = \App\Orm\Person::where('active', 1)
+    ->whereBetween('created_at', ['2026-01-01', '2026-12-31'])
+    ->latest('created_at')
+    ->get();
+```
+
+### 3) Create and update with `store()`
+
+```php
+$person = new \App\Orm\Person();
+$person->fullName = 'Ada Lovelace';
+$person->email = 'ada@example.com';
+$person->store(); // create
+
+$person->email = 'ada.lovelace@example.com';
+$person->store(); // update
+```
+
+### 4) Partial update with `updateNotNull()`
+
+```php
+$person = \App\Orm\Person::find(42);
+
+if ($person) {
+    $person->fullName = 'Ada Byron Lovelace';
+    $person->email = null; // ignored by updateNotNull()
+    $person->updateNotNull();
+}
+```
+
+### 5) Request -> model population
+
+```php
+$person = \App\Orm\Person::find(42) ?? new \App\Orm\Person();
+$person->populateByRequest();
+
+if (!$person->store()) {
+    $errors = $person->getErrors();
+}
+```
+
+### 6) Safe delete with constraint check
+
+```php
+$person = \App\Orm\Person::find(42);
+
+if ($person && $person->isDeletable()) {
+    $person->delete();
+}
+```
+
+### 7) Serialize to API payload
+
+```php
+$person = \App\Orm\Person::find(42);
+$payload = $person ? $person->toArray() : [];
+$json = $person ? $person->toJson(JSON_UNESCAPED_UNICODE) : '{}';
+```
+
+## Common pitfalls
+
+* Calling `store()` without required fields: always inspect `getErrors()`.
+* Using `updateNotNull()` when null assignment is intentionally required.
+* Skipping `reload()` in long-running processes after external DB changes.
+
 ## Error handling
 
 Errors that occur during the execution of ActiveRecord methods, but also errors that are added from the outside, are handled by the following methods.
@@ -278,3 +381,57 @@ Returns an array with all error messages logged in the system.
 #### resetErrors ()
 
 Reset the error list. It is useful for endlessly running processes, such as a daemon emulation for the Linux system.
+
+## Quick reference (modern API)
+
+Frequently used static methods:
+
+* `find(int|string|array $primaryKey): ?static`
+* `findOrFail(int|string|array $primaryKey): static`
+* `all(): Collection`
+* `query(): Query`
+* `where(...)`, `whereIn(...)`, `whereBetween(...)`
+* `latest(string $column = 'created_at'): Query`
+* `oldest(string $column = 'created_at'): Query`
+* `orderBy(string $column, string $direction = 'asc'): Query`
+* `exists(mixed $keys): bool`
+
+Frequently used instance methods:
+
+* `store(): bool`, `create(): bool`, `update(mixed $properties = null): bool`
+* `delete(): bool`, `isDeletable(): bool`
+* `reload(): void`, `hasChanged(): bool`
+* `toArray(): array`, `toJson(int $options = 0): string`
+* `getRelateds(?string $refClass = null): Collection`
+* `populateByRequest(): bool`
+
+## Practical recipes
+
+### Create and update a row
+
+```php
+$person = new Person();
+$person->fullName = 'Ada Lovelace';
+$person->store(); // INSERT
+
+$person->fullName = 'Ada Byron Lovelace';
+$person->store(); // UPDATE
+```
+
+### Query using the fluent builder from the model class
+
+```php
+$active = Person::where('active', 1)
+    ->orderBy('full_name')
+    ->get();
+```
+
+### Safe load with explicit failure
+
+```php
+try {
+    $person = Person::findOrFail(42);
+} catch (\Throwable $e) {
+    // not found or invalid key
+}
+```

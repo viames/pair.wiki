@@ -2,6 +2,10 @@
 
 `Pair\Api\CorsMiddleware` handles CORS headers and preflight requests.
 
+## When to use
+
+Use this middleware for browser-facing APIs that require cross-origin requests.
+
 ## Constructor
 
 ```php
@@ -49,5 +53,11 @@ $this->middleware(new \Pair\Api\CorsMiddleware([
 
 * With wildcard origin (`*`), middleware returns `Access-Control-Allow-Origin: *`.
 * With explicit origin list, middleware echoes matched origin and sends `Vary: Origin`.
+
+## Common pitfalls
+
+* Putting CORS middleware after auth/throttle and breaking preflight `OPTIONS`.
+* Using wildcard origin in production when credentials/sensitive endpoints are involved.
+* Forgetting to allow custom headers used by clients (`Idempotency-Key`, tenant headers, etc.).
 
 See also: [MiddlewarePipeline](MiddlewarePipeline), [ThrottleMiddleware](ThrottleMiddleware), [API](API).

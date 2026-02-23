@@ -409,3 +409,27 @@ $model->pagination->count = $model->countItems(Person::class);
 - `Model` is not an `ActiveRecord`. It **coordinates queries and lists**, while records represent rows.
 - Always ensure `pagination` is available before calling list methods (`getItems()`, `getOrderLimitSql()`, `getActiveRecordObjects()`).
 - For more complex lists, override `getQuery()` and use `$optionalQuery` when needed.
+
+## Quick reference of extension points
+
+* `_init(): void` for model setup.
+* `getOrderOptions(): array` to map router order IDs to SQL fragments.
+* `getQuery(string $class): Query|string` as the base list query.
+* `getItems(...)` and `countItems(...)` as the standard paginated pair.
+* `addError()`, `getErrors()`, `getLastError()` for model-level validation/business errors.
+
+## Practical pattern: custom filtered query
+
+```php
+protected function getQuery(string $class): \Pair\Orm\Query|string
+{
+    $q = \Pair\Core\Router::get('q');
+    $query = \Pair\Orm\Query::table($class::TABLE_NAME);
+
+    if ($q) {
+        $query->where('full_name', 'like', '%' . $q . '%');
+    }
+
+    return $query;
+}
+```

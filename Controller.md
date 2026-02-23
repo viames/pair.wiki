@@ -201,3 +201,59 @@ Keep controller methods thin:
 Avoid heavy data logic in controller actions.
 
 See also: [Model](Model), [View](View), [Router](Router), [Application](Application).
+
+## Quick reference (controller workflow)
+
+* `_init()` for module bootstrap, guards, defaults.
+* `loadModel()` / `loadModelForActions()` for action-specific model switching.
+* `setView()` to select non-default layout/view class.
+* `renderView()` to explicitly render the active view.
+* `getObjectRequestedById()` for route-driven entity loading.
+* `raiseError()` / `redirectWithError()` for validation + UX error flow.
+* `lang()` / `getState()` convenience proxies.
+
+## End-to-end pattern: guard + load + PRG
+
+```php
+class OrdersController extends \Pair\Core\Controller {
+
+    protected function _init(): void
+    {
+        if (!$this->app->currentUser) {
+            $this->redirectWithError('Please login first', 'user/login');
+        }
+    }
+
+    public function editAction(): void
+    {
+        try {
+            $order = $this->getObjectRequestedById(\App\Orm\Order::class);
+
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                $order->note = trim($_POST['note'] ?? '');
+
+                if ($order->store()) {
+                    $this->toastRedirect('Saved', 'Order updated', 'orders/list');
+                    return;
+                }
+
+                $this->raiseError($order);
+            }
+
+            $this->order = $order;
+            $this->setView('edit');
+        } catch (\Throwable $e) {
+            $this->redirectWithError($e->getMessage(), 'orders/list');
+        }
+    }
+}
+```
+
+## Action-level model specialization
+
+```php
+protected function _init(): void
+{
+    $this->loadModelForActions('exportModel', ['exportCsv', 'exportXlsx']);
+}
+```

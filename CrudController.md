@@ -98,4 +98,59 @@ $this->crud('users', User::class, [
 ]);
 ```
 
-See also: [API](API), [ApiController](ApiController), [QueryFilter](QueryFilter), [Resource](API).
+## Frequent usage recipes
+
+### Register multiple resources with different policies
+
+```php
+protected function _init(): void
+{
+    parent::_init();
+
+    $this->crud('users', \App\Orm\User::class, [
+        'filterable' => ['email', 'active', 'groupId'],
+        'sortable' => ['id', 'email', 'createdAt'],
+        'searchable' => ['email', 'fullName'],
+        'defaultSort' => '-id',
+        'perPage' => 20,
+        'maxPerPage' => 100,
+        'includes' => ['group'],
+    ]);
+
+    $this->crud('orders', \App\Orm\Order::class, [
+        'filterable' => ['status', 'customerId'],
+        'sortable' => ['id', 'createdAt', 'total'],
+        'defaultSort' => '-createdAt',
+    ]);
+}
+```
+
+### Custom action alongside auto-CRUD
+
+```php
+public function statsAction(): void
+{
+    $this->requireAuth();
+
+    \Pair\Api\ApiResponse::respond([
+        'users' => \App\Orm\User::countAllObjects(),
+        'orders' => \App\Orm\Order::countAllObjects(),
+    ]);
+}
+```
+
+### Inspect resource registration at runtime
+
+```php
+$slugs = $this->getRegisteredResources();
+$usersConfig = $this->getResourceConfig('users');
+```
+
+## Common pitfalls
+
+* Registering a model class that is not a valid `ActiveRecord`.
+* Overly broad `filterable` fields can expose internal columns.
+* Missing `resource` transformer when you need strict output contracts.
+* Assuming includes are automatic without declaring `includes` in config.
+
+See also: [API](API), [ApiController](ApiController), [QueryFilter](QueryFilter), [Resource](Resource), [ApiExposable](ApiExposable).

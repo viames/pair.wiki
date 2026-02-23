@@ -432,3 +432,30 @@ class UsersViewDefault extends View {
 ```
 
 ---
+
+## Quick reference of high-use methods
+
+* `assign($name, $val): void`
+* `display(?string $name = null): void`
+* `lang(string $key, string|array|null $vars = null, bool $warning = true): string`
+* `getPaginationBar(): string`
+* `mustUsePagination(array $itemsToShow): bool`
+* `sortable(string $title, int $ascOrder, int $descOrder): void`
+* `setState($name, $value): void`, `getState($name): mixed`
+* `noData(?string $customMessage = null): void`
+
+## Practical pattern: filters + pagination persistence
+
+```php
+protected function render(): void
+{
+    $search = \Pair\Core\Router::get('q') ?? (string)($this->getState('users.q') ?? '');
+    $this->setState('users.q', $search);
+
+    $items = $this->model->getItems(\App\Orm\User::class);
+    $this->pagination->count = $this->model->countItems(\App\Orm\User::class);
+
+    $this->assign('q', $search);
+    $this->assign('items', $items);
+}
+```

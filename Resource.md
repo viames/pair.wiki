@@ -74,4 +74,61 @@ In model API config:
 
 Then `CrudController` automatically uses your transformer.
 
+## Frequent usage recipes
+
+### Include nested relation data
+
+```php
+class UserResource extends \Pair\Api\Resource {
+
+    public function toArray(): array
+    {
+        $u = $this->data;
+
+        return [
+            'id' => (int)$u->id,
+            'email' => (string)$u->email,
+            'group' => $u->groupId ? [
+                'id' => (int)$u->groupId
+            ] : null,
+        ];
+    }
+}
+```
+
+### Stable API formatting (dates, booleans, nullable fields)
+
+```php
+class OrderResource extends \Pair\Api\Resource {
+
+    public function toArray(): array
+    {
+        $o = $this->data;
+
+        return [
+            'id' => (int)$o->id,
+            'total' => (float)$o->total,
+            'paid' => (bool)$o->paid,
+            'createdAt' => $o->formatDateTime('createdAt', 'Y-m-d H:i:s'),
+            'note' => $o->note ? (string)$o->note : null,
+        ];
+    }
+}
+```
+
+### Use collection transformation in custom actions
+
+```php
+$orders = \App\Orm\Order::latest()->limit(50)->get();
+$data = \App\Api\Resources\OrderResource::collection($orders);
+
+\Pair\Api\ApiResponse::respond($data);
+```
+
+## Common pitfalls
+
+* Leaking internal model fields by returning raw `toArray()` everywhere.
+* Inconsistent types across endpoints (string vs int/bool).
+* Heavy N+1 relation calls inside `toArray()` without caching strategy.
+
 See also: [CrudController](CrudController), [ApiExposable](ApiExposable), [ApiResponse](ApiResponse).

@@ -109,4 +109,55 @@ Checks if content-type includes `application/json`.
 
 Returns client IP using `REMOTE_ADDR`.
 
+## Frequent usage recipes
+
+### Validate optional and required fields
+
+```php
+$data = $this->request->validate([
+    'email' => 'required|email|max:120',
+    'age' => 'int|min:18',
+    'newsletter' => 'bool',
+]);
+```
+
+### Merge GET + JSON payload
+
+```php
+// GET /api/users?page=2 with JSON body {"status":"active"}
+$all = $this->request->all();
+// ['page' => '2', 'status' => 'active']
+```
+
+### Bearer + idempotency extraction
+
+```php
+$token = $this->request->bearerToken();
+$key = $this->request->idempotencyKey();
+
+if (!$token) {
+    \Pair\Api\ApiResponse::error('AUTH_TOKEN_MISSING');
+}
+```
+
+### Replay-aware handling
+
+```php
+if ($this->request->isReplayRequest()) {
+    // optional relaxed branch for offline queue retries
+}
+```
+
+## Validation behavior notes
+
+* `validate()` returns only validated keys.
+* For non-required fields, missing values are skipped.
+* On error, response is sent immediately through `ApiResponse::error('INVALID_FIELDS', ...)`.
+
+## Common pitfalls
+
+* Assuming JSON body is always present on POST/PUT.
+* Forgetting that `all()` lets JSON override same-named query keys.
+* Treating `int` rule output as already casted integer (cast explicitly if needed).
+
 See also: [API](API), [ApiResponse](ApiResponse), [Idempotency](Idempotency).

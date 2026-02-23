@@ -16,6 +16,34 @@ This wiki reflects the current `v3` codebase.
 * [Collection](Collection)
 * [Query](Query)
 * [Database](Database)
+* [JoinClause](JoinClause)
+* [QueryGrammar](QueryGrammar)
+* [Options](Options)
+* [Utilities](Utilities)
+* [Translator](Translator)
+* [Upload](Upload)
+* [FormControl](FormControl)
+* [IziToast](IziToast)
+* [SweetAlert](SweetAlert)
+* [Menu](Menu)
+* [Pagination](Pagination)
+* [Locale](Locale)
+* [User](User)
+* [Session](Session)
+* [OAuth2Token](OAuth2Token)
+* [Acl](Acl)
+* [Rule](Rule)
+* [Template](Template)
+* [PushSubscription](PushSubscription)
+* [UserRemember](UserRemember)
+* [SmtpMailer](SmtpMailer)
+* [LogBar](LogBar)
+* [ChartJs](ChartJs)
+* [Markdown](Markdown)
+* [Text](Text)
+* [Select](Select)
+* [Checkbox](Checkbox)
+* [Textarea](Textarea)
 * [index.php](index)
 * [.htaccess](htaccess)
 * [.env / configuration](Configuration-file)
@@ -45,6 +73,8 @@ This wiki reflects the current `v3` codebase.
 * [Resource](Resource)
 * [RateLimiter](RateLimiter)
 * [AppTrait](AppTrait)
+* [SpecGenerator](SpecGenerator)
+* [SchemaGenerator](SchemaGenerator)
 
 ## Push backend
 
@@ -54,6 +84,80 @@ This wiki reflects the current `v3` codebase.
 * [VapidConfig](VapidConfig)
 * [Notification](Notification)
 * [DeliveryResult](DeliveryResult)
+* [TemplateRenderer](TemplateRenderer)
+
+## Integrations
+
+* [Mailer](Mailer)
+* [SendMail](SendMail)
+* [AmazonS3](AmazonS3)
+* [AmazonSes](AmazonSes)
+* [StripeGateway](StripeGateway)
+* [TelegramSender](TelegramSender)
+* [OneSignalNotification](OneSignalNotification)
+* [AircallClient](AircallClient)
+* [Report](Report)
+* [ElkLogger](ElkLogger)
+* [InsightHub](InsightHub)
+
+## Core operations
+
+* [Schedule](Schedule)
+* [ScheduleLog](ScheduleLog)
+* [DateRange](DateRange)
+* [Plugin](Plugin)
+* [PluginBase](PluginBase)
+* [Module](Module)
+* [OAuth2Client](OAuth2Client)
+* [Audit](Audit)
+* [ErrorLog](ErrorLog)
+* [Log](Log)
+* [LogTrait](LogTrait)
+* [Group](Group)
+* [Language](Language)
+* [Country](Country)
+* [Migration](Migration)
+* [ChartJsDataset](ChartJsDataset)
+* [Post](Post)
+
+## Navigation and menus
+
+* [Menu](Menu)
+* [BootstrapMenu](BootstrapMenu)
+* [MenuEntry](MenuEntry)
+* [Breadcrumb](Breadcrumb)
+* [Pagination](Pagination)
+
+## Form controls (additional)
+
+* [Address](Address)
+* [Button](Button)
+* [Color](Color)
+* [Date](Date)
+* [Datetime](Datetime)
+* [Email](Email)
+* [File](File)
+* [Hidden](Hidden)
+* [Image](Image)
+* [Meter](Meter)
+* [Month](Month)
+* [Number](Number)
+* [Password](Password)
+* [Progress](Progress)
+* [Search](Search)
+* [Tel](Tel)
+* [Time](Time)
+* [Toggle](Toggle)
+* [Url](Url)
+
+## Exceptions
+
+* [PairException](PairException)
+* [AppException](AppException)
+* [ApiException](ApiException)
+* [AjaxException](AjaxException)
+* [CriticalException](CriticalException)
+* [ErrorCodes](ErrorCodes)
 
 ## Main namespaces
 
@@ -126,6 +230,7 @@ This wiki reflects the current `v3` codebase.
 
 * AmazonS3
 * AmazonSes
+* AircallClient
 * ElkLogger
 * InsightHub
 * OneSignalNotification

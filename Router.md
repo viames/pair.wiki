@@ -216,3 +216,64 @@ $stateToken = Router::get('stateToken', true);
 ```
 
 See also: [Controller](Controller), [View](View), [Application](Application), [index.php](index).
+
+## Quick reference (high-use methods)
+
+Read route context:
+
+* `Router::get(int|string $paramIdx, bool $decode = false): ?string`
+* `getParam(int|string $paramIdx, bool $decode = false): ?string`
+* `getAction(): ?string`
+* `getPage(): int`
+* `sendLog(): bool`
+
+Write/update route context:
+
+* `setModule(string $moduleName): void`
+* `setAction(?string $action): void`
+* `setParam(mixed $paramIdx, string $value, bool $encode = false): void`
+* `setOrder(int $order): void`
+* `setPage(int $number): void`
+* `resetParams(): void`
+* `resetPage(): void`
+
+Route config and URLs:
+
+* `addRoute(string $path, string $action, ?string $module = null, ?bool $raw = false)`
+* `setDefaults(string $module, string $action): void`
+* `getDefaultUrl(): string`
+* `getUrl(): string`
+* `getOrderUrl(?int $val = null): string`
+* `getPageUrl(?int $page = null): string`
+
+## End-to-end pattern: list page with stable URL state
+
+```php
+$router = \Pair\Core\Router::getInstance();
+
+// /orders/list/order-2/page-3?status=paid
+$status = \Pair\Core\Router::get('status') ?? 'all';
+$order = $router->order ?? 0;
+$page = $router->getPage();
+
+// build URL for "next page, same filters/order"
+$nextPageUrl = $router->getPageUrl($page + 1);
+```
+
+## End-to-end pattern: custom route with named placeholder
+
+`routes.php`:
+
+```php
+\Pair\Core\Router::addRoute('/invoice/:id([0-9]+)', 'detail', 'billing');
+```
+
+Controller:
+
+```php
+public function detailAction(): void
+{
+    $invoiceId = (int)\Pair\Core\Router::get('id');
+    // load invoice...
+}
+```

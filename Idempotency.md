@@ -56,4 +56,50 @@ Clears lock file, useful in explicit rollback/error flows.
 * Always call `storeResponse(...)` before sending final success response.
 * Keep TTL aligned with retry windows used by clients/offline queues.
 
+## Frequent usage recipes
+
+### Full safe flow with rollback cleanup
+
+```php
+use Pair\Api\Idempotency;
+use Pair\Api\ApiResponse;
+
+Idempotency::respondIfDuplicate($this->request, 'orders:create', 86400);
+
+try {
+    $payload = $this->request->validate([
+        'customerId' => 'required|int',
+        'amount' => 'required|numeric|min:0.01',
+    ]);
+
+    $result = [
+        'orderId' => 2241,
+        'customerId' => (int)$payload['customerId'],
+    ];
+
+    Idempotency::storeResponse($this->request, 'orders:create', $result, 201, 86400);
+    ApiResponse::respond($result, 201);
+} catch (\Throwable $e) {
+    Idempotency::clearProcessing($this->request, 'orders:create');
+    throw $e;
+}
+```
+
+### Same key, different payload protection
+
+If the same idempotency key is reused with a different body/URI/method hash, Pair returns `CONFLICT`. This protects against accidental key reuse bugs in clients.
+
+### Optional behavior without key
+
+```php
+// no idempotency header -> method returns true and request continues normally
+Idempotency::respondIfDuplicate($this->request, 'payments:create');
+```
+
+## Common pitfalls
+
+* Forgetting `clearProcessing()` in exception paths.
+* Using generic scopes that collide across operations.
+* Storing huge response payloads unnecessarily in idempotency files.
+
 See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [PWA](PWA).

@@ -318,6 +318,73 @@ Pair does not force a SPA framework. Instead, you can **incrementally** add JS a
 
 Registers a stylesheet.
 
+## Quick reference (high-use methods)
+
+Boot/runtime:
+
+* `getInstance(): Application`
+* `run(): void`
+* `headless(bool $on = true): static`
+* `isCli(): bool`
+* `getEnvironment(): string`
+* `setApiModules(array|string $modules): void`
+
+Navigation/session:
+
+* `redirect(?string $url = null, bool $externalUrl = false): void`
+* `setUserClass(string $class): void`
+* `setCurrentUser(User $user): void`
+* `guestModule(string $moduleName, array $allowedActions = []): void`
+
+UI notifications:
+
+* `toast(...)`, `toastError(...)`
+* `toastRedirect(...)`, `toastErrorRedirect(...)`
+* `modal(...)`, `persistentModal(...)`
+
+State and caching:
+
+* `setState(...)`, `getState(...)`, `unsetState(...)`
+* `setPersistentState(...)`, `getPersistentState(...)`, `unsetPersistentState(...)`
+* `putActiveRecordCache(...)`, `getActiveRecordCache(...)`
+
+Assets/layout helpers:
+
+* `loadCss(...)`, `loadScript(...)`, `loadManifest(...)`, `loadPwaScripts(...)`
+* `styles(): string`, `scripts(): string`
+* `pageTitle(...)`, `pageHeading(...)`, `menuUrl(...)`
+
+## End-to-end pattern: POST/Redirect/GET with flash state
+
+```php
+$app = \Pair\Core\Application::getInstance();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $payload = ['email' => trim($_POST['email'] ?? '')];
+
+    if (!filter_var($payload['email'], FILTER_VALIDATE_EMAIL)) {
+        $app->setPersistentState('signup.errors', ['Invalid email']);
+        $app->setPersistentState('signup.old', $payload);
+        $app->toastErrorRedirect('Validation error', 'Check your input', 'user/signup');
+        return;
+    }
+
+    $app->toastRedirect('Account created', 'Welcome', 'user/login');
+    return;
+}
+```
+
+## End-to-end pattern: headless CLI script
+
+```php
+$app = \Pair\Core\Application::getInstance()->headless();
+
+if (\Pair\Core\Application::isCli()) {
+    // run maintenance task without HTML/session output
+    (new CleanupService())->run();
+}
+```
+
 ```php
 $app->loadCss('/assets/app.css');
 ```

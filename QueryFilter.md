@@ -63,4 +63,56 @@ Effects:
 * `perPage` is clamped to configured maximum.
 * Sparse fieldsets (`fields`) and includes (`include`) are parsed but actual response shaping depends on `Resource`/transform logic.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [ActiveRecord](ActiveRecord).
+## Frequent usage recipes
+
+### Full query example
+
+`GET /api/users?filter[active]=1&filter[groupId]=2,3&search=ada&sort=-createdAt,email&page=2&perPage=30&fields=id,email,active&include=group`
+
+Typical effects:
+
+* `active = 1`
+* `group_id IN (2,3)` (through model binds)
+* search across configured searchable fields
+* order by `created_at DESC`, then `email ASC`
+* page 2, size 30 (bounded by `maxPerPage`)
+* sparse output fields and allowed includes parsed
+
+### Typical model API config
+
+```php
+public static function getApiConfig(): array
+{
+    return [
+        'filterable' => ['id', 'email', 'active', 'groupId'],
+        'sortable' => ['id', 'email', 'createdAt'],
+        'searchable' => ['email', 'fullName'],
+        'includes' => ['group'],
+        'defaultSort' => '-id',
+        'perPage' => 20,
+        'maxPerPage' => 100,
+    ];
+}
+```
+
+### Manual use outside CrudController
+
+```php
+$request = new \Pair\Api\Request();
+$filter = new \Pair\Api\QueryFilter(\App\Orm\User::class, $request, \App\Orm\User::getApiConfig());
+
+$total = $filter->count();
+$result = $filter->apply();
+
+$query = $result['query'];
+$rows = \Pair\Orm\Database::load($query->toSql(), $query->getBindings());
+```
+
+## Common pitfalls
+
+* Expecting filters on fields not listed in `filterable`.
+* Assuming `fields` automatically enforces DB-level select (it is response shaping).
+* Forgetting bind names: filters use model property names, not raw DB column names.
+* Relying on `sort` input without whitelisting in `sortable`.
+
+See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [ActiveRecord](ActiveRecord), [Resource](Resource).

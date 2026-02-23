@@ -51,6 +51,51 @@ Returns:
 ApiResponse::paginated($rows, 2, 20, 95);
 ```
 
+## Frequent usage recipes
+
+### Validation failure mapping
+
+```php
+ApiResponse::error('INVALID_FIELDS', [
+    'errors' => [
+        'email' => 'The field email must be a valid email address',
+        'age' => 'The field age must be an integer',
+    ]
+]);
+```
+
+### Domain conflict response
+
+```php
+ApiResponse::error('CONFLICT', [
+    'detail' => 'Order is already paid'
+]);
+```
+
+### Paginated list payload
+
+```php
+$page = max(1, (int)$this->request->query('page', 1));
+$perPage = max(1, min(100, (int)$this->request->query('perPage', 20)));
+$total = 187;
+$rows = [['id' => 1], ['id' => 2]];
+
+ApiResponse::paginated($rows, $page, $perPage, $total);
+```
+
+### Runtime custom error registry
+
+```php
+ApiResponse::registerErrors([
+    'ORDER_ALREADY_SHIPPED' => [
+        'httpCode' => 409,
+        'message' => 'Order already shipped'
+    ]
+]);
+
+ApiResponse::error('ORDER_ALREADY_SHIPPED', ['orderId' => 2241]);
+```
+
 ## Custom application errors
 
 Register app-specific error codes:
@@ -75,5 +120,11 @@ ApiResponse::error('PROFILE_NOT_COMPLETE');
 * Custom errors override built-in ones if keys collide.
 * Extra payload keys are sanitized to string keys only.
 * The actual output uses `Utilities::jsonResponse()` / `Utilities::jsonError()`.
+
+## Common pitfalls
+
+* Sending unknown error codes without registering them (falls back to `INTERNAL_SERVER_ERROR`).
+* Returning mixed output before `ApiResponse::*` (breaks JSON responses).
+* Forgetting consistent error-code vocabulary across endpoints.
 
 See also: [API](API), [Request](Request), [Idempotency](Idempotency).

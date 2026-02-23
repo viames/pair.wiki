@@ -33,6 +33,13 @@ $this->runMiddleware(function () {
 
 Execution order is FIFO (first added = first executed).
 
+Recommended order:
+
+1. `CorsMiddleware`
+2. `ThrottleMiddleware`
+3. custom auth/tenant middleware
+4. action destination
+
 ## Built-in middleware
 
 ### `CorsMiddleware`
@@ -79,5 +86,73 @@ class RequireJsonMiddleware implements Middleware {
 
 }
 ```
+
+## Additional middleware examples
+
+### Require Bearer token header
+
+```php
+use Pair\Api\Middleware;
+use Pair\Api\Request;
+use Pair\Api\ApiResponse;
+
+class RequireBearerMiddleware implements Middleware {
+
+    public function handle(Request $request, callable $next): void
+    {
+        if (!$request->bearerToken()) {
+            ApiResponse::error('AUTH_TOKEN_MISSING');
+        }
+
+        $next($request);
+    }
+}
+```
+
+### Require custom tenant header
+
+```php
+class RequireTenantMiddleware implements \Pair\Api\Middleware {
+
+    public function handle(\Pair\Api\Request $request, callable $next): void
+    {
+        $tenant = $request->header('X-Tenant-Id');
+
+        if (!$tenant) {
+            \Pair\Api\ApiResponse::error('BAD_REQUEST', [
+                'detail' => 'Missing X-Tenant-Id header'
+            ]);
+        }
+
+        $next($request);
+    }
+}
+```
+
+## End-to-end usage pattern
+
+```php
+protected function _init(): void
+{
+    parent::_init();
+
+    $this->middleware(new \Pair\Api\CorsMiddleware());
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(120, 60));
+    $this->middleware(new RequireBearerMiddleware());
+}
+
+public function ordersAction(): void
+{
+    $this->runMiddleware(function () {
+        \Pair\Api\ApiResponse::respond(['ok' => true]);
+    });
+}
+```
+
+## Common pitfalls
+
+* Calling `$next()` more than once inside a middleware.
+* Mutating global state in middleware without clear ownership.
+* Putting CORS middleware after auth/throttle and breaking preflight handling.
 
 See also: [RateLimiter](RateLimiter), [Request](Request), [API](API).

@@ -103,6 +103,13 @@ $this->runMiddleware(function () {
 });
 ```
 
+Production order suggestion:
+
+1. CORS middleware first (preflight short-circuit).
+2. Throttle middleware second.
+3. Authentication/authorization middleware after transport checks.
+4. Endpoint action last.
+
 ## Authentication helpers
 
 Inside `ApiController`:
@@ -127,6 +134,86 @@ $result = ['orderId' => 123, 'saved' => true];
 Idempotency::storeResponse($this->request, 'orders:create', $result, 201);
 ApiResponse::respond($result, 201);
 ```
+
+## End-to-end recipes
+
+### Authenticated JSON endpoint with validation
+
+```php
+public function createOrderAction(): void
+{
+    $this->runMiddleware(function () {
+        $this->requireAuth();
+        $this->requireJsonPost();
+
+        $data = $this->request->validate([
+            'customerId' => 'required|int',
+            'amount' => 'required|numeric|min:0.01',
+            'currency' => 'required|string|max:3',
+        ]);
+
+        $order = new \App\Orm\Order();
+        $order->customerId = (int)$data['customerId'];
+        $order->amount = (float)$data['amount'];
+        $order->currency = strtoupper((string)$data['currency']);
+
+        if (!$order->store()) {
+            ApiResponse::error('INVALID_OBJECT_DATA', ['errors' => $order->getErrors()]);
+        }
+
+        ApiResponse::respond(['id' => $order->getId()], 201);
+    });
+}
+```
+
+### Idempotent create endpoint
+
+```php
+public function createPaymentAction(): void
+{
+    $this->requireAuth();
+    $this->requireJsonPost();
+
+    Idempotency::respondIfDuplicate($this->request, 'payments:create');
+
+    try {
+        $payload = $this->request->validate([
+            'orderId' => 'required|int',
+            'amount' => 'required|numeric|min:0.01',
+        ]);
+
+        $result = ['paymentId' => 9911, 'orderId' => (int)$payload['orderId']];
+        Idempotency::storeResponse($this->request, 'payments:create', $result, 201);
+        ApiResponse::respond($result, 201);
+    } catch (\Throwable $e) {
+        Idempotency::clearProcessing($this->request, 'payments:create');
+        throw $e;
+    }
+}
+```
+
+### Auto-CRUD + custom endpoint in same controller
+
+```php
+protected function _init(): void
+{
+    parent::_init();
+    $this->crud('users', \App\Orm\User::class);
+}
+
+public function meAction(): void
+{
+    $user = $this->requireAuth();
+    ApiResponse::respond($user->toArray());
+}
+```
+
+## Common pitfalls
+
+* Overriding `ApiController::_init()` and forgetting `parent::_init()`.
+* Returning non-JSON output (echo/print) in API actions.
+* Running `lockForUpdate()` logic without transaction control.
+* Using idempotency key without `clearProcessing()` in failure paths.
 
 ## OpenAPI helpers
 
@@ -157,5 +244,13 @@ Use them to build machine-readable API docs from your resource/controller metada
 * [RateLimiter](RateLimiter)
 * [Query](Query)
 * [Database](Database)
+* [SpecGenerator](SpecGenerator)
+* [SchemaGenerator](SchemaGenerator)
+* [PairException](PairException)
+* [AppException](AppException)
+* [ApiException](ApiException)
+* [AjaxException](AjaxException)
+* [CriticalException](CriticalException)
+* [ErrorCodes](ErrorCodes)
 * [PairPush.js](PairPush.js)
 * [PWA](PWA)
