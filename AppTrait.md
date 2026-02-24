@@ -28,7 +28,7 @@ It is used by core controllers and is useful in custom classes that need app-lev
 * `loadCss(string $href): void`
 * `loadScript(string $src, bool $defer = false, bool $async = false, array $attribs = []): void`
 * `loadManifest(string $href): void`
-* `loadPwaScripts(string $assetsPath = '/assets', bool $includePairUi = false, bool $includePairPush = false): void`
+* `loadPwaScripts(string $assetsPath = '/assets', bool $includePairUi = false, bool $includePairPush = false, bool $includePairPasskey = false): void`
 
 ### Redirect and toasts
 

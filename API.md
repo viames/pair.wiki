@@ -14,6 +14,9 @@ Pair includes a native API layer designed for JSON endpoints with authentication
 * `Pair\Api\Idempotency`
 * `Pair\Api\Resource`
 * `Pair\Api\QueryFilter`
+* `Pair\Api\PasskeyController`
+* `Pair\Services\PasskeyAuth`
+* `Pair\Models\UserPasskey`
 
 ## Minimal API controller
 
@@ -135,6 +138,25 @@ Idempotency::storeResponse($this->request, 'orders:create', $result, 201);
 ApiResponse::respond($result, 201);
 ```
 
+## Passkey/WebAuthn endpoints
+
+Pair provides `PasskeyController` for ready-to-use endpoints:
+
+* `POST /api/passkey/login/options`
+* `POST /api/passkey/login/verify`
+* `POST /api/passkey/register/options` (requires authenticated session)
+* `POST /api/passkey/register/verify` (requires authenticated session)
+* `GET /api/passkey/list` (requires authenticated session)
+* `DELETE /api/passkey/revoke/{id}` (requires authenticated session)
+
+Minimal setup:
+
+```php
+class ApiController extends \Pair\Api\PasskeyController {}
+```
+
+Frontend integration is usually done with `PairPasskey.js`.
+
 ## End-to-end recipes
 
 ### Authenticated JSON endpoint with validation
@@ -232,6 +254,9 @@ Use them to build machine-readable API docs from your resource/controller metada
 * [ApiController](ApiController)
 * [ApiExposable](ApiExposable)
 * [CrudController](CrudController)
+* [PasskeyController](PasskeyController)
+* [PasskeyAuth](PasskeyAuth)
+* [UserPasskey](UserPasskey)
 * [Request](Request)
 * [ApiResponse](ApiResponse)
 * [Idempotency](Idempotency)
@@ -252,5 +277,6 @@ Use them to build machine-readable API docs from your resource/controller metada
 * [AjaxException](AjaxException)
 * [CriticalException](CriticalException)
 * [ErrorCodes](ErrorCodes)
+* [PairPasskey.js](PairPasskey.js)
 * [PairPush.js](PairPush.js)
 * [PWA](PWA)

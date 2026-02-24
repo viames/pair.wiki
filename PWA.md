@@ -10,6 +10,7 @@ Default asset location in installed projects:
 * `public/assets/PairSkeleton.js`
 * `public/assets/PairDevice.js`
 * `public/assets/PairPush.js`
+* `public/assets/PairPasskey.js`
 * `public/assets/PairUI.js`
 
 ## What each file does
@@ -20,6 +21,7 @@ Default asset location in installed projects:
 * `PairSkeleton.js`: loading skeleton toggles via `data-skeleton`.
 * `PairDevice.js`: wrappers around browser device APIs (permissions/geolocation/etc.).
 * `PairPush.js`: push subscription lifecycle helper.
+* `PairPasskey.js`: Passkey/WebAuthn helper for login/registration/credential management.
 
 ## Frontend quick start
 
@@ -30,6 +32,7 @@ Default asset location in installed projects:
 <script src="/assets/PairSkeleton.js" defer></script>
 <script src="/assets/PairDevice.js" defer></script>
 <script src="/assets/PairPush.js" defer></script>
+<script src="/assets/PairPasskey.js" defer></script>
 ```
 
 ```html
@@ -110,12 +113,16 @@ await PairPWA.fetchWithQueue('/api/orders/save', {
 * Service workers require HTTPS (except localhost).
 * Keep pages usable even without JS (progressive enhancement).
 * Keep manifest linked in `<head>`.
-* Use one service worker URL consistently when combining `PairPWA` and `PairPush`.
+* Use one service worker URL consistently when combining `PairPWA`, `PairPush`, and `PairPasskey`.
 
 ## Related pages
 
 * [PairUI.js](PairUI.js)
 * [PairPush.js](PairPush.js)
+* [PairPasskey.js](PairPasskey.js)
+* [PasskeyController](PasskeyController)
+* [PasskeyAuth](PasskeyAuth)
+* [UserPasskey](UserPasskey)
 * [PwaConfig](PwaConfig)
 * [PwaManifest](PwaManifest)
 * [PushDispatcher](PushDispatcher)

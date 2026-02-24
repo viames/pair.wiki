@@ -35,6 +35,7 @@ This wiki reflects the current `v3` codebase.
 * [Rule](Rule)
 * [Template](Template)
 * [PushSubscription](PushSubscription)
+* [UserPasskey](UserPasskey)
 * [UserRemember](UserRemember)
 * [SmtpMailer](SmtpMailer)
 * [LogBar](LogBar)
@@ -52,6 +53,7 @@ This wiki reflects the current `v3` codebase.
 
 * [PairUI.js](PairUI.js)
 * [PairPush.js](PairPush.js)
+* [PairPasskey.js](PairPasskey.js)
 * [PWA helpers (PairPWA/PairSW/PairRouter/PairSkeleton/PairDevice)](PWA)
 * [PwaConfig](PwaConfig)
 * [PwaManifest](PwaManifest)
@@ -60,6 +62,7 @@ This wiki reflects the current `v3` codebase.
 
 * [API (ApiController, CrudController, middleware, idempotency)](API)
 * [ApiController](ApiController)
+* [PasskeyController](PasskeyController)
 * [ApiExposable](ApiExposable)
 * [CrudController](CrudController)
 * [ApiResponse](ApiResponse)
@@ -72,6 +75,7 @@ This wiki reflects the current `v3` codebase.
 * [ThrottleMiddleware](ThrottleMiddleware)
 * [Resource](Resource)
 * [RateLimiter](RateLimiter)
+* [PasskeyAuth](PasskeyAuth)
 * [AppTrait](AppTrait)
 * [SpecGenerator](SpecGenerator)
 * [SchemaGenerator](SchemaGenerator)
@@ -174,6 +178,7 @@ This wiki reflects the current `v3` codebase.
 ### Api
 
 * ApiController
+* PasskeyController
 * ApiResponse
 * CrudController
 * Request
@@ -237,6 +242,7 @@ This wiki reflects the current `v3` codebase.
 * Report
 * SendMail
 * SmtpMailer
+* PasskeyAuth
 * StripeGateway
 * TelegramSender
 
