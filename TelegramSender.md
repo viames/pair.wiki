@@ -35,4 +35,4 @@ Photo example:
 $tg->photo($chatId, '/tmp/report.png', 'Daily report');
 ```
 
-See also: [Logger](Logger), [ElkLogger](Home), [API](API).
+See also: [Logger](Logger), [ElkLogger](ElkLogger), [API](API).

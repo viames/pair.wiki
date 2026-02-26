@@ -1,169 +1,90 @@
 # Pair framework: PairPush.js
 
-`/assets/PairPush.js` is a small client-side helper that simplifies **Web Push Notifications** in Pair applications.
+`/assets/PairPush.js` is the browser helper for Web Push subscription lifecycle in Pair applications.
 
-It provides a minimal API to:
+It focuses on:
+- capability checks
+- service worker registration
+- permission handling
+- subscription + backend sync
+- unsubscription + backend cleanup
 
-- detect Web Push support (`isSupported()`);
-- register the service worker (`registerServiceWorker()`);
-- request notification permission (`requestPermission()`);
-- subscribe/unsubscribe and **sync** the subscription with your backend (`subscribe()` / `unsubscribe()`).
-
-PairPush is intentionally simple: it does not try to implement a full notification framework. It focuses on the few operations your app needs to manage push subscriptions.
-
----
-
-## Why PairPush
-
-Web Push requires several moving parts:
-
-- Service Worker registration
-- Permissions
-- Push subscription (`PushManager.subscribe()`)
-- Passing subscription data to your server
-- Unsubscribing and cleaning the server-side state
-
-PairPush standardizes those steps in a single file with a consistent interface.
-
----
+PairPush is intentionally simple: it does not try to implement a full notification framework.
 
 ## Installation
 
-Place the file in your public assets:
-
-- `public/assets/PairPush.js`
-
-Include it in your main layout (before your page scripts):
+Place the file in public assets and include it in your layout:
 
 ```html
 <script src="/assets/PairPush.js"></script>
 ```
 
-PairPush is exposed as:
+Global object:
 
 ```js
 window.PairPush
 ```
 
----
-
 ## Requirements
 
-To use Web Push, your app typically needs:
+- HTTPS (or localhost in development)
+- a valid service worker (`/sw.js` or custom path)
+- a VAPID public key
+- backend endpoints for storing/removing subscriptions
+- `Notification` API availability if you use `getPermission()` / `requestPermission()`
 
-- **HTTPS** (required by most browsers for service workers and push features).
-- A working **service worker file** (default: `/sw.js`).
-- A valid **VAPID public key** for push subscriptions.
-- Backend endpoints to store/remove subscriptions:
-  - `POST /push/subscribe` (default)
-  - `POST /push/unsubscribe` (default)
+Default backend endpoints:
 
-> PairPush only handles client-side subscription management and sending data to your backend.  
-> Delivering push messages (via your push provider / web-push library) is a server-side responsibility.
-
----
+- `POST /push/subscribe`
+- `POST /push/unsubscribe`
 
 ## Quick start
 
-### 1) Create a service worker (`public/sw.js`)
-
-Minimal example (shows a notification when a push message arrives):
-
-```js
-self.addEventListener('push', (event) => {
-  const data = event.data ? event.data.json() : {};
-  const title = data.title || 'Notification';
-  const options = {
-    body: data.body || '',
-    icon: data.icon || undefined,
-    data: data.data || {},
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
-});
-
-// optional: react to click
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/';
-  event.waitUntil(clients.openWindow(url));
-});
-```
-
-### 2) Register the SW, request permission, subscribe
-
 ```html
+<button type="button" id="enablePush">Enable notifications</button>
+
 <script>
-(async () => {
+const button = document.getElementById('enablePush');
 
-  // 1) check browser support
+button.addEventListener('click', async () => {
   if (!PairPush.isSupported()) {
-    console.warn('Web Push not supported in this browser.');
+    alert('Web Push not supported in this browser');
     return;
   }
 
-  // 2) register service worker
-  await PairPush.registerServiceWorker('/sw.js');
-
-  // 3) ask permission (must be triggered by a user gesture in many browsers)
-  const permission = await PairPush.requestPermission();
-
-  if (permission !== 'granted') {
-    console.log('Notifications not granted:', permission);
+  if (typeof Notification === 'undefined') {
+    alert('Notification API not available in this browser');
     return;
   }
 
-  // 4) subscribe and sync with backend
-  const subscription = await PairPush.subscribe({
-    vapidPublicKey: 'YOUR_VAPID_PUBLIC_KEY',
-    subscribeUrl: '/push/subscribe',
-  });
+  try {
+    await PairPush.registerServiceWorker('/sw.js');
 
-  console.log('Subscribed:', subscription.endpoint);
+    const permission = await PairPush.requestPermission();
+    if (permission !== 'granted') {
+      console.log('Permission not granted:', permission);
+      return;
+    }
 
-})();
+    const subscription = await PairPush.subscribe({
+      vapidPublicKey: window.APP_VAPID_PUBLIC_KEY,
+      subscribeUrl: '/push/subscribe',
+      swUrl: '/sw.js'
+    });
+
+    console.log('Push enabled:', subscription.endpoint);
+  } catch (error) {
+    console.error('Unable to enable push', error);
+  }
+});
 </script>
 ```
 
----
-
-## Backend endpoints
-
-PairPush expects two endpoints (customizable via options):
-
-### `POST /push/subscribe`
-
-Receives:
-
-```json
-{
-  "subscription": { "...": "PushSubscription object" }
-}
-```
-
-Your backend should:
-- associate the subscription with the authenticated user (or device/session),
-- store `endpoint` + `keys` (p256dh, auth), and any metadata you need.
-
-### `POST /push/unsubscribe`
-
-Receives:
-
-```json
-{
-  "endpoint": "https://push-service/.../endpoint"
-}
-```
-
-Your backend should remove the subscription for that endpoint.
-
----
-
-## API Reference
+## API reference
 
 ### `PairPush.isSupported(): boolean`
 
-Checks whether the current browser supports the required APIs:
+Checks if required browser APIs are available:
 
 - `navigator.serviceWorker`
 - `window.PushManager`
@@ -172,132 +93,231 @@ Example:
 
 ```js
 if (!PairPush.isSupported()) {
-  alert('Push notifications are not supported on this device/browser.');
+  // hide push toggle UI
+  document.querySelector('[data-enable-push]')?.setAttribute('hidden', 'hidden');
 }
 ```
 
----
-
 ### `PairPush.registerServiceWorker(swUrl = '/sw.js'): Promise<ServiceWorkerRegistration>`
 
-Registers the service worker.
+Registers the service worker used for push subscription.
 
-- Throws an error if push is not supported.
+- throws if push is not supported
 
 Example:
 
 ```js
-await PairPush.registerServiceWorker('/sw.js');
+const registration = await PairPush.registerServiceWorker('/sw.js');
+console.log('SW scope:', registration.scope);
 ```
-
----
 
 ### `PairPush.getPermission(): Promise<string>`
 
-Returns the current notification permission status.
+Returns current notification permission (`default`, `granted`, `denied`).
 
-Possible values are typically:
-
-- `default`
-- `granted`
-- `denied`
+Note: `PairPush.isSupported()` checks `serviceWorker` and `PushManager`, but not `Notification`.
+If you target constrained/non-standard environments, guard it explicitly.
 
 Example:
 
 ```js
-const p = await PairPush.getPermission();
-console.log('Permission:', p);
+if (typeof Notification === 'undefined') {
+  console.log('Notification API unavailable');
+  return;
+}
+
+const permission = await PairPush.getPermission();
+if (permission === 'denied') {
+  console.log('User blocked notifications at browser level');
+}
 ```
-
-> Note: the method returns `Notification.permission` (synchronous property), but it is exposed as an async method for consistency.
-
----
 
 ### `PairPush.requestPermission(): Promise<string>`
 
-Requests permission from the user.
+Requests notification permission from the user.
 
-In most browsers, this should be executed after a **user interaction** (e.g. button click).
+Use after a user gesture (button click).
 
-Example:
-
-```html
-<button type="button" id="enablePush">Enable notifications</button>
-
-<script>
-document.getElementById('enablePush').addEventListener('click', async () => {
+```js
+document.getElementById('askPermission').addEventListener('click', async () => {
   const permission = await PairPush.requestPermission();
-  console.log(permission);
+  console.log('Permission:', permission);
 });
-</script>
 ```
 
----
+### `PairPush.subscribe({ vapidPublicKey, subscribeUrl = '/push/subscribe', swUrl = '/sw.js' }): Promise<PushSubscription>`
 
-### `PairPush.subscribe({ vapidPublicKey, subscribeUrl = '/push/subscribe' }): Promise<PushSubscription>`
+Flow:
 
-Creates a push subscription via `registration.pushManager.subscribe()` and sends the subscription object to your backend.
+1. register service worker (`swUrl`)
+2. convert VAPID key to `Uint8Array`
+3. call `registration.pushManager.subscribe(...)`
+4. `POST subscribeUrl` with `{ subscription }`
+5. return `PushSubscription`
 
-Parameters:
+Errors:
 
-- `vapidPublicKey` (required): your VAPID **public** key (URL-safe base64 string).
-- `subscribeUrl` (optional): endpoint that stores the subscription.
+- throws if unsupported browser
+- throws if `vapidPublicKey` is missing
+- throws for browser or network errors
+- does not throw on non-2xx from `subscribeUrl` (only network failures reject `fetch`)
 
-Behavior:
-
-1. Waits for `navigator.serviceWorker.ready`
-2. Converts the VAPID public key to `Uint8Array`
-3. Calls `pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`
-4. Sends `POST subscribeUrl` with JSON `{ subscription }`
-5. Returns the created subscription
-
-Example:
+Example with custom endpoints:
 
 ```js
 const subscription = await PairPush.subscribe({
   vapidPublicKey: window.APP_VAPID_PUBLIC_KEY,
-  subscribeUrl: '/push/subscribe',
+  subscribeUrl: '/api/push/subscribe',
+  swUrl: '/assets/sw.js'
 });
 ```
 
-Error cases:
+If you need strict backend confirmation, add an explicit verification request:
 
-- Throws if Web Push is not supported
-- Throws if `vapidPublicKey` is missing
+```js
+await PairPush.subscribe({
+  vapidPublicKey: window.APP_VAPID_PUBLIC_KEY,
+  subscribeUrl: '/api/push/subscribe',
+  swUrl: '/assets/sw.js'
+});
 
----
+const verify = await fetch('/api/push/subscription/status', { credentials: 'same-origin' });
+if (!verify.ok) {
+  throw new Error('Subscription was created in browser but not confirmed by backend');
+}
+```
 
-### `PairPush.unsubscribe({ unsubscribeUrl = '/push/unsubscribe' } = {}): Promise<boolean>`
+### `PairPush.unsubscribe({ unsubscribeUrl = '/push/unsubscribe', swUrl = '/sw.js' } = {}): Promise<boolean>`
 
-Unsubscribes from push notifications and notifies your backend.
+Flow:
 
-Behavior:
+1. register service worker (`swUrl`)
+2. read current subscription
+3. return `false` if no active subscription
+4. `POST unsubscribeUrl` with `{ endpoint }`
+5. call `subscription.unsubscribe()`
 
-1. If push is not supported → returns `false`
-2. Gets service worker registration via `navigator.serviceWorker.ready`
-3. Reads current subscription via `registration.pushManager.getSubscription()`
-4. If no subscription exists → returns `false`
-5. Sends `POST unsubscribeUrl` with JSON `{ endpoint }`
-6. Calls `subscription.unsubscribe()` and returns its result
+Important: non-2xx from `unsubscribeUrl` does not automatically reject unless the request fails at network level.
 
 Example:
 
 ```js
-const ok = await PairPush.unsubscribe({ unsubscribeUrl: '/push/unsubscribe' });
+const removed = await PairPush.unsubscribe({
+  unsubscribeUrl: '/api/push/unsubscribe',
+  swUrl: '/assets/sw.js'
+});
 
-if (ok) {
-  console.log('Unsubscribed');
+console.log('Unsubscribe result:', removed);
+```
+
+## UI pattern: enable/disable toggle
+
+```html
+<label>
+  <input type="checkbox" id="pushToggle" />
+  Enable notifications
+</label>
+
+<script>
+const toggle = document.getElementById('pushToggle');
+
+async function syncToggle() {
+  if (!PairPush.isSupported()) {
+    toggle.disabled = true;
+    return;
+  }
+
+  if (typeof Notification === 'undefined') {
+    toggle.disabled = true;
+    return;
+  }
+
+  const permission = await PairPush.getPermission();
+  if (permission === 'denied') {
+    toggle.disabled = true;
+    return;
+  }
+
+  const reg = await PairPush.registerServiceWorker('/sw.js');
+  const existing = await reg.pushManager.getSubscription();
+  toggle.checked = !!existing;
+}
+
+async function onToggleChange() {
+  try {
+    if (typeof Notification === 'undefined') {
+      toggle.checked = false;
+      toggle.disabled = true;
+      return;
+    }
+
+    if (toggle.checked) {
+      const permission = await PairPush.requestPermission();
+      if (permission !== 'granted') {
+        toggle.checked = false;
+        return;
+      }
+
+      await PairPush.subscribe({
+        vapidPublicKey: window.APP_VAPID_PUBLIC_KEY,
+        subscribeUrl: '/push/subscribe',
+        swUrl: '/sw.js'
+      });
+    } else {
+      await PairPush.unsubscribe({
+        unsubscribeUrl: '/push/unsubscribe',
+        swUrl: '/sw.js'
+      });
+    }
+  } catch (error) {
+    console.error(error);
+    toggle.checked = !toggle.checked;
+  }
+}
+
+toggle.addEventListener('change', onToggleChange);
+syncToggle();
+</script>
+```
+
+## Backend payload contracts
+
+### Subscribe endpoint payload
+
+```json
+{
+  "subscription": {
+    "endpoint": "https://push-service/...",
+    "keys": {
+      "p256dh": "...",
+      "auth": "..."
+    }
+  }
 }
 ```
 
----
+### Unsubscribe endpoint payload
 
-## Notes and best practices
+```json
+{
+  "endpoint": "https://push-service/..."
+}
+```
 
-- Do not request permission on page load. Prefer an explicit “Enable notifications” button.
-- Always handle `permission !== 'granted'`.
-- Store subscriptions server-side per user/device and delete stale endpoints.
-- Keep `/sw.js` in the public root (recommended) so its scope includes the entire site.
-- Push messages must always result in a visible notification (`userVisibleOnly: true`).
+## Best practices
 
----
+- ask permission only on explicit user action
+- treat subscribe/unsubscribe endpoints as idempotent
+- remove stale endpoints when push provider returns `404`/`410`
+- keep one consistent `swUrl` across `PairPush` and `PairPWA`
+- expose clear UX for denied permissions
+
+## Related pages
+
+- [PWA](PWA)
+- [PairPasskey.js](PairPasskey.js)
+- [PushDispatcher](PushDispatcher)
+- [SubscriptionRepository](SubscriptionRepository)
+- [WebPushSender](WebPushSender)
+- [VapidConfig](VapidConfig)
+- [API](API)

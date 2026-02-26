@@ -2,142 +2,149 @@
 
 Pair reads runtime configuration from `APPLICATION_PATH/.env` through `Pair\Core\Env`.
 
-If the file does not exist, Pair loads internal defaults and can still boot.
+This page reflects `~/Sites/pair/.env.example`.
 
-## Example `.env`
-
-```ini
-# Application
-APP_NAME=My Pair App
-APP_VERSION=1.0.0
-APP_ENV=development
-APP_DEBUG=true
-
-# Time zone handling
-UTC_DATE=true
-
-# Database
-DB_HOST=localhost
-DB_NAME=app_db
-DB_USER=root
-DB_PASS=secret
-DB_UTF8=true
-
-# Pair behavior
-PAIR_AUDIT_ALL=true
-PAIR_SINGLE_SESSION=true
-PAIR_AUTH_BY_EMAIL=true
-
-# Logging integrations (optional)
-PAIR_LOGGER_EMAIL_RECIPIENTS=
-PAIR_LOGGER_EMAIL_THRESHOLD=
-PAIR_LOGGER_TELEGRAM_CHAT_IDS=
-PAIR_LOGGER_TELEGRAM_THRESHOLD=
-
-# Security / crypt keys (optional but recommended)
-OPTIONS_CRYPT_KEY=
-AES_CRYPT_KEY=
-
-# OAuth2 (optional)
-OAUTH2_TOKEN_LIFETIME=3600
-
-# Third-party services (optional)
-SENTRY_DSN=
-INSIGHT_HUB_API_KEY=
-INSIGHT_HUB_PERFORMANCE=false
-MYSQLDUMP_PATH=
-```
-
-## Environment variants example
-
-### Local development
+## Reference `.env` template
 
 ```ini
-APP_ENV=development
-APP_DEBUG=true
-UTC_DATE=true
-DB_UTF8=true
-```
-
-### Production
-
-```ini
+# core app
+APP_NAME="Pair Application"
+APP_VERSION="1.0"
 APP_ENV=production
 APP_DEBUG=false
-UTC_DATE=true
+
+# database
+DB_HOST=127.0.0.1
+DB_NAME=pair
+DB_USER=root
+DB_PASS=
 DB_UTF8=true
-PAIR_LOGGER_EMAIL_RECIPIENTS=alerts@example.com
-PAIR_LOGGER_EMAIL_THRESHOLD=error
+
+# framework behavior
+OAUTH2_TOKEN_LIFETIME=3600
+PAIR_SINGLE_SESSION=true
+PAIR_AUTH_BY_EMAIL=true
+PAIR_AUDIT_ALL=true
+UTC_DATE=true
+
+# crypto
+AES_CRYPT_KEY=
+OPTIONS_CRYPT_KEY=
+
+# logger and observability
+PAIR_LOGGER_DISABLED=false
+PAIR_LOGGER_EMAIL_RECIPIENTS=
+PAIR_LOGGER_EMAIL_THRESHOLD=4
+PAIR_LOGGER_TELEGRAM_CHAT_IDS=
+PAIR_LOGGER_TELEGRAM_THRESHOLD=4
+SENTRY_DSN=
+TELEGRAM_BOT_TOKEN=
+
+# passkey / webauthn
+PASSKEY_RP_ID=
+PASSKEY_RP_NAME=
+PASSKEY_ALLOWED_ORIGINS=
+PASSKEY_REQUIRE_USER_VERIFICATION=true
+
+# web push (vapid)
+PUSH_VAPID_PUBLIC=
+PUSH_VAPID_PRIVATE=
+PUSH_VAPID_SUBJECT=
+
+# third-party optional services
+INSIGHT_HUB_API_KEY=
+INSIGHT_HUB_PERFORMANCE=false
+AIRCALL_API_ID=
+AIRCALL_API_TOKEN=
+AIRCALL_API_HOST=
+AIRCALL_BASE_URL=
+AIRCALL_CONNECT_TIMEOUT=5
+AIRCALL_TIMEOUT=20
+AIRCALL_MAX_RETRIES=1
+AIRCALL_RETRY_DELAY_MS=300
+ONE_SIGNAL_APP_ID=
+ONE_SIGNAL_REST_API_KEY=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_API_VERSION=
 ```
 
-## Real default values used by `Env`
+## Key groups
 
-When `.env` is missing, `Pair\Core\Env::DEFAULTS` is used:
+### Core app
 
-* `APP_NAME=Pair Application`
-* `APP_VERSION=1.0`
-* `APP_ENV=production`
-* `APP_DEBUG=false`
-* `DB_UTF8=true`
-* `OAUTH2_TOKEN_LIFETIME` from `OAuth2Token::LIFETIME`
-* `PAIR_SINGLE_SESSION=true`
-* `PAIR_AUDIT_ALL=true`
-* `PAIR_AUTH_BY_EMAIL=true`
-* `UTC_DATE=true`
+* `APP_NAME`
+* `APP_VERSION`
+* `APP_ENV`
+* `APP_DEBUG`
 
-## Type casting rules
+### Database
 
-`Env::load()` automatically casts unquoted values:
+* `DB_HOST`
+* `DB_NAME`
+* `DB_USER`
+* `DB_PASS`
+* `DB_UTF8`
 
-* `true` / `false` -> boolean
-* `123` -> integer
-* `12.5` -> float
-* everything else -> string
+### Framework behavior
 
-Quoted values remain strings:
+* `OAUTH2_TOKEN_LIFETIME`
+* `PAIR_SINGLE_SESSION`
+* `PAIR_AUTH_BY_EMAIL`
+* `PAIR_AUDIT_ALL`
+* `UTC_DATE`
 
-```ini
-APP_DEBUG="false"   # string, not boolean
-```
+### Crypto
 
-## Key options
+* `AES_CRYPT_KEY`
+* `OPTIONS_CRYPT_KEY`
 
-### `UTC_DATE`
+### Logger and observability
 
-If `true`, Pair forces PHP timezone to UTC (`BASE_TIMEZONE=UTC`) and handles date conversion around UTC-oriented persistence.
+* `PAIR_LOGGER_DISABLED`
+* `PAIR_LOGGER_EMAIL_RECIPIENTS`
+* `PAIR_LOGGER_EMAIL_THRESHOLD`
+* `PAIR_LOGGER_TELEGRAM_CHAT_IDS`
+* `PAIR_LOGGER_TELEGRAM_THRESHOLD`
+* `SENTRY_DSN`
+* `TELEGRAM_BOT_TOKEN`
 
-If `false`, Pair keeps PHP default timezone behavior.
+### Passkey / WebAuthn
 
-If your server does not define a default timezone and you set `UTC_DATE=false`, define it explicitly in bootstrap:
+* `PASSKEY_RP_ID`
+* `PASSKEY_RP_NAME`
+* `PASSKEY_ALLOWED_ORIGINS`
+* `PASSKEY_REQUIRE_USER_VERIFICATION`
 
-```php
-date_default_timezone_set('Europe/Rome');
-```
+### Web Push (VAPID)
 
-### `DB_UTF8`
+* `PUSH_VAPID_PUBLIC`
+* `PUSH_VAPID_PRIVATE`
+* `PUSH_VAPID_SUBJECT`
 
-If enabled, Pair applies UTF-8/utf8mb4 settings on DB connection startup (`Database::setUtf8unicode()`).
+### Third-party services
 
-This is useful to avoid charset/collation mismatches and emoji issues.
+* `INSIGHT_HUB_API_KEY`
+* `INSIGHT_HUB_PERFORMANCE`
+* `AIRCALL_API_ID`
+* `AIRCALL_API_TOKEN`
+* `AIRCALL_API_HOST`
+* `AIRCALL_BASE_URL`
+* `AIRCALL_CONNECT_TIMEOUT`
+* `AIRCALL_TIMEOUT`
+* `AIRCALL_MAX_RETRIES`
+* `AIRCALL_RETRY_DELAY_MS`
+* `ONE_SIGNAL_APP_ID`
+* `ONE_SIGNAL_REST_API_KEY`
+* `STRIPE_SECRET_KEY`
+* `STRIPE_WEBHOOK_SECRET`
+* `STRIPE_API_VERSION`
 
-### `APP_ENV`
-
-Used by `Application::getEnvironment()`:
-
-* `development`
-* `staging`
-* `production` (default)
-
-### `PAIR_SINGLE_SESSION`
-
-Controls whether multiple concurrent sessions for the same user are allowed.
-
-## Best practices
+## Notes
 
 * Keep secrets in `.env`, not in Git.
-* Use different `.env` files per environment (local/staging/production).
-* Prefer booleans/numbers without quotes when you want typed values.
-* Keep `DB_UTF8=true` unless you have a very specific legacy constraint.
-* Keep VAPID private key and API secrets out of frontend-exposed code.
+* Keep numeric/boolean values unquoted if you want automatic type casting.
+* Keep `APP_ENV` aligned with your deployment target (development/staging/production).
+* Use environment-specific `.env` values for local/staging/production.
 
-See also: [Env](Env), [Application](Application), [index.php](index).
+See also: [Env](Env), [Application](Application), [index.php](index), [AircallAPI](AircallAPI), [PWA](PWA), [PairPasskey.js](PairPasskey.js).

@@ -1,26 +1,44 @@
-# Pair framework: Textarea form control
+# Pair framework: Textarea
 
-`Pair\Html\FormControls\Textarea` renders multi-line text input.
+`Pair\Html\FormControls\Textarea` renders multi-line text fields.
 
-## Main methods
+## Methods
 
 * `rows(int $rowsNumber): self`
 * `cols(int $columnsNumber): self`
 * `value(string|int|float|DateTime|null $value): static`
 * `render(): string`
 
-## Implementation example
+## Behavior
+
+* `value(...)` is mapped to caption/content (text between opening and closing `<textarea>` tags).
+* `rows()` and `cols()` are optional; omitted values are not rendered.
+* Other attributes (`required`, `placeholder`, classes, etc.) are inherited from [FormControl](FormControl).
+
+## Examples
 
 ```php
-$form->textarea('description')
+$description = (new \Pair\Html\FormControls\Textarea('description'))
     ->rows(6)
-    ->cols(60)
-    ->value('Initial text');
+    ->cols(80)
+    ->placeholder('Describe the issue')
+    ->required()
+    ->value('Initial content');
+
+echo $description->render();
 ```
 
-## Notes
+Read-only notes area:
 
-* `value(...)` maps to textarea caption/content.
-* Rendering includes common `FormControl` properties and attributes.
+```php
+$notes = (new \Pair\Html\FormControls\Textarea('notes'))
+    ->rows(4)
+    ->readonly()
+    ->value($auditTrailText);
+```
 
-See also: [FormControl](FormControl), [Text](Text), [Form](Form).
+## Validation
+
+Uses base `FormControl::validate()`.
+
+See also: [Text](Text), [FormControl](FormControl), [Form](Form).

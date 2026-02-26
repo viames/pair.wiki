@@ -468,3 +468,5 @@ Transport-specific builders. Each one instantiates the corresponding transport o
 - You can pass an `errorCode` in `$context` (as `['errorCode' => ...]`) to help categorise errors or avoid specific pipelines.
 - DB snapshot is skipped for known DB connection failures to prevent recursion during outages.
 - Sentry integration requires `sentry/sdk`. Insight Hub integration requires `bugsnag/bugsnag`.
+
+See also: [Log](Log), [LogBar](LogBar), [ErrorLog](ErrorLog), [Env](Env), [Application](Application).

@@ -1,372 +1,510 @@
-# PairUI.js
+# Pair framework: PairUI.js
 
-`/assets/PairUI.js` is a lightweight client-side helper for **server-rendered Pair applications**.  
-It provides small, practical building blocks (reactive state, `data-*` bindings, event actions, and fetch helpers) to progressively enhance pages **without** turning your project into a Single Page Application.
+`/assets/PairUI.js` is a lightweight client-side helper for server-rendered Pair applications.
 
----
+It provides:
 
-## Why PairUI (instead of a SPA framework)
-
-PairUI is intentionally **not** a full SPA framework. It’s meant for Pair apps where:
-
-- Rendering stays **server-first** (templates, routing, auth, SEO, fast first paint).
-- JavaScript is used only where it adds real value (small interactive “islands”).
-- You want **no bundler**, **no compilation**, **no build step**, and minimal runtime.
-
-### Key advantages
-
-- **Progressive enhancement**: HTML works even if JS is disabled or fails.
-- **No build toolchain**: include one script and go.
-- **Server-driven UX**: Pair remains the source of truth for pages and data.
-- **Small mental model**: direct DOM bindings; fewer moving parts than a SPA.
-- **Scoped interactivity**: add reactivity to a component, not the entire site.
-
-When you truly need a SPA (offline-first UX, complex client routing, huge client-side state), a SPA framework may be the right tool. For most Pair backoffice/admin tools and classic web apps, PairUI keeps things simpler and faster to maintain.
-
----
+- reactive state (`createStore`)
+- declarative DOM bindings (`data-*`)
+- action/event wiring (`data-on`)
+- small HTTP helpers (`PairUI.http`)
+- utilities for gradual enhancement without SPA complexity
 
 ## Installation
-
-Place the file in your public assets:
-
-- `public/assets/PairUI.js`
-
-Include it in your main layout (recommended: before page-level scripts):
 
 ```html
 <script src="/assets/PairUI.js"></script>
 ```
 
-PairUI is exposed as:
-
-- `window.PairUI`
-- `window.Pair.UI`
-
-So both are valid:
+Global aliases:
 
 ```js
-PairUI.version
-Pair.UI.version
+window.PairUI
+window.Pair.UI
 ```
 
----
+Version:
 
-## Core concept: reactive "islands"
+```js
+console.log(PairUI.version);
+```
 
-PairUI works best when you mount it on a specific section of the page (an “island”).
+## Quick start
 
-### Example: Counter (HTML + JS)
-
-**HTML (server-rendered):**
 ```html
-<div class="card" id="counter">
-  <h3>Counter</h3>
-
-  <div>
-    Value: <b data-text="count"></b>
-  </div>
-
+<div id="counter">
+  Count: <b data-text="count"></b>
   <button type="button" data-on="click:inc">+</button>
   <button type="button" data-on="click:dec">-</button>
 </div>
-```
 
-**JS:**
-```html
 <script>
-  PairUI.createApp({
-    root: document.getElementById("counter"),
-    state: { count: 0 },
-    actions: {
-      inc: ({ store }) => { store.state.count += 1; },
-      dec: ({ store }) => { store.state.count -= 1; },
-    }
-  });
+PairUI.createApp({
+  root: document.getElementById('counter'),
+  state: { count: 0 },
+  actions: {
+    inc: ({ store }) => { store.state.count += 1; },
+    dec: ({ store }) => { store.state.count -= 1; }
+  }
+});
 </script>
 ```
 
----
-
-## Bindings (directives)
-
-Bindings are declared using `data-*` attributes.
+## Directives (`data-*`)
 
 ### `data-text` and `data-html`
 
 ```html
 <span data-text="user.name"></span>
-<div data-html="htmlSnippet"></div>
+<div data-html="safeHtml"></div>
 ```
 
-### `data-show` (toggle visibility)
+### `data-show` and `data-if`
 
 ```html
 <div data-show="isLogged">Visible when true</div>
-<div data-show="!isLogged">Visible when false</div>
+<div data-if="isAdmin">Rendered only when true</div>
+<div data-if="!isLogged">Please sign in</div>
 ```
 
-### `data-if` (conditional rendering)
-
-`data-if` can remove/insert nodes based on a condition.
+### `data-class`
 
 ```html
-<div data-if="isLogged">
-  Welcome, <b data-text="user.name"></b>
-</div>
-
-<div data-if="!isLogged">
-  Please log in
-</div>
+<button data-class="is-loading:loading is-danger:hasError">Save</button>
 ```
 
-### `data-class` (conditional classes)
-
-```html
-<button data-class="is-loading:loading is-danger:hasError">
-  Save
-</button>
-```
-
-### `data-attr` and `data-prop`
+### `data-attr`, `data-prop`, `data-style`
 
 ```html
 <a data-attr="href:user.profileUrl title:user.name">Profile</a>
-
-<button data-prop="disabled:loading">Save</button>
+<button data-prop="disabled:loading">Submit</button>
+<div data-style="opacity:opacityValue display:displayMode"></div>
 ```
 
-### `data-style`
+### `data-model` (two-way binding)
 
 ```html
-<div data-style="opacity:opacityValue display:displayValue"></div>
+<input type="text" data-model="search.query" />
+<input type="number" data-model="filters.minPrice" />
+<input type="checkbox" data-model="acceptTerms" />
+
+<p data-text="search.query"></p>
 ```
 
----
+Behavior notes:
 
-## Two-way binding with `data-model`
+- checkbox binds to boolean via `checked`
+- radio updates model with selected input value
+- `input[type="number"]` writes numeric value or `null` when empty/invalid
 
-Use `data-model` to keep input values in sync with your store.
-
-```html
-<input type="text" data-model="search.query" placeholder="Search..." />
-<p>You typed: <b data-text="search.query"></b></p>
-```
-
-```html
-<script>
-  PairUI.createApp({
-    root: document,
-    state: { search: { query: "" } },
-    actions: {}
-  });
-</script>
-```
-
-Notes:
-- Checkboxes and radios bind to booleans via `checked`.
-- `input[type="number"]` is parsed to a number (or `null` if empty).
-
----
-
-## Events with `data-on`
-
-Bind DOM events to actions:
+### `data-on` (events + safe args)
 
 ```html
 <button data-on="click:save">Save</button>
-<button data-on="click:save($user.id, 'profile')">Save profile</button>
+<button data-on="click:updateStatus($user.id, 'active', true, 10)">Update</button>
+<input data-on="input:search($query), blur:validate('query')" />
 ```
 
-### Arguments (safe parsing)
+Action receives `args` parsed without `eval`.
 
-In `data-on`, you can pass arguments:
-
-- `$path.to.value` resolves from the store (e.g. `$user.id`)
-- literals: numbers, `true/false`, `null`, quoted strings
-- bare tokens become strings
-
-Example:
-
-```html
-<button data-on="click:updateStatus($user.id, 'active', true, 10)">
-  Update
-</button>
-```
-
-Action receives:
-
-```js
-updateStatus: ({ args }) => {
-  // args => [ userId, "active", true, 10 ]
-}
-```
-
----
-
-## Lists with `data-each`
-
-Use `data-each="items"` with a `<template>`.  
-Inside the template you can reference:
-
-- `item` (default item)
-- `index` (default index)
-
-```html
-<ul data-each="items">
-  <template>
-    <li>
-      <span data-text="index"></span> -
-      <b data-text="item.name"></b>
-      <button type="button" data-on="click:remove($index)">Remove</button>
-    </li>
-  </template>
-</ul>
-```
-
-```html
-<script>
-  PairUI.createApp({
-    root: document,
-    state: { items: [{ name: "A" }, { name: "B" }] },
-    actions: {
-      remove: ({ store, args }) => {
-        const idx = args[0];
-        store.state.items.splice(idx, 1);
-      }
-    }
-  });
-</script>
-```
-
-### Custom item/index variable names
+### `data-each` with template
 
 ```html
 <ul data-each="items" data-each-item="row" data-each-index="i">
   <template>
     <li>
-      <b data-text="row.name"></b> (<span data-text="i"></span>)
+      <span data-text="i"></span>
+      <b data-text="row.name"></b>
+      <button data-on="click:remove($i)">Remove</button>
     </li>
   </template>
 </ul>
 ```
 
----
+## Store API (`PairUI.createStore`)
 
-## HTTP helpers (`PairUI.http`)
-
-PairUI includes tiny `fetch()` wrappers (same-origin credentials, XHR header).
-
-### JSON POST
+Signature:
 
 ```js
-await PairUI.http.postJson("/api/users/save", {
-  id: 10,
-  name: "Marino"
+const store = PairUI.createStore(initialState, getters)
+```
+
+### `state` (reactive)
+
+```js
+store.state.count += 1;
+store.state.user.name = 'Ada';
+```
+
+### `subscribe(fn)`
+
+```js
+const unsubscribe = store.subscribe(() => {
+  console.log('State changed', store.state);
 });
 ```
 
-### Form POST
+### `effect(fn, { immediate = true })`
 
 ```js
-const form = document.querySelector("#profileForm");
-await PairUI.http.postForm("/api/profile/update", form);
+const stop = store.effect(({ state }) => {
+  document.title = `Cart (${state.cartCount})`;
+});
 ```
 
-If the response is JSON (`content-type: application/json`), it is parsed automatically.
+### `get(path, scope?)` / `set(path, value)`
 
----
+```js
+const name = store.get('user.name');
+store.set('user.name', 'Ada Lovelace');
+store.set('items.0.qty', 4);
+```
 
-## Multiple components with `PairUI.island()`
+### `patch(obj)`
 
-For repeated widgets on the same page, mount an app per root element.
+```js
+store.patch({ loading: true, error: null });
+```
 
-```html
-<div class="js-like" data-id="10">
-  Likes: <b data-text="count"></b>
-  <button type="button" data-on="click:inc">Like</button>
-</div>
+### `action(name, fn)` and `actions`
 
-<div class="js-like" data-id="11">
-  Likes: <b data-text="count"></b>
-  <button type="button" data-on="click:inc">Like</button>
-</div>
+```js
+store.action('reset', ({ store }) => {
+  store.patch({ count: 0, items: [] });
+});
 
-<script>
-  PairUI.island(".js-like", (root) => {
-    const id = root.dataset.id;
+store.actions.reset({ store });
+```
 
-    const app = PairUI.createApp({
-      root,
-      state: { count: 0, id },
-      actions: {
-        inc: async ({ store }) => {
-          store.state.count++;
-          // optionally sync with server
-          // await PairUI.http.postJson("/ajax/like", { id: store.state.id });
-        }
+### `notify()`
+
+Use when you need a manual re-render trigger.
+
+```js
+store.notify();
+```
+
+### Example with getters
+
+```js
+const store = PairUI.createStore(
+  { price: 20, qty: 3 },
+  {
+    total: (state) => state.price * state.qty
+  }
+);
+
+console.log(store.state.total); // 60
+```
+
+## Mounting APIs
+
+### `PairUI.mount(root, store)`
+
+Binds directives/events to existing DOM and returns unmount callback.
+
+```js
+const store = PairUI.createStore({ count: 0 });
+store.action('inc', ({ store }) => { store.state.count += 1; });
+
+const unmount = PairUI.mount(document.getElementById('counter'), store);
+
+// later
+unmount();
+```
+
+### `PairUI.createApp({ root, state, getters, actions, plugins })`
+
+Convenience wrapper for `createStore + mount`.
+
+```js
+const app = PairUI.createApp({
+  root: document,
+  state: { query: '', users: [], loading: false },
+  getters: {
+    hasResults: (state) => state.users.length > 0
+  },
+  actions: {
+    async search({ store }) {
+      store.patch({ loading: true });
+      try {
+        const payload = await PairUI.http.get(`/api/users?q=${encodeURIComponent(store.state.query)}`);
+        store.patch({ users: payload.users || [] });
+      } finally {
+        store.patch({ loading: false });
       }
-    });
+    }
+  }
+});
 
-    // return unmount callback (optional)
-    return app.unmount;
-  });
-</script>
+// app.store / app.unmount
 ```
 
----
+With plugins:
 
-## Plugins
+```js
+const app = PairUI.createApp({
+  root: document,
+  state: {},
+  actions: {},
+  plugins: [{
+    install(PairUI) {
+      PairUI.$log = (...args) => console.log('[ui]', ...args);
+    }
+  }]
+});
+```
 
-PairUI provides a minimal plugin system.
+### `PairUI.island(selector, factory)`
+
+Mount multiple repeated widgets.
+
+```js
+const cleanup = PairUI.island('.js-like', (root) => {
+  return PairUI.createApp({
+    root,
+    state: { count: Number(root.dataset.count || 0) },
+    actions: {
+      inc: ({ store }) => { store.state.count += 1; }
+    }
+  }).unmount;
+});
+
+// later
+cleanup();
+```
+
+## HTTP helpers (`PairUI.http`)
+
+### `request(url, opts)`
+
+Low-level helper used by other methods.
+
+- sends `credentials: 'same-origin'`
+- adds `X-Requested-With: XMLHttpRequest`
+- auto-parses JSON responses
+- returns plain text for non-JSON responses
+- throws error for non-2xx and includes `error.status` + `error.payload`
+
+```js
+try {
+  const payload = await PairUI.http.request('/api/health', { method: 'GET' });
+  console.log(payload);
+} catch (error) {
+  console.error(error.status, error.payload);
+}
+```
+
+### `get(url, opts)`
+
+```js
+const data = await PairUI.http.get('/api/orders?page=1');
+```
+
+### `postJson(url, data, opts)`
+
+```js
+await PairUI.http.postJson('/api/orders/save', {
+  customerId: 42,
+  amount: 99.90
+});
+```
+
+### `postForm(url, formElOrObj, opts)`
+
+```js
+const form = document.querySelector('#profileForm');
+await PairUI.http.postForm('/api/profile/update', form);
+
+await PairUI.http.postForm('/api/profile/update', {
+  firstName: 'Ada',
+  lastName: 'Lovelace'
+});
+```
+
+## Plugin API (`PairUI.use`)
+
+You can install plugins globally.
 
 ```js
 PairUI.use((PairUI, options) => {
-  // extend PairUI or register helpers
-}, { /* options */ });
+  PairUI.$track = (event, payload = {}) => {
+    console.log('track', event, payload, options.channel);
+  };
+}, { channel: 'ui' });
 ```
 
-Or:
+Object-style plugin:
 
 ```js
 PairUI.use({
-  install(PairUI, options) {
-    // ...
+  install(PairUI) {
+    PairUI.$hello = () => 'hello';
   }
 });
 ```
 
-You can also pass plugins into `createApp()`:
+## Utility methods
+
+### `PairUI.ready(fn)`
 
 ```js
-PairUI.createApp({
-  root: document,
-  state: { },
-  actions: { },
-  plugins: [ /* plugins */ ]
+PairUI.ready(() => {
+  console.log('DOM ready');
 });
 ```
 
----
+### `PairUI.qs` / `PairUI.qsa`
 
-## Utilities (quick reference)
+```js
+const form = PairUI.qs('#orderForm');
+const buttons = PairUI.qsa('[data-action]');
+```
 
-Common helpers:
+### `PairUI.formRoot(el)` and `PairUI.ctx(el)`
 
-- `PairUI.ready(fn)`
-- `PairUI.qs(selector, root?)` / `PairUI.qsa(selector, root?)`
-- `PairUI.on(el, type, handler)` / `PairUI.off(...)`
-- `PairUI.delegate(root, type, selector, handler)`
-- `PairUI.emit(el, name, detail?, opts?)`
-- `PairUI.debounce(fn, wait?)` / `PairUI.throttle(fn, wait?)`
-- `PairUI.escapeHtml(str)`
-- `PairUI.setClass(el, className, enabled)`
+```js
+PairUI.delegate(document, 'click', '[data-save]', (event, el) => {
+  const { root, qs } = PairUI.ctx(el);
+  const status = qs('[data-status]', root);
+  status.textContent = 'Saving...';
+});
+```
 
-Core APIs:
+### `PairUI.on` / `PairUI.off` / `PairUI.delegate`
 
-- `PairUI.createStore(initialState)`
-- `PairUI.mount(root, store)`
-- `PairUI.createApp({ root, state, actions, plugins })`
-- `PairUI.island(selector, factory)`
-- `PairUI.http.get(url)` / `PairUI.http.postJson(url, data)` / `PairUI.http.postForm(url, formOrObj)`
+```js
+const button = document.getElementById('refresh');
+const handler = () => console.log('refresh');
 
----
+PairUI.on(button, 'click', handler);
+PairUI.off(button, 'click', handler);
+
+const stopDelegation = PairUI.delegate(document, 'click', '[data-remove]', (_e, el) => {
+  el.closest('li')?.remove();
+});
+
+// later
+stopDelegation();
+```
+
+### `PairUI.emit`
+
+```js
+window.addEventListener('pair:cart:updated', (event) => {
+  console.log(event.detail.total);
+});
+
+PairUI.emit(document, 'pair:cart:updated', { total: 4 });
+```
+
+### `PairUI.debounce` / `PairUI.throttle`
+
+```js
+const onInput = PairUI.debounce(async (event) => {
+  const q = event.target.value;
+  await PairUI.http.get(`/api/search?q=${encodeURIComponent(q)}`);
+}, 250);
+
+document.querySelector('#search').addEventListener('input', onInput);
+
+window.addEventListener('scroll', PairUI.throttle(() => {
+  console.log('scroll sampled');
+}, 200));
+```
+
+### `PairUI.escapeHtml` and `PairUI.setClass`
+
+```js
+const safe = PairUI.escapeHtml('<script>alert(1)</script>');
+PairUI.setClass(document.body, 'is-loading', true);
+```
+
+## Full example: searchable list
+
+```html
+<div id="usersApp">
+  <input type="text" data-model="query" placeholder="Search users" />
+  <button data-on="click:search">Search</button>
+
+  <p data-show="loading">Loading...</p>
+  <p data-show="error" data-text="error"></p>
+
+  <ul data-each="users" data-each-item="u" data-each-index="i">
+    <template>
+      <li>
+        <span data-text="i"></span>
+        <b data-text="u.name"></b>
+      </li>
+    </template>
+  </ul>
+</div>
+
+<script>
+PairUI.createApp({
+  root: document.getElementById('usersApp'),
+  state: { query: '', users: [], loading: false, error: '' },
+  actions: {
+    async search({ store }) {
+      store.patch({ loading: true, error: '' });
+      try {
+        const payload = await PairUI.http.get('/api/users?q=' + encodeURIComponent(store.state.query));
+        store.patch({ users: payload.users || [] });
+      } catch (error) {
+        store.patch({ error: 'Search failed' });
+      } finally {
+        store.patch({ loading: false });
+      }
+    }
+  }
+});
+</script>
+```
+
+## Recipe: form submit + optimistic UI
+
+```html
+<form id="profileForm">
+  <input name="firstName" data-model="firstName" />
+  <input name="lastName" data-model="lastName" />
+  <button data-on="click:saveProfile">Save</button>
+  <p data-text="status"></p>
+</form>
+
+<script>
+PairUI.createApp({
+  root: document.getElementById('profileForm'),
+  state: { firstName: '', lastName: '', status: '' },
+  actions: {
+    async saveProfile({ event, store, el }) {
+      event.preventDefault();
+      const form = PairUI.formRoot(el);
+
+      store.patch({ status: 'Saving...' });
+      try {
+        await PairUI.http.postForm('/api/profile/update', form);
+        store.patch({ status: 'Saved' });
+      } catch (_error) {
+        store.patch({ status: 'Save failed' });
+      }
+    }
+  }
+});
+</script>
+```
+
+## Notes
+
+- PairUI is not a virtual-DOM framework; it updates bound nodes directly.
+- Prefer server-rendered HTML and add PairUI only to interactive islands.
+- `data-html` should only render trusted/sanitized content.
+- Always handle HTTP helper errors (`status`, `payload`) in actions.
+
+## Related pages
+
+- [PWA](PWA)
+- [PairPush.js](PairPush.js)
+- [PairPasskey.js](PairPasskey.js)
+- [API](API)
+- [Request](Request)
+- [ApiResponse](ApiResponse)

@@ -1,19 +1,41 @@
-# Pair framework: Text form control
+# Pair framework: Text
 
-`Pair\Html\FormControls\Text` is the standard text input control.
+`Pair\Html\FormControls\Text` is the standard single-line text input (`<input type="text">`).
 
-## Main method
+## Methods
 
-### `render(): string`
+* `render(): string`
+* Inherited methods from [FormControl](FormControl):
+  * `label()`, `description()`, `labelClass()`
+  * `required()`, `readonly()`, `disabled()`
+  * `placeholder()`, `pattern()`, `minLength()`, `maxLength()`, `inputmode()`
+  * `id()`, `class()`, `data()`, `aria()`, `title()`, `form()`
+  * `value()`, `validate()`
 
-Renders an `<input type="text">` using base `FormControl` attribute/value handling.
+## Examples
 
-## Implementation example
+Simple required title:
 
 ```php
-$form->text('title')
-    ->class('form-control')
-    ->placeholder('Title');
+$title = (new \Pair\Html\FormControls\Text('title'))
+    ->label('Title')
+    ->required()
+    ->minLength(3)
+    ->maxLength(120)
+    ->placeholder('Insert title');
 ```
 
-See also: [FormControl](FormControl), [Form](Form), [Textarea](Textarea).
+Slug-like input:
+
+```php
+$slug = (new \Pair\Html\FormControls\Text('slug'))
+    ->pattern('^[a-z0-9-]+$')
+    ->inputmode('text')
+    ->placeholder('my-page-slug');
+```
+
+## Validation
+
+Uses base `FormControl::validate()` (`required`, `minLength`, `maxLength`).
+
+See also: [Textarea](Textarea), [Search](Search), [FormControl](FormControl), [Form](Form).

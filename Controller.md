@@ -1,144 +1,77 @@
-# Pair framework: Controller class
+# Pair framework: Controller
 
-`Pair\Core\Controller` is the base class for MVC modules.
+`Pair\Core\Controller` is the base class for Pair MVC controllers.
 
-It wires the request lifecycle and provides thin-controller helpers to coordinate model, view, and app services.
+It orchestrates:
 
-## What happens in `__construct()`
+* model loading
+* view resolution
+* request-to-action wiring
+* common error/redirect flows
 
-`__construct()` is `final` and handles framework bootstrap for the module:
+Controllers should stay thin and delegate business logic to models/services.
 
-1. gets singleton objects (`Application`, `Router`, `Translator`)
-2. resolves controller name and module path
-3. sets translator module name
-4. auto-loads default model (`model.php` -> `<Name>Model`) if not already set
-5. calls `_init()` hook
-6. auto-loads default view from router action (or `default`) when not headless
-
-Because constructor is final, put custom startup logic in `_init()`.
-
-## Naming conventions
-
-Given `PersonsController`:
-
-* module folder: `modules/persons/`
-* default model file: `modules/persons/model.php`
-* default model class: `PersonsModel`
-* view file: `modules/persons/viewEdit.php`
-* view class: `PersonsViewEdit`
-* action method: `editAction()`
-
-## Minimal controller example
+## Constructor lifecycle
 
 ```php
-<?php
-
-class PersonsController extends Pair\Core\Controller {
-
-    protected function _init(): void
-    {
-        // module-level setup
-    }
-
-    public function listAction(): void
-    {
-        // use default viewList.php
-    }
-
-    public function editAction(): void
-    {
-        $this->setView('edit');
-    }
-
-}
+final public function __construct()
 ```
 
-## Practical action example (edit flow)
+Execution flow:
 
-```php
-<?php
+1. injects `Application`, `Router`, `Translator` singletons
+2. resolves controller name (class name without `Controller` suffix)
+3. resolves module path from reflection
+4. sets translator module name
+5. loads default model from `model.php` as `<Name>Model` if `$model` not already set
+6. calls `_init()` hook
+7. if not headless and view not set, loads default action view (`router->action` or `default`)
 
-class PersonsController extends Pair\Core\Controller {
+Because constructor is `final`, custom bootstrap belongs in `_init()`.
 
-    public function editAction(): void
-    {
-        try {
-            $person = $this->getObjectRequestedById(Person::class); // reads Router::get(0)
+## Conventions
 
-            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-                $person->name = trim($_POST['name'] ?? '');
+Given `OrdersController`:
 
-                if ($person->save()) {
-                    $this->toastRedirect('Saved', 'Person updated', 'persons/list');
-                    return;
-                }
-
-                $this->raiseError($person);
-            }
-
-            $this->person = $person; // available in view/layout vars
-            $this->setView('edit');
-        } catch (\Throwable $e) {
-            $this->redirectWithError($e->getMessage(), 'persons/list');
-        }
-    }
-
-}
-```
+* module folder: `modules/orders/`
+* default model file: `modules/orders/model.php`
+* default model class: `OrdersModel`
+* view file for action `edit`: `modules/orders/viewEdit.php`
+* view class for action `edit`: `OrdersViewEdit`
 
 ## Core methods
 
 ### `_init(): void`
 
-Optional hook executed once during construction.
-
-Use it for permissions, breadcrumbs, defaults, middleware-like checks.
+Optional hook for setup: guards, action mapping, defaults.
 
 ### `setView(string $viewName): void`
 
-Loads `view<ViewName>.php` and assigns the view object.
+Loads and assigns a view by name.
 
-If specific view file is missing, Pair falls back to `viewDefault.php` before raising an exception.
+Internal behavior:
 
-Example:
-
-```php
-public function detailsAction(): void
-{
-    $this->setView('details');
-}
-```
+* tries `view<ViewName>.php`
+* if missing, falls back to `viewDefault.php`
+* throws `AppException` if view file or class cannot be loaded
 
 ### `renderView(): void`
 
-Renders the current view (`$this->view->display()`).
-
-### `loadModel(string $modelName): void`
-
-Loads custom model file from current module and assigns it as current model.
-
-Example:
-
-```php
-$this->loadModel('stats'); // modules/<module>/stats.php
-```
-
-### `loadModelForActions(string $modelName, array $actions): void`
-
-Loads a specific model only for selected actions.
-
-Example:
-
-```php
-protected function _init(): void
-{
-    $this->loadModelForActions('exportModel', ['exportCsv', 'exportPdf']);
-}
-```
+Validates that current view extends `Pair\Core\View`, then calls `display()`.
 
 ### `getView(): ?View`
 
 Returns current view instance.
+
+### `loadModel(string $modelName): void`
+
+Loads custom model from `<modulePath>/<modelName>.php`, class `<ControllerName><Ucfirst(modelName)>`.
+
+Example: in `OrdersController`, `loadModel('exportModel')` expects class `OrdersExportModel`.
+
+### `loadModelForActions(string $modelName, array $actions): void`
+
+Conditionally swaps model only for specified actions.
 
 ### `getState(string $name): mixed`
 
@@ -146,83 +79,40 @@ Proxy to `Application::getState()`.
 
 ### `lang(string $key, string|array|null $vars = null): string`
 
-Proxy for translated strings (`Translator::do`), useful in AJAX/API-like responses.
+Translation proxy (`Translator::do(...)`), useful for AJAX/API messages.
+
+## Access and error helpers
 
 ### `accessDenied(?string $message = null): void`
 
-Queues error toast and redirects to module root.
-
-Example:
-
-```php
-if (!$this->app->currentUser?->isAdmin()) {
-    $this->accessDenied();
-    return;
-}
-```
+Protected shortcut: shows error toast and redirects to module root (`strtolower($this->name)`).
 
 ### `getObjectRequestedById(string $class): ?ActiveRecord`
 
-Reads first route parameter as record ID and loads object.
+Protected helper for route-driven loading:
 
-Throws if ID is missing or invalid.
-
-Example route: `/persons/edit/42` -> `Router::get(0)` equals `42`.
-
-## Error helpers
+* reads `Router::get(0)` as item id
+* instantiates object `new $class($itemId)`
+* ensures object is loaded (`isLoaded()`)
+* throws translated exception when missing/invalid
 
 ### `raiseError(ActiveRecord $object): void`
 
-Builds user-facing message from object validation errors and logs internal error context.
+Protected helper:
+
+* reads object errors via `getErrors()`
+* composes user-facing error text
+* logs internal error context
+* throws exception with message
 
 ### `redirectWithError(string $message, ?string $url = null): void`
 
-Shortcut for toast error + redirect.
+Public shortcut: `toastError(...)` + `redirect(...)`.
 
-## Useful inherited helpers (via traits)
-
-Controllers include `AppTrait` and `LogTrait`, so you can directly call common app helpers such as:
-
-* `redirect(...)`
-* `toast(...)`, `toastError(...)`, `toastRedirect(...)`
-* `modal(...)`
-* `addCss(...)`, `addScriptFile(...)`
-* logging helpers (`debug`, `info`, `error`, ...)
-
-## Practical guidance
-
-Keep controller methods thin:
-
-* read inputs from `Router` / request
-* validate permission/state
-* delegate business logic to model/service classes
-* select view or redirect
-
-Avoid heavy data logic in controller actions.
-
-See also: [Model](Model), [View](View), [Router](Router), [Application](Application).
-
-## Quick reference (controller workflow)
-
-* `_init()` for module bootstrap, guards, defaults.
-* `loadModel()` / `loadModelForActions()` for action-specific model switching.
-* `setView()` to select non-default layout/view class.
-* `renderView()` to explicitly render the active view.
-* `getObjectRequestedById()` for route-driven entity loading.
-* `raiseError()` / `redirectWithError()` for validation + UX error flow.
-* `lang()` / `getState()` convenience proxies.
-
-## End-to-end pattern: guard + load + PRG
+## Example: action with ID loading + PRG
 
 ```php
 class OrdersController extends \Pair\Core\Controller {
-
-    protected function _init(): void
-    {
-        if (!$this->app->currentUser) {
-            $this->redirectWithError('Please login first', 'user/login');
-        }
-    }
 
     public function editAction(): void
     {
@@ -249,7 +139,7 @@ class OrdersController extends \Pair\Core\Controller {
 }
 ```
 
-## Action-level model specialization
+## Example: action-specific model
 
 ```php
 protected function _init(): void
@@ -257,3 +147,11 @@ protected function _init(): void
     $this->loadModelForActions('exportModel', ['exportCsv', 'exportXlsx']);
 }
 ```
+
+## Notes and caveats
+
+* Default model load in constructor directly includes `model.php`; keep module structure coherent.
+* `setView(...)` caches by class name and avoids reloading the same view class.
+* In headless mode (`$app->headless = true`), default view autoload is skipped.
+
+See also: [Model](Model), [View](View), [Router](Router), [Application](Application), [Translator](Translator), [ActiveRecord](ActiveRecord).

@@ -22,4 +22,4 @@ $mailer->send(
 );
 ```
 
-See also: [Mailer](Mailer), [AmazonSes](AmazonSes), [SmtpMailer](Home).
+See also: [Mailer](Mailer), [AmazonSes](AmazonSes), [SmtpMailer](SmtpMailer).

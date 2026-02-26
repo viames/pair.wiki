@@ -144,4 +144,4 @@ $v2Users = $aircall->raw('GET', '/v2/users', ['page' => 1]);
 * Trusting external response payload shape without key checks.
 * Fetching very large datasets with excessive `maxPages` in synchronous request paths.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [PairException](PairException), [ErrorCodes](ErrorCodes).
+See also: [AircallAPI](AircallAPI), [API](API), [Request](Request), [ApiResponse](ApiResponse), [PairException](PairException), [ErrorCodes](ErrorCodes).

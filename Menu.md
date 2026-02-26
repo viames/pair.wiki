@@ -31,4 +31,4 @@ echo $menu->render();
 * Active menu item is resolved from `Application::menuUrl` or current router module/action.
 * Group items support both tuple and associative array item definitions.
 
-See also: [BootstrapMenu](Home), [Breadcrumb](Home), [Application](Application).
+See also: [BootstrapMenu](BootstrapMenu), [Breadcrumb](Breadcrumb), [Application](Application).

@@ -47,4 +47,4 @@ echo $user->avatar();
 * The class integrates with `Session`, `Rule`, and `Audit` models.
 * It supports email/username auth depending on app settings.
 
-See also: [Session](Session), [Rule](Home), [Locale](Locale), [OAuth2Token](OAuth2Token).
+See also: [Session](Session), [Rule](Rule), [Locale](Locale), [UserRemember](UserRemember), [OAuth2Token](OAuth2Token).

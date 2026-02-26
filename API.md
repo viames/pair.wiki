@@ -251,6 +251,8 @@ Use them to build machine-readable API docs from your resource/controller metada
 * [Application](Application)
 * [Router](Router)
 * [ActiveRecord](ActiveRecord)
+* [Aircall API integration](AircallAPI)
+* [AircallClient](AircallClient)
 * [ApiController](ApiController)
 * [ApiExposable](ApiExposable)
 * [CrudController](CrudController)

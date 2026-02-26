@@ -1,291 +1,54 @@
 # Pair framework documentation
 
-Pair is a compact PHP framework for server-rendered applications, with MVC, ActiveRecord, API helpers, and lightweight frontend utilities in plain JavaScript.
+Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-This wiki reflects the current `v3` codebase.
+This wiki follows the current `v3` codebase and is intentionally organized with shallow entry points: start from one area, then continue through each page's `See also` links.
 
 ## Start here
 
-* [Application](Application)
-* [Controller](Controller)
-* [Router](Router)
-* [View](View)
-* [Widget](Widget)
-* [Model](Model)
-* [ActiveRecord](ActiveRecord)
-* [Collection](Collection)
-* [Query](Query)
-* [Database](Database)
-* [JoinClause](JoinClause)
-* [QueryGrammar](QueryGrammar)
-* [Options](Options)
-* [Utilities](Utilities)
-* [Translator](Translator)
-* [Upload](Upload)
-* [FormControl](FormControl)
-* [IziToast](IziToast)
-* [SweetAlert](SweetAlert)
-* [Menu](Menu)
-* [Pagination](Pagination)
-* [Locale](Locale)
-* [User](User)
-* [Session](Session)
-* [OAuth2Token](OAuth2Token)
-* [Acl](Acl)
-* [Rule](Rule)
-* [Template](Template)
-* [PushSubscription](PushSubscription)
-* [UserPasskey](UserPasskey)
-* [UserRemember](UserRemember)
-* [SmtpMailer](SmtpMailer)
-* [LogBar](LogBar)
-* [ChartJs](ChartJs)
-* [Markdown](Markdown)
-* [Text](Text)
-* [Select](Select)
-* [Checkbox](Checkbox)
-* [Textarea](Textarea)
-* [index.php](index)
-* [.htaccess](htaccess)
-* [.env / configuration](Configuration-file)
+If you are new to Pair, begin with [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), and [View](View).
 
-## Frontend assets (no build step)
+For project bootstrap and environment setup, read [Configuration file](Configuration-file), [index.php](index), and [htaccess](htaccess).
 
-* [PairUI.js](PairUI.js)
-* [PairPush.js](PairPush.js)
-* [PairPasskey.js](PairPasskey.js)
-* [PWA helpers (PairPWA/PairSW/PairRouter/PairSkeleton/PairDevice)](PWA)
-* [PwaConfig](PwaConfig)
-* [PwaManifest](PwaManifest)
+## Navigation tree (shallow)
 
-## API and backend integrations
+Pair framework  
+├─ Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), [View](View)  
+├─ Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [Classes folder](Classes-folder)  
+├─ Data and ORM -> [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection)  
+├─ API stack -> [API](API), [ApiController](ApiController), [Request](Request), [ApiResponse](ApiResponse), [CrudController](CrudController)  
+├─ Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js)  
+├─ Integrations -> [AmazonS3](AmazonS3), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [AircallAPI](AircallAPI), [AircallClient](AircallClient)  
+└─ Security and operations -> [User](User), [Session](Session), [Acl](Acl), [Schedule](Schedule), [Log](Log), [ErrorLog](ErrorLog)
 
-* [API (ApiController, CrudController, middleware, idempotency)](API)
-* [ApiController](ApiController)
-* [PasskeyController](PasskeyController)
-* [ApiExposable](ApiExposable)
-* [CrudController](CrudController)
-* [ApiResponse](ApiResponse)
-* [Request](Request)
-* [Idempotency](Idempotency)
-* [QueryFilter](QueryFilter)
-* [Middleware](Middleware)
-* [MiddlewarePipeline](MiddlewarePipeline)
-* [CorsMiddleware](CorsMiddleware)
-* [ThrottleMiddleware](ThrottleMiddleware)
-* [Resource](Resource)
-* [RateLimiter](RateLimiter)
-* [PasskeyAuth](PasskeyAuth)
-* [AppTrait](AppTrait)
-* [SpecGenerator](SpecGenerator)
-* [SchemaGenerator](SchemaGenerator)
+## Topic hubs
 
-## Push backend
+API hardening and consistency: [Middleware](Middleware), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [Idempotency](Idempotency), [QueryFilter](QueryFilter).
 
-* [PushDispatcher](PushDispatcher)
-* [SubscriptionRepository](SubscriptionRepository)
-* [WebPushSender](WebPushSender)
-* [VapidConfig](VapidConfig)
-* [Notification](Notification)
-* [DeliveryResult](DeliveryResult)
-* [TemplateRenderer](TemplateRenderer)
+Push, notifications, and passkeys: [PushDispatcher](PushDispatcher), [SubscriptionRepository](SubscriptionRepository), [PushSubscription](PushSubscription), [WebPushSender](WebPushSender), [OneSignalNotification](OneSignalNotification), [PasskeyAuth](PasskeyAuth), [PasskeyController](PasskeyController).
 
-## Integrations
+UI and visual helpers: [SweetAlert](SweetAlert), [IziToast](IziToast), [ChartJs](ChartJs), [ChartJsDataset](ChartJsDataset), [Markdown](Markdown), [AppTrait](AppTrait).
 
-* [Mailer](Mailer)
-* [SendMail](SendMail)
-* [AmazonS3](AmazonS3)
-* [AmazonSes](AmazonSes)
-* [StripeGateway](StripeGateway)
-* [TelegramSender](TelegramSender)
-* [OneSignalNotification](OneSignalNotification)
-* [AircallClient](AircallClient)
-* [Report](Report)
-* [ElkLogger](ElkLogger)
-* [InsightHub](InsightHub)
+Locale and internationalization: [Translator](Translator), [Locale](Locale), [Language](Language), [Country](Country).
 
-## Core operations
+Query internals and date windows: [JoinClause](JoinClause), [QueryGrammar](QueryGrammar), [DateRange](DateRange).
 
-* [Schedule](Schedule)
-* [ScheduleLog](ScheduleLog)
-* [DateRange](DateRange)
-* [Plugin](Plugin)
-* [PluginBase](PluginBase)
-* [Module](Module)
-* [OAuth2Client](OAuth2Client)
-* [Audit](Audit)
-* [ErrorLog](ErrorLog)
-* [Log](Log)
-* [LogTrait](LogTrait)
-* [Group](Group)
-* [Language](Language)
-* [Country](Country)
-* [Migration](Migration)
-* [ChartJsDataset](ChartJsDataset)
-* [Post](Post)
+Plugins, templates, and maintenance: [Plugin](Plugin), [PluginBase](PluginBase), [Module](Module), [Template](Template), [Report](Report), [Migration](Migration), [InsightHub](InsightHub), [OAuth2Client](OAuth2Client).
 
-## Navigation and menus
+## Suggested paths
 
-* [Menu](Menu)
-* [BootstrapMenu](BootstrapMenu)
-* [MenuEntry](MenuEntry)
-* [Breadcrumb](Breadcrumb)
-* [Pagination](Pagination)
+### 1) Build a classic CRUD module
 
-## Form controls (additional)
+Start with [Controller](Controller), [Model](Model), [View](View), then continue with [Form](Form), [FormControl](FormControl), [ActiveRecord](ActiveRecord), and [Query](Query).
 
-* [Address](Address)
-* [Button](Button)
-* [Color](Color)
-* [Date](Date)
-* [Datetime](Datetime)
-* [Email](Email)
-* [File](File)
-* [Hidden](Hidden)
-* [Image](Image)
-* [Meter](Meter)
-* [Month](Month)
-* [Number](Number)
-* [Password](Password)
-* [Progress](Progress)
-* [Search](Search)
-* [Tel](Tel)
-* [Time](Time)
-* [Toggle](Toggle)
-* [Url](Url)
+### 2) Build an API endpoint
 
-## Exceptions
+Start with [API](API), [ApiController](ApiController), [Request](Request), [ApiResponse](ApiResponse), then add [Middleware](Middleware) and [RateLimiter](RateLimiter).
 
-* [PairException](PairException)
-* [AppException](AppException)
-* [ApiException](ApiException)
-* [AjaxException](AjaxException)
-* [CriticalException](CriticalException)
-* [ErrorCodes](ErrorCodes)
+### 3) Add PWA + push support
 
-## Main namespaces
+Start with [PWA](PWA), [PairPush.js](PairPush.js), [PushDispatcher](PushDispatcher), and [WebPushSender](WebPushSender).
 
-### Core
+### 4) Work on integrations
 
-* Application
-* Controller
-* Env
-* Logger
-* Model
-* Router
-* View
-
-### Api
-
-* ApiController
-* PasskeyController
-* ApiResponse
-* CrudController
-* Request
-* Resource
-* QueryFilter
-* Middleware
-* MiddlewarePipeline
-* CorsMiddleware
-* ThrottleMiddleware
-* RateLimiter
-* Idempotency
-* OpenApi\\SpecGenerator
-* OpenApi\\SchemaGenerator
-
-### Push
-
-* Notification
-* DeliveryResult
-* SubscriptionRepository
-* WebPushSender
-* PushDispatcher
-* VapidConfig
-
-### Orm
-
-* ActiveRecord
-* Collection
-* Database
-* Query
-* QueryGrammar
-* JoinClause
-
-### Helpers
-
-* ChartJs
-* ChartJsDataset
-* DateRange
-* Log
-* LogBar
-* Mailer
-* Markdown
-* Options
-* Plugin
-* PluginBase
-* Post
-* PwaConfig
-* PwaManifest
-* Schedule
-* Translator
-* Upload
-* Utilities
-
-### Services
-
-* AmazonS3
-* AmazonSes
-* AircallClient
-* ElkLogger
-* InsightHub
-* OneSignalNotification
-* Report
-* SendMail
-* SmtpMailer
-* PasskeyAuth
-* StripeGateway
-* TelegramSender
-
-### Html
-
-* Form
-* FormControl + FormControls/*
-* TemplateRenderer
-* Widget
-* Menu
-* BootstrapMenu
-* Breadcrumb
-* Pagination
-* IziToast
-* SweetAlert
-
-### Exceptions / Traits
-
-* ApiException
-* AjaxException
-* AppException
-* CriticalException
-* ErrorCodes
-* PairException
-* AppTrait
-* LogTrait
-
-## Typical project structure
-
-The [pair_boilerplate](https://github.com/viames/pair_boilerplate) project is the recommended starting point.
-
-Typical app tree:
-
-* [classes](Classes-folder)/
-* migrations/
-* modules/
-* public/
-* temp/
-* templates/
-* translations/
-* vendor/
-* widget/
-* [.env](Configuration-file)
-* [.htaccess](htaccess)
-* composer.json
-* [routes.php](Router) (optional)
+Start with [AmazonS3](AmazonS3) or [AircallAPI](AircallAPI), then branch to [Mailer](Mailer), [SendMail](SendMail), [TelegramSender](TelegramSender), or [StripeGateway](StripeGateway) as needed.

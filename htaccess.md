@@ -48,3 +48,5 @@ Options -FollowSymLinks -Indexes
 ```
 
 If the server configuration is denied the ability to change one or both of these attributes, Apache will throw a blocking error when the project starts.
+
+See also: [index.php](index), [Application](Application), [Configuration-file](Configuration-file).

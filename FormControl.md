@@ -1,83 +1,184 @@
 # Pair framework: FormControl
 
-`Pair\Html\FormControl` is the abstract base class for all form inputs in Pair (`Text`, `Select`, `Textarea`, `Checkbox`, etc.).
+`Pair\Html\FormControl` is the abstract base class for all Pair form controls (`Text`, `Email`, `Select`, `Textarea`, `Checkbox`, etc.).
 
-It encapsulates value handling, attributes, validation-related metadata, and rendering.
+It centralizes:
 
-## Core behavior
+* HTML attribute composition
+* value/label metadata
+* client+server validation flags (`required`, lengths, pattern)
+* common rendering helpers used by subclasses
 
-* constructor receives field name and optional attributes
-* supports array-style names (`name[]`) via `arrayName()`
-* supports fluent configuration methods
-* subclasses implement/extend concrete rendering behavior
+## Constructor
 
-## Important methods
+```php
+new FormControl(string $name, array $attributes = [])
+```
 
-* `aria(string $name, string $value): static`
-* `data(string $name, string $value): static` (via attributes helpers)
-* `class(string|array $class): static`
-* `autofocus(bool $autofocus = true): static`
-* `caption(string $caption): static` (only for supported controls)
-* `label(string $label): static`, `labelClass(string $class): static`
-* `placeholder(string $placeholder): static`
+Behavior:
+
+* If name ends with `[]`, Pair strips the suffix and automatically enables array mode (`arrayName = true`).
+* Custom attributes passed in constructor are stored in `$attributes` and rendered later.
+
+## Core fluent API
+
+Identity and metadata:
+
+* `id(string $id): static`
+* `label(string $label): static`
+* `labelClass(string $class): static`
+* `description(string $description): static`
+* `caption(string $caption): static` (only for `Button`, `Meter`, `Progress`, `Textarea`)
+
+State:
+
 * `required(bool $required = true): static`
 * `disabled(bool $disabled = true): static`
 * `readonly(bool $readonly = true): static`
-* `pattern(string $pattern): static`
-* `minLength(int $length): static`, `maxLength(int $length): static`
 * `value(string|int|float|DateTime|null $value): static`
+
+Input rules:
+
+* `minLength(int $length): static`
+* `maxLength(int $length): static`
+* `pattern(string $pattern): static`
+* `placeholder(string $placeholder): static`
+* `inputmode(string $mode): static`
+* `autofocus(bool $autofocus = true): static`
+
+Attribute helpers:
+
+* `class(string|array $class): static`
+* `data(string $name, string $value): static`
+* `aria(string $name, string $value): static`
+* `title(string $title): static`
+* `form(string $formId): static`
+* `arrayName(): static`
+
+Output and validation:
+
+* `render(): string` (abstract, implemented by concrete controls)
 * `validate(): bool`
-* `render(): string` (through subclass implementation)
+* `print(): void`
+* `printLabel(): void`
+* `__toString(): string` (delegates to `render()`)
 
-## Implementation example
+## Allowed/blocked method matrix
+
+`FormControl` enforces some API restrictions.
+
+`caption(...)` allowed only on:
+
+* `Button`
+* `Meter`
+* `Progress`
+* `Textarea`
+
+`pattern(...)` allowed only on:
+
+* `Text`
+* `Search`
+* `Tel`
+* `Email`
+* `Password`
+* `Url`
+
+`placeholder(...)` is blocked on:
+
+* `Checkbox`
+* `Radio`
+* `File`
+* `Color`
+* `Range`
+* `Hidden`
+
+`aria(...)` is ignored (no exception) on:
+
+* `Hidden`
+* `File`
+* `Image`
+
+`inputmode(...)` is ignored (no exception) on:
+
+* `Button`, `Checkbox`, `Color`, `Date`, `Datetime`, `File`, `Hidden`, `Image`, `Month`, `Password`, `Select`, `Textarea`, `Time`
+
+## Rendering internals used by subclasses
+
+Protected helpers:
+
+* `nameProperty(): string` builds safe `name="..."` (with `[]` when array mode is active)
+* `processProperties(): string` appends common HTML attributes
+* `renderInput(string $type): string` builds default `<input>` markup for simple controls
+
+`processProperties()` currently handles:
+
+* `id`, `required`, `disabled`, `readonly`, `placeholder`, `pattern`, CSS `class`
+* all key/value attributes in `$attributes`
+
+`required` HTML attribute is not printed for `Checkbox` and `Radio`.
+
+## Label generation
+
+`getLabelText()` behavior:
+
+* if label is not set, Pair derives it from field name (`userEmail` -> `User Email`)
+* if label is uppercase and longer than 3 chars, it is treated as translation key (`Translator::do(...)`)
+* otherwise, raw label text is used
+
+`printLabel()` adds:
+
+* `<span class="required-field">...</span>` when field is required and not disabled/readonly
+* optional tooltip icon when `description(...)` is set
+
+## Validation behavior
+
+Default `validate()` checks POST value (`Post::get($this->name)`) and validates:
+
+* required not empty
+* min length
+* max length
+
+Failures are logged through `Logger` and return `false`.
+
+Concrete controls may override `validate()` (for example `Email`, `Url`, `Number`, `Select`, etc.).
+
+## Practical examples
+
+Basic text field:
 
 ```php
-use Pair\Html\Form;
-
-$form = new Form('userForm');
-
-$form->text('email')
-    ->class('form-control')
-    ->aria('label', 'Email')
-    ->autofocus(true);
-```
-
-Array name example:
-
-```php
-$form->text('tags[]')->arrayName();
-```
-
-## Notes
-
-* Unsupported method usage on specific control types can raise `AppException`.
-* `__toString()` delegates to `render()`, so controls can be directly echoed.
-
-See also: [Form](Form), [Upload](Upload), [Translator](Translator).
-
-## Practical composition example
-
-```php
-$form = new \Pair\Html\Form('profileForm');
-
-$form->text('fullName')
-    ->label('Full name')
-    ->placeholder('John Doe')
+$title = (new \Pair\Html\FormControls\Text('title'))
+    ->label('Title')
     ->required()
-    ->minLength(2)
+    ->minLength(3)
     ->maxLength(120)
+    ->placeholder('Insert title')
     ->class(['form-control', 'form-control-lg']);
 
-$form->email('email')
-    ->label('Email')
-    ->required()
-    ->autofocus();
-
-$form->checkbox('marketing')
-    ->label('Receive updates')
-    ->value(1);
+echo $title->render();
 ```
 
-## Validation note
+Array-style values:
 
-`validate()` performs control-level validation. For complete form validation, combine control checks with model validation (`ActiveRecord::store()`/errors).
+```php
+$tags = (new \Pair\Html\FormControls\Text('tags[]'))
+    ->arrayName()
+    ->placeholder('Tag');
+```
+
+Button caption (allowed) vs text caption (not allowed):
+
+```php
+$save = (new \Pair\Html\FormControls\Button('save'))->caption('Save');
+
+// This throws AppException:
+// (new \Pair\Html\FormControls\Text('name'))->caption('X');
+```
+
+## Notes and caveats
+
+* `class('a b')` is treated as one class string; use `class(['a', 'b'])` to add multiple classes explicitly.
+* `title(...)` currently applies to all controls (the internal unsupported list is declared but not enforced).
+* `__get()` throws `AppException` when property does not exist (`ErrorCodes::PROPERTY_NOT_FOUND`).
+
+See also: [Form](Form), [FormControls](Classes-folder), [Post](Post), [Translator](Translator).

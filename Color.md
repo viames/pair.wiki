@@ -1,18 +1,24 @@
 # Pair framework: Color
 
-`Pair\Html\FormControls\Color` renders an HTML color picker input.
+`Pair\Html\FormControls\Color` renders `<input type="color">`.
 
-## Main methods
+## Methods
 
 * `render(): string`
+* Inherited methods from [FormControl](FormControl): `value()`, `id()`, `class()`, `title()`, `required()`, `disabled()`, `readonly()`.
 
-## Implementation example
+## Example
 
 ```php
-$color = new \Pair\Html\FormControls\Color('themeColor');
-$color->value('#0ea5e9');
+$color = (new \Pair\Html\FormControls\Color('themeColor'))
+    ->value('#0ea5e9')
+    ->title('Primary theme color');
 
 echo $color->render();
 ```
 
-See also: [FormControl](FormControl).
+## Notes
+
+HTML color input expects hex-like values (`#RRGGBB`).
+
+See also: [FormControl](FormControl), [Text](Text).

@@ -1,305 +1,259 @@
-# Pair framework: Collection class
+# Pair framework: Collection
 
-### Advantages of using a Collection class in PHP
+`Pair\Orm\Collection` is the in-memory collection used across Pair ORM and services.
 
-A Collection class provides a structured and convenient way to handle arrays of objects or data, offering enhanced functionality over standard PHP arrays. Here are some key advantages:
+It implements:
 
-#### Improved readability and maintainability
+* `ArrayAccess`
+* `Iterator`
+* `Countable`
 
-Collections encapsulate common operations like filtering, mapping, and reducing, making the code more expressive and easier to read compared to raw array manipulations.
+This class is inspired by Eloquent collections, but behavior is the one implemented in Pair source code.
 
-#### Method chaining for fluent APIs
+## Quick behavior notes
 
-Many Collection implementations allow method chaining, enabling developers to perform multiple transformations in a single, readable line of code.
-```php
-$names = $users->filter(fn($user) => $user->isActive())->map(fn($user) => $user->name);
-```
+* Some methods return a **new collection** (immutable style).
+* Some methods mutate the current instance and return `$this`.
+* Methods are designed mainly for `ActiveRecord`/object-like items, but many also work with arrays/scalars.
 
-#### Type safety and consistency
-
-Unlike PHP arrays, which can contain mixed data types, a Collection can enforce type safety, ensuring that all elements follow a defined structure.
-
-#### Encapsulation of Logic
-
-Business logic related to data manipulation can be encapsulated within the Collection class, keeping controllers and services clean and focused.
-
-#### Performance optimizations
-
-Custom Collection implementations can include optimized operations, such as lazy evaluation or caching, reducing unnecessary computations.
-
-#### Prevention of unexpected modifications
-Collections can be designed to be immutable or restrict direct modifications, preventing unintended changes to the dataset.
-
-#### Enhanced debugging and introspection
-
-Collections can implement interfaces like JsonSerializable or ArrayAccess, providing better debugging capabilities and easier conversion to JSON or arrays.
-
-#### Interoperability with framework features
-
-Many modern frameworks (Laravel, Symfony, etc.) leverage Collections to streamline data manipulation, making them a familiar and standardized tool for developers.
-
-## Pair Collection
-
-The `Collection` class in the Pair 2 PHP framework provides a structured approach to managing and manipulating sets of data objects retrieved from a database. It implements several interfaces to enhance its functionality:
-
-- `ArrayAccess`: Allows objects to be accessed as arrays.
-- `Iterator`: Enables iteration over the collection with `foreach`.
-- `Countable`: Allows the use of `count()` to get the number of items.
-- `JsonSerializable`: Facilitates JSON serialization of the collection.
-
-## Class Definition
-
-```php
-namespace Pair;
-
-class Collection implements \ArrayAccess, \Iterator, \Countable, \JsonSerializable
-{
-    // class properties and methods
-}
-```
-
-## Properties
-
-- `$_data`: An array holding the collection items.
-- `$_pointer`: An integer representing the current position in the iterator.
-
-## Constructor
-
-```php
-public function __construct(array $data = []) {
-    $this->_data = $data;
-    $this->_pointer = 0;
-}
-```
-
-The constructor initializes the collection with an optional array of data and sets the internal pointer to the start.
-
-**Usage Example:**
+## At least one full usage example
 
 ```php
 use Pair\Orm\Collection;
 
-$items = [
-    new Item(1, 'First'),
-    new Item(2, 'Second'),
-    new Item(3, 'Third'),
-];
+$orders = new Collection([
+    (object)['id' => 1, 'status' => 'paid',    'total' => 120.50],
+    (object)['id' => 2, 'status' => 'pending', 'total' =>  45.00],
+    (object)['id' => 3, 'status' => 'paid',    'total' =>  80.00],
+    (object)['id' => 4, 'status' => 'failed',  'total' =>  10.00],
+]);
 
-$collection = new Collection($items);
+$paidTotals = $orders
+    ->whereIn('status', ['paid']) // filter
+    ->sortBy('total')             // sort ascending
+    ->pluck('total')              // get totals only
+    ->values();                   // reset numeric keys
+
+echo $paidTotals->toJson(JSON_PRETTY_PRINT);
+// [80, 120.5]
 ```
 
-## ArrayAccess Methods
+## Method reference (complete)
 
-### `offsetExists($offset): bool`
+### 1) Construction, wrapping, exporting
 
-Checks if an offset exists in the collection.
+* `__construct(?array $array = null)` initializes items (`(array)$array` cast).
+* `collect(): Collection` returns a new collection with the same items.
+* `copy(bool $deep = false): static` shallow/deep copy; deep copy clones nested objects when possible.
+* `all(): array` returns raw internal array.
+* `toArray(): array` converts items; `ActiveRecord` items are converted via `toArray()`.
+* `toJson(int $options = 0): string` JSON-encodes `toArray()`.
+* `static wrap($value): Collection` wraps value into collection (if already collection, returns it).
+* `static unwrap($value): mixed` returns raw array for collection values, unchanged otherwise.
+* `getIterator(): \Traversable` returns `ArrayIterator`.
 
-**Usage Example:**
+### 2) Add, set, remove, mutate
+
+* `add(ActiveRecord $item): static` appends an `ActiveRecord`.
+* `push(...$values): static` appends one or more values.
+* `prepend($value, $key = null): static` prepends at start; keyed prepend supported.
+* `unshift($value, $key = null): Collection` prepend alias with same behavior.
+* `put($key, $value): static` sets key/value.
+* `getOrPut($key, $value): mixed` gets by key, sets default if missing.
+* `forget(int $position): static` removes item by numeric position and reindexes keys.
+* `pull($key): mixed` gets value then removes it via `forget(...)`.
+* `pop(int $count = 1): mixed` pops last item or multiple items.
+* `shift(): ?ActiveRecord` removes and returns first item.
+* `merge(array|Collection $items): Collection` mutates current collection via `array_merge`.
+
+### 3) Access and key management
+
+* `get($key, $default = null): mixed` returns item or default.
+* `keys(): static` returns collection of keys.
+* `values(): Collection` returns collection with reset numeric keys.
+* `keyBy(string|callable $key): Collection` rekeys collection by field/callback.
+* `key(): int` iterator current position.
+* `value(string $key): mixed` returns `$this->first()[$key]`.
+
+### 4) Membership and existence
+
+* `contains($key, $value = null): bool` loose check by model instance or key/value.
+* `containsStrict($key, $value = null): bool` strict (`===`) version for key/value checks.
+* `doesntContain($key, $value = null): bool` negation of `contains`.
+* `containsOneItem(): bool` true when count is exactly 1.
+* `has($key): bool` checks key existence (single or variadic).
+* `hasAny(mixed $key): bool` true if any provided key exists.
+* `isEmpty(): bool` true when collection has no items.
+* `isNotEmpty(): bool` inverse of `isEmpty()`.
+* `search($value, bool $strict = false): mixed` returns key or `false`.
+
+### 5) Filtering and querying
+
+* `filter(?callable $callback = null): Collection` keeps matching items; without callback removes falsy values.
+* `reject(callable $callback): Collection` inverse filter.
+* `where(string $key, $operator, $value = null): Collection` comparison filter (`=`, `!=`, `<`, `<=`, `>`, `>=`).
+* `whereStrict(string $key, $operator, $value = null): Collection` strict equality/inequality comparisons.
+* `whereIn(string $key, array $values, bool $strict = false): Collection`
+* `whereInStrict(string $key, array $values): Collection`
+* `whereNotIn(string $key, array $values, bool $strict = false): Collection`
+* `whereNotInStrict(string $key, array $values): Collection`
+* `whereBetween(string $key, array $values): Collection`
+* `whereNotBetween(string $key, array $values): Collection`
+* `whereNull(string $key): Collection`
+* `whereNotNull(string $key): Collection`
+* `whereInstanceOf(string $type): Collection`
+* `firstWhere(string $key, $value): mixed` first match or `null`.
+* `before(string $key, string $value): Collection` items where `$item[$key] < $value`.
+* `only(array $keys): Collection` keeps only specified top-level keys.
+* `except(array $keys): Collection` removes specified top-level keys.
+
+### 6) Positional slicing and pagination-like helpers
+
+* `first(): mixed` first item or `null`.
+* `firstOrFail(): mixed` first item or `PairException`.
+* `last(): mixed` last item.
+* `slice(int $offset, ?int $length = null): static` slices preserving keys.
+* `skip(int $count): static` alias for `slice($count)`.
+* `take(int $limit): static` first N (or last N for negative limit).
+* `forPage(int $page, int $perPage): Collection` offset/limit extraction.
+* `nth(int $step, int $offset = 0): Collection` every n-th element.
+* `chunk(int $size): Collection` splits in fixed-size arrays.
+* `chunkWhile(int $size): Collection` currently same behavior as `chunk`.
+* `split(int $numberOfGroups): static` splits into balanced groups.
+
+### 7) Transformations
+
+* `map(callable $callback): static` maps values, preserving original keys.
+* `transform(callable $callback): Collection` map-like transform with explicit key passing.
+* `flatMap(callable $callback): Collection` map then collapse one level.
+* `flatten(int $depth = INF): Collection` flattens nested `Collection` values.
+* `collapse(): Collection` merges nested collections by one level.
+* `dot(): Collection` flattens nested collections while preserving composite key intent.
+* `pluck(string $value, ?string $key = null): Collection` extracts field values.
+* `append(string|array $attributes): static` calls `append(...)` on each item and returns new collection.
+* `groupBy(string|callable $key): Collection` groups by field/callback.
+* `flip(): Collection` swaps keys and values.
+* `pad(int $size, $value): Collection` array_pad behavior.
+* `multiply(int $times): Collection` repeats each item `times`.
+* `range(int $start, int $end): Collection` returns integer range collection.
+
+### 8) Combining and set-like operations
+
+* `concat(array|Collection $values): Collection` appends values and returns new collection.
+* `combine(array $values): Collection` uses current values as keys, external values as values.
+* `intersect(array|Collection $items): Collection`
+* `intersectAssoc(array|Collection $items): Collection`
+* `union(array|Collection $items): Collection` original keys/values preserved on collisions.
+* `replace(array|Collection $items): Collection`
+* `replaceRecursive(array|Collection $items): Collection`
+* `zip(array|Collection $items): Collection` pairs items by index.
+
+### 9) Sorting and uniqueness
+
+* `sort($callback = null)` sort by callback or regular sort, keeps keys.
+* `sortBy(array|string|Closure $key, int $options = SORT_REGULAR): Collection`
+* `sortDesc(): Collection` reverse of sorted collection.
+* `reverse(): static` reverse order preserving keys.
+* `unique(?string $key = null): Collection` unique values (or unique by key).
+* `uniqueStrict(): Collection` strict unique (same implementation style as `array_unique`).
+* `duplicates(): Collection` duplicate values.
+* `duplicatesStrict(): Collection` strict duplicate comparison helper.
+
+### 10) Aggregation and statistics
+
+* `count(): int`
+* `countBy(string $key): Collection` frequency map for key values.
+* `sum(string $key): int` sums numeric property values.
+* `avg(?string $key = null): float` `sum / count`.
+* `min(string $key): mixed` minimum plucked value.
+* `mode(?string $key = null): mixed` mode-like helper based on count frequencies.
+* `percentage(callable $callback, int $precision = 2): float` passing percentage.
+* `reduce(callable $callback, $initial = null): mixed`
+* `reduceSpread(callable $callback, array $initial): Collection`
+* `implode(string $glue, ?string $key = null): string`
+* `join(string $glue, string $finalGlue = ''): string`
+
+### 11) Flow-control helpers
+
+* `when(bool $value, callable $callback, callable $default): mixed`
+* `unless(bool $value, callable $callback, callable $default): mixed`
+* `whenEmpty(callable $callback, callable $default): mixed`
+* `whenNotEmpty(callable $callback, callable $default): mixed`
+* `unlessEmpty(callable $callback, callable $default): mixed` alias of `whenNotEmpty`.
+* `unlessNotEmpty(callable $callback, callable $default): mixed` alias of `whenEmpty`.
+* `every(callable $callback): bool` all items satisfy condition.
+* `each(callable $callback): void` iterates with item + key.
+* `eachSpread(callable $callback): void` spreads nested arrays into callback args.
+* `eachInstanceOf(string $type): void` runtime type guard on all items.
+
+### 12) Debug helpers
+
+* `dump(): void` `var_dump($items)`.
+* `dd(): void` dumps then stops execution.
+
+### 13) Iterator / ArrayAccess contract methods
+
+Iterator:
+
+* `current(): mixed`
+* `next(): void`
+* `rewind(): void`
+* `valid(): bool`
+* `key(): int`
+
+ArrayAccess:
+
+* `offsetExists(mixed $key): bool`
+* `offsetGet($key): mixed`
+* `offsetSet($key, $value): void`
+* `offsetUnset($key): void`
+
+### 14) Internal (non-public) methods
+
+* `private deepCopyValue(mixed $value): mixed` recursive helper for `copy(true)`.
+* `protected sortByCallback(Closure $callback): array`
+* `protected sortByMultiple(array $keys): array`
+* `protected sortBySingle(string $key, int $options, mixed $a = null, mixed $b = null): int|array`
+
+## Important implementation caveats
+
+These notes reflect current source behavior:
+
+* `random($number > 1)` returns a collection of random **keys**, not random items.
+* `where(...)` does not normalize two-argument syntax (`where('x', 10)`), it expects operator/value style.
+* `whereNull(...)` delegates to `where($key, null)` and may not behave like SQL-style null filtering.
+* `forget(...)` reindexes numeric keys with `array_values`.
+* `pull($key)` internally calls `forget(int $position)`; non-numeric keys can cause type issues.
+* `sum(...)` expects property-based objects and validates key/value on first item.
+
+## Additional short examples
+
+Filter + aggregate:
 
 ```php
-if (isset($collection[1])) {
-    // offset 1 exists
-}
+$totalPaid = $orders
+    ->where('status', '=', 'paid')
+    ->sum('total');
 ```
 
-### `offsetGet($offset): mixed`
-
-Retrieves the value at a given offset.
-
-**Usage Example:**
+Conditional pipeline:
 
 ```php
-$item = $collection[1];
+$result = $orders->when(
+    $orders->isNotEmpty(),
+    fn ($c) => $c->sortBy('total')->take(3),
+    fn ($c) => new Collection()
+);
 ```
 
-### `offsetSet($offset, $value): void`
-
-Sets the value at a specified offset. If no offset is provided, the value is appended to the collection.
-
-**Usage Example:**
+Set-like operations:
 
 ```php
-$collection[] = new Item(4, 'Fourth'); // appends to the collection
-$collection[1] = new Item(1, 'Updated First'); // updates offset 1
+$a = new Collection([1, 2, 3]);
+$b = new Collection([3, 4, 5]);
+
+$intersection = $a->intersect($b)->values(); // [3]
+$union = $a->union($b); // keeps existing keys/values from $a on conflicts
 ```
 
-### `offsetUnset($offset): void`
-
-Unsets the value at a specified offset.
-
-**Usage Example:**
-
-```php
-unset($collection[1]);
-```
-
-## Iterator Methods
-
-### `current(): mixed`
-
-Returns the current element in the collection.
-
-**Usage Example:**
-
-```php
-$currentItem = $collection->current();
-```
-
-### `key(): int`
-
-Returns the key of the current element.
-
-**Usage Example:**
-
-```php
-$currentKey = $collection->key();
-```
-
-### `next(): void`
-
-Moves the pointer to the next element.
-
-**Usage Example:**
-
-```php
-$collection->next();
-```
-
-### `rewind(): void`
-
-Resets the pointer to the first element.
-
-**Usage Example:**
-
-```php
-$collection->rewind();
-```
-
-### `valid(): bool`
-
-Checks if the current position is valid.
-
-**Usage Example:**
-
-```php
-if ($collection->valid()) {
-    // current position is valid
-}
-```
-
-## Countable Method
-
-### `count(): int`
-
-Returns the number of elements in the collection.
-
-**Usage Example:**
-
-```php
-$totalItems = count($collection);
-```
-
-## JsonSerializable Method
-
-### `jsonSerialize(): array`
-
-Specifies data to be serialized to JSON.
-
-**Usage Example:**
-
-```php
-$jsonData = json_encode($collection);
-```
-
-## Additional Methods
-
-### `addItem($item): void`
-
-Adds an item to the collection.
-
-**Usage Example:**
-
-```php
-$collection->addItem(new Item(5, 'Fifth'));
-```
-
-### `getItem($key): mixed`
-
-Retrieves an item by its key. Returns `null` if the key does not exist.
-
-**Usage Example:**
-
-```php
-$item = $collection->getItem(2);
-```
-
-### `removeItem($key): void`
-
-Removes an item by its key.
-
-**Usage Example:**
-
-```php
-$collection->removeItem(2);
-```
-
-### `clear(): void`
-
-Clears all items from the collection.
-
-**Usage Example:**
-
-```php
-$collection->clear();
-```
-
-### `toArray(): array`
-
-Converts the collection to an array.
-
-**Usage Example:**
-
-```php
-$array = $collection->toArray();
-```
-
-## Complete Usage Example
-
-```php
-use Pair\Orm\Collection;
-
-$items = [
-    new Item(1, 'First'),
-    new Item(2, 'Second'),
-    new Item(3, 'Third'),
-];
-
-$collection = new Collection($items);
-
-// add a new item
-$collection->addItem(new Item(4, 'Fourth'));
-
-// access an item by offset
-print $collection[1]->name; // Outputs: Second
-
-// update an item
-$collection[1] = new Item(2, 'Updated Second');
-
-// remove an item
-unset($collection[2]);
-
-// iterate over the collection
-foreach ($collection as $item) {
-    echo $item->name;
-}
-
-// convert to array
-$array = $collection->toArray();
-
-// get JSON representation
-$json = json_encode($collection);
-```
-
-In this example, a `Collection` is created with an array of `Item` objects. The collection is then manipulated by adding, updating, and removing items. It is also iterated over, converted to an array, and serialized to JSON.
-
-For more detailed information, refer to the [Pair 2 Framework Documentation](https://viames.github.io/pair/).
+See also: [ActiveRecord](ActiveRecord), [Query](Query), [Model](Model), [Database](Database), [Form](Form).

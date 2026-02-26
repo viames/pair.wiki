@@ -222,3 +222,5 @@ echo Env::get('APP_DEBUG'); // false
 
 - The `.env` loader is intentionally minimal: it focuses on predictable parsing and safe defaults.
 - Lines without `=` are ignored, as well as comments starting with `#`.
+
+See also: [Configuration-file](Configuration-file), [Application](Application), [index.php](index), [Logger](Logger).

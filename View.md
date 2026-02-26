@@ -459,3 +459,5 @@ protected function render(): void
     $this->assign('items', $items);
 }
 ```
+
+See also: [Controller](Controller), [Model](Model), [Form](Form), [Pagination](Pagination), [TemplateRenderer](TemplateRenderer).

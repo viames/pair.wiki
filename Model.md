@@ -1,435 +1,173 @@
-# Pair framework: Model class
+# Pair framework: Model
 
-The `Model` class is the **base class** for application models in Pair.
+`Pair\Core\Model` is the base class for Pair MVC models.
 
-It provides a small set of utilities that almost every backoffice module needs:
+It provides:
 
-- a ready-to-use `Application` instance (`$this->app`);
-- a database handler (`Database::getInstance()`);
-- an internal error list (`addError()`, `getErrors()`, `getLastError()`);
-- helpers to build **paginated lists** of `ActiveRecord` objects (`getItems()`, `countItems()`);
-- a standard hook (`_init()`) executed at construction time.
+* framework/application access (`$app`)
+* DB access (`Database` singleton)
+* reusable pagination + ordering helpers
+* common item listing/counting for `ActiveRecord`
+* internal error list helpers
 
-> In Pair, business logic should live in models. Controllers should orchestrate the flow and keep themselves thin.
-
----
-
-## How it is usually used
-
-A typical flow for a list page is:
-
-1. Create a model instance.
-2. Attach a `Pagination` object (usually created by the View).
-3. Retrieve items through `getItems()` and compute total count with `countItems()`.
-4. Render the results.
-
-Example (controller-like pseudocode):
-
-```php
-<?php
-
-use Pair\Html\Pagination;
-use App\Models\PersonsModel;
-use App\Orm\Person;
-
-$model = new PersonsModel();
-
-// pagination is typically prepared by the view,
-// but you can attach it from the controller as well:
-$model->pagination = new Pagination();
-$model->pagination->limit = 25;
-$model->pagination->start = 0;
-
-// fetch items (with automatic ORDER/LIMIT if configured)
-$persons = $model->getItems(Person::class);
-
-// total count for pagination UI
-$model->pagination->count = $model->countItems(Person::class);
-```
-
----
-
-## Class constructor
-
-### `__construct()`
-
-The constructor is `final` and performs these operations:
-
-1. Retrieve singleton objects:
-   - `$this->app = Application::getInstance()`
-   - `$this->db  = Database::getInstance()`
-2. Executes the `_init()` hook (if overridden by the child model).
+## Constructor and lifecycle
 
 ```php
 final public function __construct()
 ```
 
-`_init()` is wrapped in a `try/catch` so your model can optionally throw exceptions during initialization without breaking the application startup.
+Constructor workflow:
 
----
+1. injects `Application::getInstance()` into `$app`
+2. injects `Database::getInstance()` into `$db`
+3. executes `_init()` hook inside `try/catch`
 
-## Magic methods
-
-### `__get(string $name): mixed`
-
-Returns the value of an existing property or `null` if it exists but is not set.
-
-If the property does not exist, it throws an exception with error code `ErrorCodes::PROPERTY_NOT_FOUND`.
-
-Typical use: read injected properties like `pagination` in a safe way.
-
-```php
-$pagination = $model->pagination; // returns Pagination or null
-```
-
-### `__set(string $name, mixed $value): void`
-
-Sets a property on the model.
-
-This is especially useful to inject optional dependencies, such as `pagination`, without exposing public setters for each one.
-
-```php
-$model->pagination = new Pagination();
-```
-
-### `__call(string $name, array $arguments): void`
-
-Called when a non-existent method is invoked on the model.
-
-It always throws an exception with error code `ErrorCodes::METHOD_NOT_FOUND`. This is useful to detect typos early.
-
----
-
-## Lifecycle hook
-
-### `_init(): void`
-
-A protected hook executed by the constructor.
-
-Default implementation does nothing:
+`_init()` is optional and meant for model setup:
 
 ```php
 protected function _init(): void {}
 ```
 
-Override it in child models to perform initialization (e.g., define defaults, pre-load shared data, validate required configuration).
+Important: exceptions thrown by `_init()` are swallowed in current implementation.
 
-Example:
+## Magic methods
 
-```php
-<?php
+* `__get(string $name): mixed`
+* `__set(string $name, mixed $value): void`
+* `__call(string $name, array $arguments): void`
 
-namespace App\Models;
+Behavior:
 
-use Pair\Core\Model;
+* unknown property access throws `Exception` with `ErrorCodes::PROPERTY_NOT_FOUND`
+* unknown method calls throw `Exception` with `ErrorCodes::METHOD_NOT_FOUND`
+* `__set()` allows injecting optional runtime dependencies (for example `pagination`)
 
-class PersonsModel extends Model {
+## Error tracking helpers
 
-    protected function _init(): void
-    {
-        // example: define a default pagination if not injected
-        if (!$this->pagination) {
-            $this->pagination = new \Pair\Html\Pagination();
-            $this->pagination->limit = 25;
-            $this->pagination->start = 0;
-        }
-    }
+* `addError(string $message): void`
+* `getLastError(): array|bool`
+* `getErrors(): array`
 
-}
-```
-
----
-
-## Error handling helpers
-
-### `addError(string $message): void`
-
-Adds an error message to the internal error list.
+Usage:
 
 ```php
-$model->addError('Invalid email address');
+$model->addError('Invalid filter');
+$all = $model->getErrors();
+$last = $model->getLastError();
 ```
 
-### `getLastError(): array|bool`
-
-Returns the last error that was added, or `false` if there are no errors.
-
-```php
-$err = $model->getLastError();
-if ($err !== false) {
-    // show it to the user
-}
-```
-
-> Note: the internal implementation stores whatever is pushed into the list; in common usage it’s a string message.
-
-### `getErrors(): array`
-
-Returns the full list of tracked errors.
-
-```php
-foreach ($model->getErrors() as $message) {
-    // render message
-}
-```
-
----
-
-## Pagination and lists (ActiveRecord)
-
-Many backoffice pages need the same “list with pagination and sorting” pattern.
-`Model` standardizes it by working with `Pair\Orm\ActiveRecord` classes.
-
-### `getItems(string $class, Query|string|null $optionalQuery = null): Collection`
-
-Returns a `Collection` of objects for the given ActiveRecord class, applying pagination and ordering.
-
-- `$class` must be the fully qualified class name of an `ActiveRecord`.
-- `$optionalQuery` can override the default query. When omitted, the model uses:
-  - `getQuery($class)` + `getOrderLimitSql()`
-
-If `$class` is not a valid ActiveRecord subclass, it returns an empty `Collection`.
-
-Example:
-
-```php
-use App\Orm\Person;
-
-$persons = $model->getItems(Person::class);
-```
-
-Example with a custom query:
-
-```php
-use App\Orm\Person;
-
-$sql = 'SELECT * FROM `' . Person::TABLE_NAME . '` WHERE `active` = 1';
-$persons = $model->getItems(Person::class, $sql);
-```
-
-> Tip: if you provide a custom query, you are responsible for adding WHERE/JOIN logic. Ordering/LIMIT can still be handled by `getOrderLimitSql()` if you append it.
-
----
-
-### `countItems(string $class, Query|string|null $optionalQuery = null): int`
-
-Returns the total number of available objects.
-
-- If `$optionalQuery` is a `Query` object, it uses `$optionalQuery->toSql()`.
-- If it is a string, it uses the string as-is.
-- Otherwise it falls back to `getQuery($class)`.
-
-Counting is performed as:
-
-```sql
-SELECT COUNT(1) FROM ( <your query> ) AS `result`
-```
-
-Example:
-
-```php
-use App\Orm\Person;
-
-$total = $model->countItems(Person::class);
-$model->pagination->count = $total;
-```
-
-Example counting the same filtered list:
-
-```php
-use App\Orm\Person;
-
-$sql = 'SELECT * FROM `' . Person::TABLE_NAME . '` WHERE `active` = 1';
-$total = $model->countItems(Person::class, $sql);
-```
-
----
-
-### `getQuery(string $class): Query|string`
-
-Builds the base query used by `getItems()` and `countItems()` when no `$optionalQuery` is provided.
-
-Default implementation:
-
-```php
-return 'SELECT * FROM `' . $class::TABLE_NAME . '`';
-```
-
-Override this in child models to define the default list for the module.
-
-Example:
-
-```php
-<?php
-
-namespace App\Models;
-
-use Pair\Core\Model;
-use Pair\Orm\Query;
-
-class PersonsModel extends Model {
-
-    protected function getQuery(string $class): Query|string
-    {
-        // simplest form: plain SQL string
-        return 'SELECT * FROM `' . $class::TABLE_NAME . '` WHERE `deleted` = 0';
-    }
-
-}
-```
-
----
-
-## Ordering helpers
-
-### `getOrderOptions(): array`
-
-Returns an array of ordering options that can be selected via routing (typically using `Router` parameters).
-
-Default implementation returns an empty array.  
-Override it in child models to enable sorting.
-
-Example:
-
-```php
-protected function getOrderOptions(): array
-{
-    return [
-        1 => '`created_at` DESC',
-        2 => '`last_name` ASC, `first_name` ASC',
-        3 => '`email` ASC',
-    ];
-}
-```
-
----
-
-### `getOrderLimitSql(array $orderOptions = []): string`
-
-Returns the SQL fragment for ordering and limiting results based on:
-
-- current pagination (`$this->pagination->start`, `$this->pagination->limit`);
-- ordering options provided as argument or returned by `getOrderOptions()`;
-- router parameter `$router->order` (when present), otherwise the first option is used.
-
-What it produces:
-
-- optionally: ` ORDER BY <selected option>`
-- always: ` LIMIT <start>, <limit>`
-
-Example (default list query with sorting and pagination):
-
-```php
-use App\Orm\Person;
-
-$query = $model->getQuery(Person::class) . $model->getOrderLimitSql();
-$items = Person::getObjectsByQuery($query);
-```
-
-> Note: ordering selection uses `Router::getInstance()->order`. The exact URL format depends on your routing rules, but the intent is to let the UI choose sorting (e.g. clicking “Sort by name”).
-
----
-
-## Legacy helper
+## Pagination and list helpers
 
 ### `getActiveRecordObjects(string $class, ?string $orderBy = null, bool $descOrder = false): Collection`
 
-Returns a paginated list of objects for a given ActiveRecord class and also sets:
+Legacy helper that:
+
+* validates class is an `ActiveRecord` subclass
+* sets `$this->pagination->count = $class::countAllObjects()`
+* builds SQL with `ORDER BY` and `LIMIT`
+* returns `Collection`
+
+Requires a non-null `pagination` object (`Pair\Html\Pagination`) with `start` and `limit`.
+
+### `getOrderOptions(): array`
+
+Default implementation returns `[]`.
+Override in child models to expose sortable columns.
+
+### `getOrderLimitSql(array $orderOptions = []): string`
+
+Builds `ORDER BY` + `LIMIT` using:
+
+* router sort value (`Router::getInstance()->order`)
+* provided options or `getOrderOptions()`
+* `pagination->start` and `pagination->limit`
+
+## Main query methods
+
+### `getItems(string $class, Query|string|null $optionalQuery = null): Collection`
+
+Generic item fetch for ActiveRecord classes.
+
+Behavior:
+
+* invalid class returns empty `Collection`
+* query source:
+  * `$optionalQuery` if provided
+  * otherwise `getQuery($class)`
+* if query is `Query`, bindings are extracted and SQL generated
+* `ORDER/LIMIT` from `getOrderLimitSql()` are appended only when `$optionalQuery` is `null`
+
+### `countItems(string $class, Query|string|null $optionalQuery = null): int`
+
+Count helper aligned with query type:
+
+* `Query` -> uses optimized `$query->count()`
+* `string` -> wraps SQL in `SELECT COUNT(1) FROM (...)`
+* fallback -> `0`
+
+### `getQuery(string $class): Query|string`
+
+Default list query:
 
 ```php
-$this->pagination->count = $class::countAllObjects();
+return Query::table($class::TABLE_NAME);
 ```
 
-It builds a query:
+Override this in child models to define module-specific default datasets.
 
-- `SELECT * FROM <TABLE>`
-- optional `ORDER BY <field> ASC|DESC`
-- `LIMIT <start>, <limit>`
-
-This method is useful for simple lists where you want to pass a raw column name as `$orderBy`.
-
-Example:
-
-```php
-use App\Orm\Person;
-
-$persons = $model->getActiveRecordObjects(Person::class, 'last_name', false);
-```
-
----
-
-## Practical example: a complete module list model
+## Example: model with sortable paginated list
 
 ```php
 <?php
 
-namespace App\Models;
+namespace App\Modules\orders;
 
 use Pair\Core\Model;
 use Pair\Orm\Query;
 
-class PersonsModel extends Model {
+class OrdersModel extends Model {
 
     protected function getOrderOptions(): array
     {
         return [
-            1 => '`created_at` DESC',
-            2 => '`last_name` ASC, `first_name` ASC',
-            3 => '`email` ASC',
+            1 => '`createdAt` DESC',
+            2 => '`total` DESC',
+            3 => '`customerName` ASC'
         ];
     }
 
     protected function getQuery(string $class): Query|string
     {
-        return 'SELECT * FROM `' . $class::TABLE_NAME . '` WHERE `deleted` = 0';
+        return Query::table($class::TABLE_NAME)
+            ->where('deleted', '=', 0);
     }
 
 }
 ```
 
-Then in your controller / view you can:
+Controller/service usage:
 
 ```php
-use App\Models\PersonsModel;
-use App\Orm\Person;
-
-$model = new PersonsModel();
-$model->pagination = new \Pair\Html\Pagination();
-$model->pagination->limit = 25;
-$model->pagination->start = 0;
-
-$items = $model->getItems(Person::class);
-$model->pagination->count = $model->countItems(Person::class);
+$model->pagination = $pagination;
+$items = $model->getItems(\App\Orm\Order::class);
+$total = $model->countItems(\App\Orm\Order::class);
+$model->pagination->count = $total;
 ```
 
----
-
-## Notes
-
-- `Model` is not an `ActiveRecord`. It **coordinates queries and lists**, while records represent rows.
-- Always ensure `pagination` is available before calling list methods (`getItems()`, `getOrderLimitSql()`, `getActiveRecordObjects()`).
-- For more complex lists, override `getQuery()` and use `$optionalQuery` when needed.
-
-## Quick reference of extension points
-
-* `_init(): void` for model setup.
-* `getOrderOptions(): array` to map router order IDs to SQL fragments.
-* `getQuery(string $class): Query|string` as the base list query.
-* `getItems(...)` and `countItems(...)` as the standard paginated pair.
-* `addError()`, `getErrors()`, `getLastError()` for model-level validation/business errors.
-
-## Practical pattern: custom filtered query
+## Example: custom query with bindings
 
 ```php
-protected function getQuery(string $class): \Pair\Orm\Query|string
-{
-    $q = \Pair\Core\Router::get('q');
-    $query = \Pair\Orm\Query::table($class::TABLE_NAME);
+$query = \Pair\Orm\Query::table('orders')
+    ->where('status', '=', 'paid');
 
-    if ($q) {
-        $query->where('full_name', 'like', '%' . $q . '%');
-    }
-
-    return $query;
-}
+$rows = $model->getItems(\App\Orm\Order::class, $query);
+$total = $model->countItems(\App\Orm\Order::class, $query);
 ```
+
+## Notes and caveats
+
+* `Model` expects Pair ORM classes (`ActiveRecord`, `Collection`, `Query`) for best integration.
+* When using `getItems()` with custom `$optionalQuery`, ordering/limit are not auto-appended.
+* `getActiveRecordObjects()` and `getOrderLimitSql()` assume `pagination` is configured.
+
+See also: [Controller](Controller), [ActiveRecord](ActiveRecord), [Query](Query), [Pagination](Pagination), [Database](Database).

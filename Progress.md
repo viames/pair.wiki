@@ -1,20 +1,31 @@
 # Pair framework: Progress
 
-`Pair\Html\FormControls\Progress` renders an HTML `<progress>` control.
+`Pair\Html\FormControls\Progress` renders an HTML `<progress>` element.
 
-## Main methods
+## Methods
 
 * `max(int|float $maxValue): self`
 * `render(): string`
+* Inherited methods: `value()` and `caption()` from [FormControl](FormControl)
 
-## Implementation example
+## Example
 
 ```php
-$progress = (new \Pair\Html\FormControls\Progress('uploadProgress'))
+$upload = (new \Pair\Html\FormControls\Progress('uploadProgress'))
+    ->value(45)
     ->max(100)
-    ->value(45);
+    ->caption('45%');
 
-echo $progress->render();
+echo $upload->render();
 ```
 
-See also: [Meter](Meter).
+Streaming status bar:
+
+```php
+$sync = (new \Pair\Html\FormControls\Progress('sync'))
+    ->value(12)
+    ->max(24)
+    ->caption('12/24 chunks');
+```
+
+See also: [Meter](Meter), [Number](Number), [FormControl](FormControl).

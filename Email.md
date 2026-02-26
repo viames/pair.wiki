@@ -1,21 +1,40 @@
 # Pair framework: Email
 
-`Pair\Html\FormControls\Email` renders an email input with validation support.
+`Pair\Html\FormControls\Email` renders `<input type="email">` with additional server-side required-email validation.
 
-## Main methods
+## Methods
 
 * `render(): string`
 * `validate(): bool`
+* Inherited methods from [FormControl](FormControl): `required()`, `minLength()`, `maxLength()`, `pattern()`, `placeholder()`, `value()`.
 
-## Implementation example
+## Validation behavior
+
+`validate()` logic is:
+
+* if field is `required`, value must pass `FILTER_VALIDATE_EMAIL`
+* then default `FormControl` validation runs (`required`, `minLength`, `maxLength`)
+
+## Examples
+
+Required email:
 
 ```php
-$email = new \Pair\Html\FormControls\Email('email', ['required' => true]);
-$email->value('hello@example.com');
+$email = (new \Pair\Html\FormControls\Email('email'))
+    ->required()
+    ->placeholder('name@example.com')
+    ->maxLength(190);
 
 if (!$email->validate()) {
-    throw new RuntimeException('Invalid email address');
+    // handle validation error
 }
 ```
 
-See also: [FormControl](FormControl), [Text](Text).
+Optional email field with pattern:
+
+```php
+$backup = (new \Pair\Html\FormControls\Email('backupEmail'))
+    ->pattern('^[^\s@]+@example\.com$');
+```
+
+See also: [Url](Url), [Text](Text), [FormControl](FormControl).

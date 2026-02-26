@@ -1,20 +1,32 @@
-# Pair framework: Checkbox form control
+# Pair framework: Checkbox
 
-`Pair\Html\FormControls\Checkbox` renders boolean checkbox input.
+`Pair\Html\FormControls\Checkbox` renders a boolean checkbox input.
 
-## Main methods
+## Methods
 
 * `render(): string`
-* `validate(): bool` (always true)
+* `validate(): bool`
+* Inherited methods from [FormControl](FormControl): `label()`, `value()`, `id()`, `class()`, `data()`, `aria()`, `required()`.
 
-## Implementation example
+## Behavior
+
+* HTML output is `<input type="checkbox" value="1">`.
+* If value is truthy, `checked="checked"` is rendered.
+* `validate()` always returns `true`.
+
+## Example
 
 ```php
-$form->checkbox('enabled')
+$enabled = (new \Pair\Html\FormControls\Checkbox('enabled'))
     ->label('Enabled')
-    ->value(true);
+    ->value(true)
+    ->class('form-check-input');
+
+echo $enabled->render();
 ```
 
-Rendered value is `1` when checked.
+## Notes
 
-See also: [FormControl](FormControl), [Select](Select), [Form](Form).
+Use server-side logic to interpret missing checkbox keys on submit (unchecked checkboxes are not posted by browsers).
+
+See also: [Toggle](Toggle), [Select](Select), [FormControl](FormControl).

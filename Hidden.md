@@ -1,18 +1,24 @@
 # Pair framework: Hidden
 
-`Pair\Html\FormControls\Hidden` renders hidden form fields.
+`Pair\Html\FormControls\Hidden` renders `<input type="hidden">`.
 
-## Main methods
+## Methods
 
 * `render(): string`
+* Inherited methods from [FormControl](FormControl): `value()`, `id()`, `data()`, `form()`.
 
-## Implementation example
+## Example
 
 ```php
-$csrf = new \Pair\Html\FormControls\Hidden('csrfToken');
-$csrf->value($token);
+$csrf = (new \Pair\Html\FormControls\Hidden('csrfToken'))
+    ->value($token)
+    ->id('csrf-token');
 
 echo $csrf->render();
 ```
 
-See also: [FormControl](FormControl).
+## Notes
+
+Use hidden controls for state/IDs/tokens, but never trust them without server-side checks.
+
+See also: [FormControl](FormControl), [Form](Form).

@@ -33,4 +33,4 @@ Switch base template for derived template:
 $template->setBase('default');
 ```
 
-See also: [TemplateRenderer](TemplateRenderer), [Plugin](Home), [Application](Application).
+See also: [TemplateRenderer](TemplateRenderer), [Plugin](Plugin), [Application](Application).

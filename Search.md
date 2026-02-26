@@ -1,16 +1,30 @@
 # Pair framework: Search
 
-`Pair\Html\FormControls\Search` renders a search input field.
+`Pair\Html\FormControls\Search` renders `<input type="search">`.
 
-## Main methods
+## Methods
 
 * `render(): string`
+* Inherited methods from [FormControl](FormControl): `placeholder()`, `pattern()`, `minLength()`, `maxLength()`, `inputmode()`, `value()`, `validate()`.
 
-## Implementation example
+## Examples
 
 ```php
-$search = new \Pair\Html\FormControls\Search('q', ['placeholder' => 'Search orders']);
+$search = (new \Pair\Html\FormControls\Search('q'))
+    ->placeholder('Search orders')
+    ->minLength(2)
+    ->maxLength(120)
+    ->inputmode('search');
+
 echo $search->render();
 ```
 
-See also: [Text](Text), [FormControl](FormControl).
+With explicit pattern:
+
+```php
+$skuSearch = (new \Pair\Html\FormControls\Search('sku'))
+    ->pattern('^[A-Z0-9-]+$')
+    ->placeholder('SKU code');
+```
+
+See also: [Text](Text), [Tel](Tel), [FormControl](FormControl).

@@ -29,4 +29,4 @@ $mailer->send([
 ], 'Subject', 'Title', 'Body');
 ```
 
-See also: [SendMail](SendMail), [AmazonSes](AmazonSes), [SmtpMailer](Home), [Options](Options).
+See also: [SendMail](SendMail), [AmazonSes](AmazonSes), [SmtpMailer](SmtpMailer), [Options](Options).
