@@ -10,7 +10,7 @@ Pair includes a native API layer designed for JSON endpoints with authentication
 * `Pair\Api\ApiResponse`
 * `Pair\Api\Middleware` + `Pair\Api\MiddlewarePipeline`
 * `Pair\Api\CorsMiddleware`
-* `Pair\Api\ThrottleMiddleware` + `Pair\Api\RateLimiter`
+* `Pair\Api\ThrottleMiddleware` + `Pair\Api\RateLimiter` + `Pair\Api\RateLimitResult`
 * `Pair\Api\Idempotency`
 * `Pair\Api\Resource`
 * `Pair\Api\QueryFilter`
@@ -42,6 +42,8 @@ class ApiController extends BaseApiController {
 
 }
 ```
+
+`parent::_init()` now initializes the request object, the middleware pipeline, and the default throttle middleware when `PAIR_API_RATE_LIMIT_ENABLED=true`.
 
 ## Automatic CRUD with `CrudController`
 
@@ -83,6 +85,7 @@ $method = $this->request->method();
 $isJson = $this->request->isJson();
 $body = $this->request->json();
 $status = $this->request->query('status');
+$clientIp = $this->request->ip();
 ```
 
 `ApiResponse` provides consistent JSON output:
@@ -93,25 +96,79 @@ ApiResponse::error('BAD_REQUEST', ['detail' => 'Invalid payload']);
 ApiResponse::paginated($rows, $page, $perPage, $total);
 ```
 
-## Middleware pipeline
+## Rate limiting
 
-`ApiController` includes a middleware pipeline:
+Pair API throttling is enabled out of the box for `ApiController` through `ThrottleMiddleware`.
 
-```php
-$this->middleware(new \Pair\Api\CorsMiddleware());
-$this->middleware(new \Pair\Api\ThrottleMiddleware(60, 60));
+Current behavior:
 
-$this->runMiddleware(function () {
-    // action code
-});
+* Redis is the primary backend when `REDIS_HOST` is configured and `ext-redis` is available.
+* File storage in `TEMP_PATH/rate_limits/` is used automatically as fallback.
+* Limits are evaluated with an atomic sliding window.
+* Clients receive `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `Retry-After` (when blocked).
+* Keys are resolved by identity in this order: `sid`, bearer token, authenticated user, then client IP.
+
+Example `.env`:
+
+```ini
+PAIR_API_RATE_LIMIT_ENABLED=true
+PAIR_API_RATE_LIMIT_MAX_ATTEMPTS=60
+PAIR_API_RATE_LIMIT_DECAY_SECONDS=60
+PAIR_API_RATE_LIMIT_REDIS_PREFIX="pair:rate_limit:"
+PAIR_TRUSTED_PROXIES=127.0.0.1,10.0.0.0/8
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_PASSWORD=
+REDIS_DB=0
+REDIS_TIMEOUT=1
 ```
 
-Production order suggestion:
+Example `429` response handling on a client:
 
-1. CORS middleware first (preflight short-circuit).
-2. Throttle middleware second.
-3. Authentication/authorization middleware after transport checks.
-4. Endpoint action last.
+```js
+const response = await fetch('/api/orders?sid=SESSION_ID');
+
+if (response.status === 429) {
+  console.log(response.headers.get('Retry-After'));
+  console.log(response.headers.get('X-RateLimit-Reset'));
+}
+```
+
+## Middleware pipeline
+
+`ApiController` includes a middleware pipeline.
+
+```php
+protected function _init(): void
+{
+    parent::_init();
+
+    // default throttle is already registered by parent::_init()
+    $this->middleware(new \Pair\Api\CorsMiddleware());
+}
+```
+
+Important: the default stack currently mounts the throttle first inside `parent::_init()`. Any middleware added later in `_init()` runs after it.
+
+If you need a specific order, override `registerDefaultMiddleware()`.
+
+```php
+protected function registerDefaultMiddleware(): void
+{
+    $this->middleware(new \Pair\Api\CorsMiddleware());
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(60, 60));
+}
+```
+
+If you need a second stricter limiter for a specific controller, add another `ThrottleMiddleware` after `parent::_init()`.
+
+```php
+protected function _init(): void
+{
+    parent::_init();
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
+}
+```
 
 ## Authentication helpers
 
@@ -214,28 +271,31 @@ public function createPaymentAction(): void
 }
 ```
 
-### Auto-CRUD + custom endpoint in same controller
+### Read headers after a throttled request
 
-```php
-protected function _init(): void
-{
-    parent::_init();
-    $this->crud('users', \App\Orm\User::class);
-}
+```bash
+curl -i "https://example.test/api/orders?sid=SESSION_ID"
+```
 
-public function meAction(): void
-{
-    $user = $this->requireAuth();
-    ApiResponse::respond($user->toArray());
-}
+Expected headers when the limit is reached:
+
+```text
+HTTP/1.1 429 Too Many Requests
+Retry-After: 32
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1710842892
 ```
 
 ## Common pitfalls
 
 * Overriding `ApiController::_init()` and forgetting `parent::_init()`.
-* Returning non-JSON output (echo/print) in API actions.
+* Adding a second throttle middleware without realizing the default one is already active.
+* Describing CORS-before-throttle as the default order when the real default stack mounts throttle first.
+* Returning non-JSON output (`echo`/`print`) in API actions.
 * Running `lockForUpdate()` logic without transaction control.
 * Using idempotency key without `clearProcessing()` in failure paths.
+* Trusting forwarded proxy headers without configuring `PAIR_TRUSTED_PROXIES`.
 
 ## OpenAPI helpers
 
@@ -251,34 +311,12 @@ Use them to build machine-readable API docs from your resource/controller metada
 * [Application](Application)
 * [Router](Router)
 * [ActiveRecord](ActiveRecord)
-* [Aircall API integration](AircallAPI)
-* [AircallClient](AircallClient)
 * [ApiController](ApiController)
 * [ApiExposable](ApiExposable)
 * [CrudController](CrudController)
+* [Middleware](Middleware)
+* [RateLimiter](RateLimiter)
+* [ThrottleMiddleware](ThrottleMiddleware)
+* [Request](Request)
 * [PasskeyController](PasskeyController)
 * [PasskeyAuth](PasskeyAuth)
-* [UserPasskey](UserPasskey)
-* [Request](Request)
-* [ApiResponse](ApiResponse)
-* [Idempotency](Idempotency)
-* [QueryFilter](QueryFilter)
-* [Middleware](Middleware)
-* [MiddlewarePipeline](MiddlewarePipeline)
-* [CorsMiddleware](CorsMiddleware)
-* [ThrottleMiddleware](ThrottleMiddleware)
-* [Resource](Resource)
-* [RateLimiter](RateLimiter)
-* [Query](Query)
-* [Database](Database)
-* [SpecGenerator](SpecGenerator)
-* [SchemaGenerator](SchemaGenerator)
-* [PairException](PairException)
-* [AppException](AppException)
-* [ApiException](ApiException)
-* [AjaxException](AjaxException)
-* [CriticalException](CriticalException)
-* [ErrorCodes](ErrorCodes)
-* [PairPasskey.js](PairPasskey.js)
-* [PairPush.js](PairPush.js)
-* [PWA](PWA)

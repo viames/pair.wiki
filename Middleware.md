@@ -23,22 +23,28 @@ interface Middleware {
 ## Pipeline usage in controller
 
 ```php
-$this->middleware(new \Pair\Api\CorsMiddleware());
-$this->middleware(new \Pair\Api\ThrottleMiddleware(60, 60));
+protected function _init(): void
+{
+    parent::_init();
 
-$this->runMiddleware(function () {
-    // endpoint logic
-});
+    // default throttle is already mounted by ApiController
+    $this->middleware(new \Pair\Api\CorsMiddleware());
+}
 ```
 
 Execution order is FIFO (first added = first executed).
 
-Recommended order:
+Important: `ApiController` currently mounts the default throttle inside `parent::_init()`, so middleware added later in `_init()` runs after it.
 
-1. `CorsMiddleware`
-2. `ThrottleMiddleware`
-3. custom auth/tenant middleware
-4. action destination
+If you need a custom order, override `registerDefaultMiddleware()`.
+
+```php
+protected function registerDefaultMiddleware(): void
+{
+    $this->middleware(new \Pair\Api\CorsMiddleware());
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(60, 60));
+}
+```
 
 ## Built-in middleware
 
@@ -58,13 +64,13 @@ Behavior:
 
 ### `ThrottleMiddleware`
 
-Uses `RateLimiter` to limit request frequency by IP.
+Uses `RateLimiter` to limit request frequency by the best available identity (`sid`, bearer token, authenticated user, then IP).
 
 ```php
 new \Pair\Api\ThrottleMiddleware(120, 60); // 120 req per 60s
 ```
 
-When limit is exceeded -> `TOO_MANY_REQUESTS`.
+When limit is exceeded, Pair returns `TOO_MANY_REQUESTS` with HTTP `429`, `Retry-After`, and `X-RateLimit-*` headers.
 
 ## Custom middleware example
 
@@ -137,7 +143,6 @@ protected function _init(): void
     parent::_init();
 
     $this->middleware(new \Pair\Api\CorsMiddleware());
-    $this->middleware(new \Pair\Api\ThrottleMiddleware(120, 60));
     $this->middleware(new RequireBearerMiddleware());
 }
 
@@ -153,6 +158,8 @@ public function ordersAction(): void
 
 * Calling `$next()` more than once inside a middleware.
 * Mutating global state in middleware without clear ownership.
-* Putting CORS middleware after auth/throttle and breaking preflight handling.
+* Adding a second throttle middleware without accounting for the default one.
+* Assuming CORS runs before the default throttle when you only append middleware after `parent::_init()`.
+* Putting CORS middleware after auth/throttle when preflight should short-circuit first.
 
-See also: [RateLimiter](RateLimiter), [Request](Request), [API](API).
+See also: [RateLimiter](RateLimiter), [ThrottleMiddleware](ThrottleMiddleware), [Request](Request), [API](API).

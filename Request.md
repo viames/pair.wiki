@@ -9,6 +9,7 @@ It handles:
 * query parameter access
 * basic validation rules
 * helper extraction for Bearer and idempotency keys
+* trusted-proxy-aware client IP resolution
 
 ## Core accessors
 
@@ -107,7 +108,25 @@ Checks if content-type includes `application/json`.
 
 ### `ip(): string`
 
-Returns client IP using `REMOTE_ADDR`.
+Returns the effective client IP.
+
+Behavior:
+
+* uses `REMOTE_ADDR` by default
+* trusts `Forwarded` and `X-Forwarded-For` only when `REMOTE_ADDR` matches `PAIR_TRUSTED_PROXIES`
+* supports exact proxy IPs and CIDR ranges in `PAIR_TRUSTED_PROXIES`
+
+Example `.env`:
+
+```ini
+PAIR_TRUSTED_PROXIES=127.0.0.1,10.0.0.0/8,192.168.0.0/16
+```
+
+Example:
+
+```php
+$ip = $this->request->ip();
+```
 
 ## Frequent usage recipes
 
@@ -140,6 +159,13 @@ if (!$token) {
 }
 ```
 
+### Proxy-aware IP for custom limits or audit
+
+```php
+$ip = $this->request->ip();
+$limiterKey = 'throttle:login:' . $ip;
+```
+
 ### Replay-aware handling
 
 ```php
@@ -159,5 +185,6 @@ if ($this->request->isReplayRequest()) {
 * Assuming JSON body is always present on POST/PUT.
 * Forgetting that `all()` lets JSON override same-named query keys.
 * Treating `int` rule output as already casted integer (cast explicitly if needed).
+* Trusting forwarded headers without configuring `PAIR_TRUSTED_PROXIES`.
 
-See also: [API](API), [ApiResponse](ApiResponse), [Idempotency](Idempotency).
+See also: [API](API), [ApiResponse](ApiResponse), [Idempotency](Idempotency), [ThrottleMiddleware](ThrottleMiddleware).

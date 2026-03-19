@@ -24,6 +24,12 @@ protected function _init(): void
 
 * `$this->request` (`Pair\Api\Request`)
 * middleware pipeline (`Pair\Api\MiddlewarePipeline`)
+* default throttle middleware when `PAIR_API_RATE_LIMIT_ENABLED=true`
+
+By default, the global throttle reads:
+
+* `PAIR_API_RATE_LIMIT_MAX_ATTEMPTS`
+* `PAIR_API_RATE_LIMIT_DECAY_SECONDS`
 
 ## Main methods
 
@@ -84,19 +90,28 @@ Adds middleware to pipeline.
 Runs all middleware in FIFO order, then runs destination action.
 
 ```php
-$this->middleware(new \Pair\Api\CorsMiddleware());
-$this->middleware(new \Pair\Api\ThrottleMiddleware(60, 60));
+protected function _init(): void
+{
+    parent::_init();
 
-$this->runMiddleware(function () {
-    ApiResponse::respond(['ok' => true]);
-});
+    // throttle already active here
+    $this->middleware(new \Pair\Api\CorsMiddleware());
+}
 ```
 
-## Missing action fallback
+### `registerDefaultMiddleware(): void`
 
-### `__call(mixed $name, mixed $arguments): void`
+Protected hook that registers the default middleware stack.
 
-When an API action does not exist, `ApiController` returns a `NOT_FOUND` error payload.
+You can override it if you want to replace the default throttle behavior for a specific controller tree.
+
+```php
+protected function registerDefaultMiddleware(): void
+{
+    $this->middleware(new \Pair\Api\CorsMiddleware());
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(20, 60));
+}
+```
 
 ## Example controller
 
@@ -113,6 +128,7 @@ class ApiController extends BaseApiController {
     protected function _init(): void
     {
         parent::_init();
+        $this->middleware(new \Pair\Api\CorsMiddleware());
     }
 
     public function healthAction(): void
@@ -155,10 +171,23 @@ public function loginAction(): void
 }
 ```
 
+### Stricter throttle for a sensitive controller
+
+```php
+protected function _init(): void
+{
+    parent::_init();
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
+}
+```
+
+This pattern keeps the default global limit and adds a second stricter limiter for the controller.
+
 ## Common pitfalls
 
 * Overriding `_init()` without `parent::_init()`.
+* Forgetting that `parent::_init()` now mounts the default throttle middleware.
 * Mixing HTML redirects/views in API actions.
 * Calling `requireBearer()` before setting bearer token from your auth flow.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [Middleware](Middleware).
+See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter).
