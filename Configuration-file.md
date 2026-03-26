@@ -51,12 +51,32 @@ PAIR_LOGGER_TELEGRAM_CHAT_IDS=
 PAIR_LOGGER_TELEGRAM_THRESHOLD=4
 SENTRY_DSN=
 TELEGRAM_BOT_TOKEN=
+TELEGRAM_API_BASE_URL="https://api.telegram.org"
+TELEGRAM_TIMEOUT=20
+TELEGRAM_CONNECT_TIMEOUT=5
+TELEGRAM_WEBHOOK_SECRET_TOKEN=
 
 # passkey / webauthn
 PASSKEY_RP_ID=
 PASSKEY_RP_NAME=
 PASSKEY_ALLOWED_ORIGINS=
 PASSKEY_REQUIRE_USER_VERIFICATION=true
+
+# google maps
+GOOGLE_MAPS_API_KEY=
+GOOGLE_MAPS_BROWSER_API_KEY=
+GOOGLE_MAPS_TIMEOUT=15
+GOOGLE_MAPS_CONNECT_TIMEOUT=5
+
+# whatsapp cloud api
+WHATSAPP_CLOUD_ACCESS_TOKEN=
+WHATSAPP_CLOUD_PHONE_NUMBER_ID=
+WHATSAPP_CLOUD_API_VERSION=v23.0
+WHATSAPP_CLOUD_API_BASE_URL="https://graph.facebook.com"
+WHATSAPP_CLOUD_TIMEOUT=20
+WHATSAPP_CLOUD_CONNECT_TIMEOUT=5
+WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN=
+WHATSAPP_CLOUD_APP_SECRET=
 
 # web push (vapid)
 PUSH_VAPID_PUBLIC=
@@ -137,6 +157,16 @@ REDIS_TIMEOUT=1
 * `PAIR_LOGGER_TELEGRAM_THRESHOLD`
 * `SENTRY_DSN`
 * `TELEGRAM_BOT_TOKEN`
+* `TELEGRAM_API_BASE_URL`
+* `TELEGRAM_TIMEOUT`
+* `TELEGRAM_CONNECT_TIMEOUT`
+* `TELEGRAM_WEBHOOK_SECRET_TOKEN`
+
+Notes:
+
+* `PAIR_LOGGER_TELEGRAM_CHAT_IDS` accepts standard Telegram numeric chat IDs, including negative IDs for groups and channels
+* `TELEGRAM_API_BASE_URL` can target the official cloud endpoint or a local Bot API server
+* `TELEGRAM_WEBHOOK_SECRET_TOKEN` is the shared secret Telegram sends in `X-Telegram-Bot-Api-Secret-Token`
 
 ### Passkey / WebAuthn
 
@@ -144,6 +174,31 @@ REDIS_TIMEOUT=1
 * `PASSKEY_RP_NAME`
 * `PASSKEY_ALLOWED_ORIGINS`
 * `PASSKEY_REQUIRE_USER_VERIFICATION`
+
+### Google Maps
+
+* `GOOGLE_MAPS_API_KEY`
+* `GOOGLE_MAPS_BROWSER_API_KEY`
+* `GOOGLE_MAPS_TIMEOUT`
+* `GOOGLE_MAPS_CONNECT_TIMEOUT`
+
+### WhatsApp Cloud API
+
+* `WHATSAPP_CLOUD_ACCESS_TOKEN`
+* `WHATSAPP_CLOUD_PHONE_NUMBER_ID`
+* `WHATSAPP_CLOUD_API_VERSION`
+* `WHATSAPP_CLOUD_API_BASE_URL`
+* `WHATSAPP_CLOUD_TIMEOUT`
+* `WHATSAPP_CLOUD_CONNECT_TIMEOUT`
+* `WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN`
+* `WHATSAPP_CLOUD_APP_SECRET`
+
+Notes:
+
+* `WHATSAPP_CLOUD_ACCESS_TOKEN` should be a long-lived or system user token with `whatsapp_business_messaging`
+* `WHATSAPP_CLOUD_PHONE_NUMBER_ID` is the business phone number ID used by the `/messages` and `/media` endpoints
+* `WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN` is your own shared secret for the `hub.*` verification challenge
+* `WHATSAPP_CLOUD_APP_SECRET` lets Pair verify `X-Hub-Signature-256` on inbound webhooks
 
 ### Web Push (VAPID)
 
@@ -157,6 +212,8 @@ REDIS_TIMEOUT=1
 * Keep numeric/boolean values unquoted if you want automatic type casting.
 * Keep `APP_ENV` aligned with your deployment target (development/staging/production).
 * Use environment-specific `.env` values for local/staging/production.
+* Keep `GOOGLE_MAPS_API_KEY` server-side only and use a browser-restricted key for `GOOGLE_MAPS_BROWSER_API_KEY`.
+* Keep `WHATSAPP_CLOUD_ACCESS_TOKEN` and `WHATSAPP_CLOUD_APP_SECRET` server-side only.
 * Tune API limits by traffic class and verify `429` handling in clients.
 
 See also: [Env](Env), [API](API), [RateLimiter](RateLimiter), [ThrottleMiddleware](ThrottleMiddleware), [Request](Request).

@@ -1,16 +1,20 @@
 # Pair framework: ApiController
 
-`Pair\Api\ApiController` is the base class for JSON API modules.
+`Pair\Api\ApiController` is the base class for JSON API modules. It extends [Controller](Controller) and adds:
 
-It extends `Pair\Core\Controller` and adds request parsing, auth helpers, and middleware pipeline support.
+* a parsed [Request](Request) object
+* auth helpers for session and bearer-token flows
+* a middleware pipeline
+* default rate limiting when enabled by env
+* a ready-to-use `whatsappWebhookAction()` endpoint for Meta webhooks
 
 ## When to use
 
-Use `ApiController` as the base for endpoints that return JSON only and need centralized auth/request/middleware behavior.
+Use `ApiController` for endpoints that return JSON only and need centralized request, auth, and middleware behavior.
 
-## Initialization
+## Lifecycle
 
-When overriding `_init()`, call parent first:
+When overriding `_init()`, call `parent::_init()` first:
 
 ```php
 protected function _init(): void
@@ -20,90 +24,112 @@ protected function _init(): void
 }
 ```
 
-`parent::_init()` initializes:
+`parent::_init()` creates:
 
-* `$this->request` (`Pair\Api\Request`)
-* middleware pipeline (`Pair\Api\MiddlewarePipeline`)
-* default throttle middleware when `PAIR_API_RATE_LIMIT_ENABLED=true`
+* `$this->request` as a `Pair\Api\Request`
+* the internal `MiddlewarePipeline`
+* the default `ThrottleMiddleware` when `PAIR_API_RATE_LIMIT_ENABLED=true`
 
-By default, the global throttle reads:
+By default, the throttle reads:
 
 * `PAIR_API_RATE_LIMIT_MAX_ATTEMPTS`
 * `PAIR_API_RATE_LIMIT_DECAY_SECONDS`
 
-## Main methods
+## Main methods (deep dive)
 
-### `setBearerToken(string $bearerToken): void`
+### 1) Auth context: `getUser()`, `requireAuth()`, `setBearerToken()`, `requireBearer()`, `setSession()`
 
-Stores bearer token on controller.
+`getUser()` reads the current authenticated user from `Application::getInstance()->currentUser` and returns `null` if there is no loaded user.
 
-### `setSession(Session $session): void`
-
-Stores current authenticated session object.
-
-### `getUser(): ?User`
-
-Returns current authenticated user from `Application::getInstance()->currentUser`, or `null`.
-
-### `requireAuth(): User`
-
-Requires an authenticated user.
-
-If missing, sends:
+`requireAuth()` is the usual guard for session-authenticated endpoints:
 
 ```php
-ApiResponse::error('UNAUTHORIZED');
+public function profileAction(): void
+{
+    $this->runMiddleware(function () {
+        $user = $this->requireAuth();
+        \Pair\Api\ApiResponse::respond($user->toArray());
+    });
+}
 ```
 
-### `requireBearer(): string`
-
-Requires bearer token previously set on controller.
-
-If missing, sends:
+`setBearerToken()` and `setSession()` are normally called by the Pair runtime during API bootstrap. `requireBearer()` is useful when an endpoint must reject calls that are not authenticated via bearer token:
 
 ```php
-ApiResponse::error('AUTH_TOKEN_MISSING');
+public function tokenInfoAction(): void
+{
+    $this->runMiddleware(function () {
+        $token = $this->requireBearer();
+        \Pair\Api\ApiResponse::respond(['token' => $token]);
+    });
+}
 ```
 
-### `getJsonBody(): mixed`
+### 2) JSON request helpers: `getJsonBody()` and `requireJsonPost()`
 
-Proxy to `$this->request->json()`.
+`getJsonBody()` is just a convenience proxy to `$this->request->json()`.
 
-### `requireJsonPost(): mixed`
+`requireJsonPost()` enforces three things:
 
-Validates all of the following:
+* method must be `POST`
+* `Content-Type` must include `application/json`
+* the parsed JSON body must be valid and non-empty
 
-* HTTP method is `POST`
-* content-type is JSON
-* body contains valid JSON
+```php
+public function loginAction(): void
+{
+    $payload = $this->requireJsonPost();
 
-On failure, returns API error (`METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE`, or `BAD_REQUEST`).
+    $data = $this->request->validate([
+        'email' => 'required|email',
+        'password' => 'required|string|min:8',
+    ]);
 
-## Middleware integration
+    \Pair\Api\ApiResponse::respond([
+        'email' => $data['email'],
+        'received' => $payload,
+    ]);
+}
+```
 
-### `middleware(Middleware $middleware): void`
+Important: `requireJsonPost()` is intentionally `POST`-only. For JSON `PUT` or `PATCH` endpoints, validate the content type and body explicitly:
 
-Adds middleware to pipeline.
+```php
+public function updateOrderAction(): void
+{
+    if (!$this->request->isJson()) {
+        \Pair\Api\ApiResponse::error('UNSUPPORTED_MEDIA_TYPE', [
+            'expected' => 'application/json',
+        ]);
+    }
 
-### `runMiddleware(callable $destination): void`
+    $data = $this->request->json();
 
-Runs all middleware in FIFO order, then runs destination action.
+    if (is_null($data)) {
+        \Pair\Api\ApiResponse::error('BAD_REQUEST', [
+            'detail' => 'Invalid or empty JSON body',
+        ]);
+    }
+
+    // handle PUT/PATCH payload
+}
+```
+
+### 3) Middleware pipeline: `middleware()`, `registerDefaultMiddleware()`, `runMiddleware()`
+
+`middleware()` appends a middleware instance to the pipeline. `runMiddleware()` executes the chain and then the destination callable.
 
 ```php
 protected function _init(): void
 {
     parent::_init();
 
-    // throttle already active here
+    // the default throttle is already attached here
     $this->middleware(new \Pair\Api\CorsMiddleware());
 }
 ```
 
-### `registerDefaultMiddleware(): void`
-
-Protected hook that registers the default middleware stack.
-
-You can override it if you want to replace the default throttle behavior for a specific controller tree.
+If you need a custom order, override `registerDefaultMiddleware()`:
 
 ```php
 protected function registerDefaultMiddleware(): void
@@ -113,7 +139,64 @@ protected function registerDefaultMiddleware(): void
 }
 ```
 
-## Example controller
+Sensitive-endpoint example with an additional stricter limiter:
+
+```php
+protected function _init(): void
+{
+    parent::_init();
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
+}
+```
+
+### 4) Built-in WhatsApp webhook: `whatsappWebhookAction()` and `handleWhatsAppWebhook()`
+
+`ApiController` now includes a ready-to-use unauthenticated Meta webhook endpoint at:
+
+* `GET /api/whatsappWebhook`
+* `POST /api/whatsappWebhook`
+
+The Pair runtime allows this single action without `sid` or bearer auth because Meta authenticates it with:
+
+* the `hub.*` verification challenge on `GET`
+* the `X-Hub-Signature-256` header on `POST`
+
+The endpoint uses `WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN` and `WHATSAPP_CLOUD_APP_SECRET` from `.env`.
+
+Override `handleWhatsAppWebhook()` in the application controller to process normalized events:
+
+```php
+class ApiController extends \Pair\Api\CrudController {
+
+    protected function handleWhatsAppWebhook(array $events, array $payload): ?array
+    {
+        foreach ($events as $event) {
+            if ($event['event'] === 'message') {
+                // handle inbound message
+            }
+
+            if ($event['event'] === 'status') {
+                // handle sent/delivered/read/failed updates
+            }
+        }
+
+        return [
+            'received' => true,
+            'events' => count($events),
+        ];
+    }
+}
+```
+
+If you do not override the hook, Pair still acknowledges the webhook with `200 OK`.
+
+### 5) `__call(mixed $name, mixed $arguments): void`
+
+If an API action is missing, `ApiController` responds with `NOT_FOUND` instead of falling back to MVC behavior.
+
+That makes it safe to expose JSON-only modules without HTML redirects or view rendering.
+
+## Full minimal controller example
 
 ```php
 <?php
@@ -137,57 +220,23 @@ class ApiController extends BaseApiController {
             ApiResponse::respond(['ok' => true]);
         });
     }
-
 }
 ```
 
-## Frequent usage recipes
+## Secondary methods (short reference)
 
-### Authenticated endpoint
-
-```php
-public function profileAction(): void
-{
-    $this->runMiddleware(function () {
-        $user = $this->requireAuth();
-        ApiResponse::respond($user->toArray());
-    });
-}
-```
-
-### Strict JSON POST endpoint
-
-```php
-public function loginAction(): void
-{
-    $payload = $this->requireJsonPost();
-
-    $data = $this->request->validate([
-        'email' => 'required|email',
-        'password' => 'required|string|min:8',
-    ]);
-
-    ApiResponse::respond(['ok' => true, 'email' => $data['email']]);
-}
-```
-
-### Stricter throttle for a sensitive controller
-
-```php
-protected function _init(): void
-{
-    parent::_init();
-    $this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
-}
-```
-
-This pattern keeps the default global limit and adds a second stricter limiter for the controller.
+* `setBearerToken(string $bearerToken)` stores the bearer token resolved by the Pair API bootstrap.
+* `setSession(Session $session)` stores the current session object for SID-based API auth flows.
+* `getUser(): ?User` returns the loaded current user or `null`.
+* `getJsonBody(): mixed` is a small convenience wrapper around `$this->request->json()`.
 
 ## Common pitfalls
 
 * Overriding `_init()` without `parent::_init()`.
-* Forgetting that `parent::_init()` now mounts the default throttle middleware.
-* Mixing HTML redirects/views in API actions.
-* Calling `requireBearer()` before setting bearer token from your auth flow.
+* Forgetting that the default throttle is already mounted when rate limiting is enabled.
+* Using `requireJsonPost()` for `PUT` or `PATCH`; it is intentionally `POST`-only.
+* Mixing HTML redirects or views inside API actions.
+* Calling `requireBearer()` before the runtime has populated the bearer token.
+* Enabling the WhatsApp endpoint without setting `WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN` and `WHATSAPP_CLOUD_APP_SECRET`.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter).
+See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [WhatsAppCloudClient](WhatsAppCloudClient).

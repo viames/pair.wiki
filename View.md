@@ -67,6 +67,7 @@ Where:
 A view is created by passing a `Model` instance:
 
 ```php
+// The controller instantiates the view with its model.
 $view = new UsersViewDefault($model);
 ```
 
@@ -80,6 +81,8 @@ At construction time Pair automatically:
 - creates a `Pagination` object and attaches it both to the view and the model:
   - `$this->pagination`
   - `$this->model->pagination`
+- sets `pagination->perPage` from `Options::get('pagination_pages')`
+- sets `pagination->page` from `Router::getInstance()->getPage()`
 - calls the optional `_init()` hook (exceptions are ignored).
 
 ---
@@ -97,6 +100,7 @@ Example:
 ```php
 protected function _init(): void
 {
+    // Prepares data shared by every layout rendered by this view.
     $this->assign('pageTitle', 'Users');
 }
 ```
@@ -121,10 +125,41 @@ Example:
 ```php
 protected function render(): void
 {
+    // Reads the current page of users from the model.
     $users = $this->model->getItems(\App\Orm\User::class);
 
+    // Makes data available to layouts/default.php.
     $this->assign('users', $users);
+
+    // Prepares pagination HTML for the layout.
     $this->assign('paginationBar', $this->getPaginationBar());
+}
+```
+
+In practice `render()` is the main method of every Pair view. It is where you compose the page:
+
+* read route state from `Router`
+* load rows or objects from the model
+* compute pagination and sorting state
+* assign only the variables the layout really needs
+
+Example with filters and pagination:
+
+```php
+protected function render(): void
+{
+    // Reads the current search filter from the URL or from persisted state.
+    $search = \Pair\Core\Router::get('q') ?? (string)($this->getState('users.q') ?? '');
+    $this->setState('users.q', $search);
+
+    // Loads the current page of rows.
+    $items = $this->model->getItems(\App\Orm\User::class);
+
+    // Loads the total number of rows for pagination.
+    $this->pagination->count = $this->model->countItems(\App\Orm\User::class);
+
+    $this->assign('q', $search);
+    $this->assign('items', $items);
 }
 ```
 
@@ -146,7 +181,10 @@ If `$name` is provided, it is used as the layout name; otherwise Pair uses the d
 Example:
 
 ```php
+// Uses the layout inferred from the class name, usually layouts/default.php.
 $view->display();        // uses the default layout
+
+// Renders a different layout file from the same module.
 $view->display('edit');  // uses layouts/edit.php
 ```
 
@@ -167,7 +205,10 @@ If `render()` throws, Pair shows a modal error and redirects:
 Adds a variable to the internal layout variables bag.
 
 ```php
+// Exposes a simple scalar to the layout.
 $this->assign('title', 'Users');
+
+// Exposes a collection or array to the layout.
 $this->assign('items', $items);
 ```
 
@@ -212,12 +253,14 @@ Pair uses session “state variables” through the `Application` object.
 ### `setState($name, $value): void`
 
 ```php
+// Persists the filter across requests.
 $this->setState('filters.users.search', 'john');
 ```
 
 ### `getState($name): mixed`
 
 ```php
+// Restores the same filter later.
 $search = $this->getState('filters.users.search');
 ```
 
@@ -234,7 +277,10 @@ Views provide shortcuts for translated strings.
 Returns a translated string.
 
 ```php
+// Simple translation key.
 $title = $this->lang('USERS');
+
+// Translation with placeholders.
 $title = $this->lang('WELCOME_USER', ['name' => 'Marino']);
 ```
 
@@ -243,6 +289,7 @@ $title = $this->lang('WELCOME_USER', ['name' => 'Marino']);
 Prints a translated string directly.
 
 ```php
+// Prints the translated string immediately.
 $this->_('SAVE');
 ```
 
@@ -262,6 +309,7 @@ Example (edit page):
 ```php
 protected function render(): void
 {
+    // Reads the id from the first router param and loads the object.
     $user = $this->getObjectRequestedById(\App\Orm\User::class);
 
     $this->assign('user', $user);
@@ -271,6 +319,7 @@ protected function render(): void
 If you need the id from a different router position, pass `$pos`:
 
 ```php
+// Reads the id from the second route param instead of the first.
 $user = $this->getObjectRequestedById(\App\Orm\User::class, 1);
 ```
 
@@ -290,7 +339,10 @@ If `pagination->count` is `null`, the logger emits a warning (because total coun
 Typical pattern:
 
 ```php
+// Loads the current page of rows.
 $items = $this->model->getItems(\App\Orm\User::class);
+
+// Sets the total count required by the pagination component.
 $this->pagination->count = $this->model->countItems(\App\Orm\User::class);
 
 $this->assign('items', $items);
@@ -300,6 +352,7 @@ Then in layout:
 
 ```php
 <?php if ($this->mustUsePagination($this->items)): ?>
+    <?php // Renders the pagination bar only when needed. ?>
     <?= $this->getPaginationBar() ?>
 <?php endif; ?>
 ```
@@ -309,6 +362,7 @@ Then in layout:
 Shortcut that prints the pagination bar:
 
 ```php
+// Shortcut version when you want to print directly.
 $this->printPaginationBar();
 ```
 
@@ -324,6 +378,7 @@ Example:
 
 ```php
 if ($this->mustUsePagination($this->items)) {
+    // Prints pagination only when the current dataset needs it.
     $this->printPaginationBar();
 }
 ```
@@ -338,6 +393,7 @@ Prints a standardized “No data” message box.
 
 ```php
 if (!$this->items) {
+    // Prints the default "no data" alert.
     $this->noData();
 }
 ```
@@ -345,6 +401,7 @@ if (!$this->items) {
 With a custom message:
 
 ```php
+// Prints a custom empty-state message.
 $this->noData('No users found for the selected filters.');
 ```
 
@@ -388,9 +445,13 @@ class UsersViewDefault extends View {
 
     protected function render(): void
     {
+        // Loads the current page of users.
         $items = $this->model->getItems(\App\Orm\User::class);
+
+        // Loads the full count for the pagination bar.
         $this->pagination->count = $this->model->countItems(\App\Orm\User::class);
 
+        // Makes the rows available to the layout.
         $this->assign('items', $items);
     }
 
@@ -403,12 +464,14 @@ class UsersViewDefault extends View {
 <h1><?= $this->lang('USERS') ?></h1>
 
 <?php if (!$this->items): ?>
+    <?php // Empty state. ?>
     <?php $this->noData(); ?>
 <?php else: ?>
 
 <table>
     <thead>
         <tr>
+            <?php // Sortable table headers. ?>
             <th><?php $this->sortable('NAME', 2, 3); ?></th>
             <th><?php $this->sortable('EMAIL', 4, 5); ?></th>
         </tr>
@@ -417,6 +480,7 @@ class UsersViewDefault extends View {
     <tbody>
         <?php foreach ($this->items as $user): ?>
             <tr>
+                <?php // Escapes user data before rendering. ?>
                 <td><?= htmlspecialchars($user->name) ?></td>
                 <td><?= htmlspecialchars($user->email) ?></td>
             </tr>
@@ -425,6 +489,7 @@ class UsersViewDefault extends View {
 </table>
 
 <?php if ($this->mustUsePagination($this->items)): ?>
+    <?php // Shows pagination only when the current page needs it. ?>
     <?= $this->getPaginationBar() ?>
 <?php endif; ?>
 
@@ -444,15 +509,36 @@ class UsersViewDefault extends View {
 * `setState($name, $value): void`, `getState($name): mixed`
 * `noData(?string $customMessage = null): void`
 
+## Secondary methods worth knowing
+
+These methods are not the main reason you extend `View`, but they explain how layouts stay safe and predictable:
+
+* `__get(string $name): mixed`
+  Resolves assigned variables first, then real properties, and throws on typos.
+* `__set(string $name, mixed $value): void`
+  Lets you inject runtime flags or helpers without dedicated setters.
+* `__call($name, $arguments): void`
+  Throws `METHOD_NOT_FOUND` when a layout calls a missing method.
+* `_init(): void`
+  Optional pre-render hook; exceptions are swallowed.
+* `display(?string $name = null): void`
+  Catches render exceptions, shows a modal error, then redirects.
+
 ## Practical pattern: filters + pagination persistence
 
 ```php
 protected function render(): void
 {
+    // Reads the filter from the URL first, then falls back to persisted state.
     $search = \Pair\Core\Router::get('q') ?? (string)($this->getState('users.q') ?? '');
+
+    // Persists the latest filter for the next request.
     $this->setState('users.q', $search);
 
+    // Loads the current page.
     $items = $this->model->getItems(\App\Orm\User::class);
+
+    // Loads the full count for the pagination bar.
     $this->pagination->count = $this->model->countItems(\App\Orm\User::class);
 
     $this->assign('q', $search);

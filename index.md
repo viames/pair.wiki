@@ -1,8 +1,11 @@
 # Pair framework: index.php
 
-This is the single entry point of a Pair web application. It initializes Composer and starts the framework runtime.
+`public/index.php` is the single entry point of a Pair web application. In most projects it does only two things:
 
-In current Pair versions, the preferred bootstrap is:
+* load Composer
+* create the `Application` singleton and run it
+
+## Minimal bootstrap
 
 ```php
 <?php
@@ -11,43 +14,68 @@ use Pair\Core\Application;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-$app = Application::getInstance();
-$app->run();
+Application::getInstance()->run();
 ```
 
-## Optional configuration in `index.php`
+This is the preferred default for Pair v3.
 
-### Add guest modules/actions
+## Common customizations in `index.php`
 
-Use this if some modules (or actions) must be accessible without authentication.
+### Register guest actions explicitly
+
+Use `guestModule()` when specific module actions must be accessible without authentication.
+
+Important: in the current Pair code, the access check matches the module plus an explicit allow-list of actions. Pass the actions you want to expose; an empty array is not treated as a wildcard.
 
 ```php
-$app->guestModule('catalog'); // all actions of catalog module
-$app->guestModule('oauth2');  // common OAuth2 use case
-$app->guestModule('public', ['status', 'ping']); // selected actions only
+$app->guestModule('public', ['status', 'ping']);
+$app->guestModule('oauth2', ['login', 'callback', 'refresh']);
 ```
 
 ### Customize API module names
 
-By default, Pair treats `api` as API module. You can extend/override it:
+By default, Pair treats `api` as the API module. You can extend or replace the list:
 
 ```php
-$app->setApiModules(['api', 'v1']);
+$app->setApiModules(['api', 'v1', 'webhooks']);
 ```
 
-### Headless mode (CLI / background scripts)
+### Use a custom user class
 
-For scripts that should not render HTML:
+If your app extends `Pair\Models\User`, register it before `run()`:
 
 ```php
+$app->setUserClass(\App\Models\User::class);
+```
+
+### Headless mode for CLI or background scripts
+
+For scripts that should execute controller logic without HTML rendering:
+
+```php
+use Pair\Core\Application;
+
 Application::getInstance()
     ->headless()
     ->run();
 ```
 
-## Extended bootstrap example
+### Split controller execution from template rendering
 
-If you need app-level startup customization:
+Useful for testing, instrumentation, or advanced bootstrap code:
+
+```php
+$app = Application::getInstance();
+
+$app->initializeController();
+
+// optional: assign last-minute template variables here
+$app->var('buildNumber', '2026.03.26');
+
+$app->renderTemplate();
+```
+
+## Extended bootstrap example
 
 ```php
 <?php
@@ -58,22 +86,19 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 
 $app = Application::getInstance();
 
-// guest access rules
-$app->guestModule('oauth2');
-$app->guestModule('public', ['status']);
-
-// optional: custom API module names
+$app->setUserClass(\App\Models\User::class);
+$app->guestModule('public', ['status', 'ping']);
+$app->guestModule('oauth2', ['login', 'callback']);
 $app->setApiModules(['api', 'v1']);
 
-// run API or MVC automatically depending on route
 $app->run();
 ```
 
 ## Notes
 
-* `Application::run()` automatically routes either MVC or API requests.
+* `Application::run()` internally calls `initializeController()` and then `renderTemplate()`.
 * Environment variables are loaded from `APPLICATION_PATH/.env`.
-* Pair v3 uses `guestModule(...)` for unauthenticated module/action access.
-* You usually do not need to call separate legacy boot methods manually.
+* API modules and headless execution skip template rendering.
+* Keep `index.php` small. Most project-specific behavior belongs in classes, not in bootstrap code.
 
-See also: [Application](Application), [Router](Router), [API](API).
+See also: [Application](Application), [Router](Router), [API](API), [User](User).

@@ -35,4 +35,6 @@ echo $address->render();
 
 `Address` is still a plain text input. Geocoding/autocomplete behavior depends on frontend JS/CSS integration.
 
+For an explicit Google Maps integration with hidden metadata fields, use [GoogleAddress](GoogleAddress).
+
 See also: [FormControl](FormControl), [Text](Text), [Form](Form).

@@ -1,10 +1,8 @@
 # Pair framework: CorsMiddleware
 
-`Pair\Api\CorsMiddleware` handles CORS headers and preflight requests.
+`Pair\Api\CorsMiddleware` handles Cross-Origin Resource Sharing for Pair APIs.
 
-## When to use
-
-Use this middleware for browser-facing APIs that require cross-origin requests.
+It is the middleware you use when browser clients call your API from another origin.
 
 ## Constructor
 
@@ -12,52 +10,120 @@ Use this middleware for browser-facing APIs that require cross-origin requests.
 new CorsMiddleware(array $options = [])
 ```
 
-Supported options:
+Supported options in the current implementation:
 
-* `allowedOrigins` (default: `['*']`)
-* `allowedMethods` (default: `GET, POST, PUT, DELETE, PATCH, OPTIONS`)
-* `allowedHeaders` (default includes `Content-Type`, `Authorization`, `X-Requested-With`)
-* `maxAge` (default: `86400`)
+* `allowedOrigins`
+  Default: `['*']`
+* `allowedMethods`
+  Default: `['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']`
+* `allowedHeaders`
+  Default includes `Content-Type`, `Authorization`, `X-Requested-With`
+* `maxAge`
+  Default: `86400`
 
-## Behavior
-
-In `handle(Request $request, callable $next)`:
-
-* sets CORS headers
-* if request method is `OPTIONS`, returns HTTP `204` and exits
-* otherwise forwards request to next middleware/action
-
-## Implementation examples
-
-Allow all origins:
+Example:
 
 ```php
+// Allows all origins with the default methods and headers.
 $this->middleware(new \Pair\Api\CorsMiddleware());
 ```
 
-Allow specific origins only:
+## Main method
+
+### `handle(Request $request, callable $next): void`
+
+This is the main method of the class.
+
+Current behavior:
+
+* sets CORS headers for the response
+* if the request method is `OPTIONS`, responds with HTTP `204` and exits immediately
+* otherwise forwards the request to the next middleware or action
+
+Example:
+
+```php
+public function handle(\Pair\Api\Request $request, callable $next): void
+{
+    // Sets the Access-Control-* headers.
+    // If this is a preflight request, the middleware stops here with 204.
+    // Otherwise it continues with the next middleware.
+}
+```
+
+## Origin handling
+
+### Wildcard origin
+
+When `allowedOrigins` contains `'*'`, the middleware emits:
+
+```text
+Access-Control-Allow-Origin: *
+```
+
+### Explicit origin allow-list
+
+When you pass a list of allowed origins, the middleware:
+
+* reads the request `Origin` header
+* echoes that origin back only if it is in the allow-list
+* adds `Vary: Origin`
+
+Example:
 
 ```php
 $this->middleware(new \Pair\Api\CorsMiddleware([
     'allowedOrigins' => [
         'https://app.example.com',
-        'https://admin.example.com'
+        'https://admin.example.com',
     ],
     'allowedMethods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     'allowedHeaders' => ['Content-Type', 'Authorization', 'Idempotency-Key'],
-    'maxAge' => 3600
+    'maxAge' => 3600,
 ]));
 ```
 
-## Notes
+## Preflight behavior
 
-* With wildcard origin (`*`), middleware returns `Access-Control-Allow-Origin: *`.
-* With explicit origin list, middleware echoes matched origin and sends `Vary: Origin`.
+For `OPTIONS` requests the middleware:
+
+* sends the CORS headers
+* sets HTTP status `204`
+* terminates the request
+
+That is why CORS middleware often needs to run before auth or throttling for browser-facing APIs.
+
+## Practical controller example
+
+```php
+protected function registerDefaultMiddleware(): void
+{
+    // Handles browser preflight requests first.
+    $this->middleware(new \Pair\Api\CorsMiddleware([
+        'allowedOrigins' => ['https://app.example.com'],
+        'allowedHeaders' => ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    ]));
+
+    // Applies throttling after CORS.
+    $this->middleware(new \Pair\Api\ThrottleMiddleware(60, 60));
+}
+```
+
+## Important implementation notes
+
+These details reflect the current code:
+
+* the middleware always sends `Access-Control-Allow-Methods`, `Access-Control-Allow-Headers`, and `Access-Control-Max-Age`
+* `Access-Control-Allow-Origin` is sent only for wildcard mode or for an explicitly matched origin
+* there is no built-in `Access-Control-Allow-Credentials` support in this middleware
+
+If your frontend needs credentialed cross-origin requests, document and implement that intentionally instead of assuming it is already handled.
 
 ## Common pitfalls
 
-* Putting CORS middleware after auth/throttle and breaking preflight `OPTIONS`.
-* Using wildcard origin in production when credentials/sensitive endpoints are involved.
-* Forgetting to allow custom headers used by clients (`Idempotency-Key`, tenant headers, etc.).
+* Putting CORS middleware after auth or throttling and breaking preflight `OPTIONS`.
+* Using `'*'` in production for sensitive APIs without reviewing the risk profile.
+* Forgetting to allow custom client headers such as `Idempotency-Key` or tenant headers.
+* Assuming credentials support exists out of the box when it does not.
 
-See also: [MiddlewarePipeline](MiddlewarePipeline), [ThrottleMiddleware](ThrottleMiddleware), [API](API).
+See also: [MiddlewarePipeline](MiddlewarePipeline), [ThrottleMiddleware](ThrottleMiddleware), [Middleware](Middleware), [API](API).

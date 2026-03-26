@@ -1,230 +1,199 @@
 # Pair framework: Aircall API integration
 
-This page documents how to integrate Aircall REST APIs in Pair applications using `Pair\Services\AircallClient`.
+This page is the integration cookbook for the Aircall service inside Pair applications. Use it after reading [AircallClient](AircallClient), which is the class reference.
 
 ## Scope
 
 Use this integration when backend code must:
 
-* sync contacts and users between systems
-* fetch calls for reporting/automation
-* manage teams, tags, and numbers
-* configure webhooks
-* send messages from Aircall numbers
+* sync contacts, calls, users, teams, or numbers with another system
+* consume Aircall webhooks
+* send messages from an Aircall number
+* provision users or team membership from Pair
+* run scheduled jobs that page through Aircall data safely
 
-## Requirements
+## What the current Pair implementation actually does
 
-* Aircall API credentials (`api_id`, `api_token`)
-* Pair env variables:
-  * `AIRCALL_API_ID`
-  * `AIRCALL_API_TOKEN`
-  * optional tuning: `AIRCALL_API_HOST`, `AIRCALL_TIMEOUT`, `AIRCALL_CONNECT_TIMEOUT`, `AIRCALL_MAX_RETRIES`, `AIRCALL_RETRY_DELAY_MS`
+The current `AircallClient` behavior matters for production design:
 
-## Client setup
+* it authenticates with Basic Auth using `AIRCALL_API_ID` and `AIRCALL_API_TOKEN`
+* it retries cURL transport failures and transient `5xx` responses according to `AIRCALL_MAX_RETRIES`
+* it does **not** auto-retry `429`; instead it stores a local cooldown marker and throws `AircallRateLimitException`
+* it maps `404`, `410`, and `422` to `AircallResourceUnavailableException`
+* it honors `Retry-After` when Aircall sends it
+* it normalizes boolean query parameters recursively to the strings `true` and `false`
+* OAuth-only integration endpoints are intentionally not supported through Basic Auth and raise `PairException`
+
+Those details are why a good Aircall integration should stop batches on rate limit, distinguish missing resources from generic failures, and keep request-side controllers thin.
+
+## Recommended project structure
+
+A clean Pair implementation usually has three layers:
+
+1. a service class that wraps `AircallClient` and maps Aircall behavior to domain outcomes
+2. controllers or API endpoints that validate input and call the service
+3. scheduled jobs or queue workers for heavy sync and retry flows
+
+Example service shell:
 
 ```php
+namespace App\Services;
+
 use Pair\Services\AircallClient;
 
-$aircall = new AircallClient();
-```
+class AircallSyncService {
 
-Custom transport profile:
+    public function __construct(
+        private readonly AircallClient $aircall = new AircallClient()
+    ) {}
 
-```php
-$aircall = new AircallClient(
-    timeout: 30,
-    maxRetries: 3,
-    retryDelayMs: 750,
-    connectTimeout: 8
-);
-```
+    public function syncContactsWindow(string $from, string $to): int
+    {
+        $rows = $this->aircall->getAllContacts([
+            'from' => $from,
+            'to' => $to,
+            'per_page' => 100,
+        ], maxPages: 20);
 
-## Authentication and transport behavior
+        $count = 0;
 
-`AircallClient` uses Basic Auth with `AIRCALL_API_ID` and `AIRCALL_API_TOKEN`.
+        foreach ($rows as $row) {
+            $remoteId = (int)($row['id'] ?? 0);
 
-Behavior:
+            if ($remoteId < 1) {
+                continue;
+            }
 
-* validates credentials during construction
-* uses `https://api.aircall.io` by default
-* retries transient failures (`429`, network, selected `5xx`)
-* respects `Retry-After` headers
-* validates numeric IDs in helper methods
+            // upsert locally
+            $count++;
+        }
 
-## Method groups
-
-The client includes wrappers for these domains.
-
-### Contacts
-
-* `getContacts()`, `getContact()`, `createContact()`, `updateContact()`, `deleteContact()`
-* `addContactEmail()`, `updateContactEmail()`, `deleteContactEmail()`
-* `addContactPhoneNumber()`, `updateContactPhoneNumber()`, `deleteContactPhoneNumber()`
-* `searchContacts()`, `getAllContacts()`
-
-### Calls
-
-* `getCalls()`, `getCall()`, `searchCalls()`, `getAllCalls()`
-* `archiveCall()`, `unarchiveCall()`, `transferCall()`
-* `pauseCallRecording()`, `resumeCallRecording()`, `deleteCallRecording()`, `deleteCallVoicemail()`
-* `getCallSummary()`, `getCallTranscription()`, `getCallSentiments()`, `getCallTopics()`
-
-### Users, teams, tags
-
-* users: `getUsers()`, `getUsersV2()`, `getUser()`, `getUserV2()`, `createUser()`, `createUserV2()`, `updateUser()`, `updateUserV2()`, `deleteUser()`
-* teams: `getTeams()`, `createTeam()`, `addUserToTeam()`, `removeUserFromTeam()`, `deleteTeam()`
-* tags: `getTags()`, `createTag()`, `updateTag()`, `deleteTag()`, `addCallTag()`, `removeCallTag()`
-
-### Numbers, messaging, webhooks, dialer
-
-* numbers: `getNumbers()`, `getNumber()`, `updateNumber()`, `getAllNumbers()`
-* messaging: `sendMessage()`, `sendMessageInAgentConversation()`
-* webhooks: `getWebhooks()`, `createWebhook()`, `updateWebhook()`, `deleteWebhook()`, `getAllWebhooks()`
-* dialer: `getDialerCampaign()`, `createDialerCampaign()`, `deleteDialerCampaign()`
-
-### Generic helpers
-
-* `raw(method, path, query = [], body = null)`
-* `getAll(path, query = [], collectionKey = null, maxPages = 100)`
-* collection helpers: `getAllTags()`, `getAllTeams()`, `getAllUsers()`, `getAllUsersV2()`
-
-## Practical examples
-
-### 1) Contacts incremental sync
-
-```php
-$contacts = $aircall->getAllContacts([
-    'from' => '2026-02-01',
-    'to' => '2026-02-26',
-    'per_page' => 100,
-], maxPages: 40);
-
-foreach ($contacts as $row) {
-    $remoteId = (int)($row['id'] ?? 0);
-    if ($remoteId < 1) {
-        continue;
-    }
-
-    // upsert in your local DB
-}
-```
-
-### 2) Create + enrich + patch contact
-
-```php
-$created = $aircall->createContact([
-    'first_name' => 'Ada',
-    'last_name' => 'Lovelace',
-    'phone_numbers' => [
-        ['label' => 'work', 'value' => '+12025550123']
-    ]
-]);
-
-$contactId = (int)($created['contact']['id'] ?? 0);
-
-if ($contactId > 0) {
-    $aircall->addContactEmail($contactId, [
-        'label' => 'work',
-        'value' => 'ada@example.com'
-    ]);
-
-    $aircall->updateContact($contactId, [
-        'last_name' => 'Byron Lovelace'
-    ]);
-}
-```
-
-### 3) Calls query + archive flow
-
-```php
-$calls = $aircall->getCalls([
-    'from' => '2026-02-20',
-    'to' => '2026-02-26',
-    'per_page' => 50,
-]);
-
-foreach (($calls['calls'] ?? []) as $call) {
-    $callId = (int)($call['id'] ?? 0);
-    if ($callId < 1) {
-        continue;
-    }
-
-    if (($call['missed_call_reason'] ?? null) === 'abandoned_in_ivr') {
-        $aircall->archiveCall($callId);
+        return $count;
     }
 }
 ```
 
-### 4) Call analytics/transcription helpers
+## Integration recipes
+
+### 1) Resilient incremental sync job
+
+This is the most common pattern for cron or queue workers:
 
 ```php
-$callId = 123456789;
+use App\Services\AircallSyncService;
+use Pair\Exceptions\AircallRateLimitException;
+use Pair\Exceptions\AircallResourceUnavailableException;
+use Pair\Exceptions\PairException;
+use Pair\Services\AircallClient;
 
-$summary = $aircall->getCallSummary($callId);
-$transcription = $aircall->getCallTranscription($callId);
-$sentiments = $aircall->getCallSentiments($callId);
-$topics = $aircall->getCallTopics($callId);
+$cooldownUntil = AircallClient::activeLocalCooldownUntil();
+
+if ($cooldownUntil > time()) {
+    return;
+}
+
+try {
+    $synced = (new AircallSyncService())->syncContactsWindow('2026-03-01', '2026-03-26');
+} catch (AircallRateLimitException $e) {
+    // stop immediately and let the scheduler retry later
+} catch (AircallResourceUnavailableException $e) {
+    // resource disappeared or is currently unavailable; log and continue with next unit
+} catch (PairException $e) {
+    // credentials, invalid payload, invalid JSON, generic API error
+    throw $e;
+}
 ```
 
-### 5) User provisioning (v2)
+Recommended safeguards:
+
+* always sync a bounded time window when the Aircall endpoint supports it
+* keep `maxPages` explicit
+* persist checkpoints such as `last_synced_at`
+* never run full-account imports synchronously inside a web request
+
+### 2) Webhook receiver with idempotent handoff
+
+Webhook endpoints should acknowledge fast and offload heavy work:
+
+```php
+use Pair\Api\ApiController as BaseApiController;
+use Pair\Api\ApiResponse;
+
+class ApiController extends BaseApiController {
+
+    public function aircallWebhookAction(): void
+    {
+        $this->requireJsonPost();
+        $payload = $this->request->json();
+
+        $event = (string)($payload['event'] ?? '');
+        $eventId = (string)($payload['id'] ?? '');
+
+        if ($event === '' || $eventId === '') {
+            ApiResponse::error('BAD_REQUEST', ['detail' => 'Invalid payload']);
+        }
+
+        // Persist the event first, reject duplicates by eventId, enqueue heavy work.
+        ApiResponse::respond(['accepted' => true], 202);
+    }
+}
+```
+
+Practical rule: store the raw payload and deduplicate by Aircall event ID before running downstream business logic.
+
+### 3) Provision a user and attach the user to a team
 
 ```php
 $newUser = $aircall->createUserV2([
     'first_name' => 'Jane',
     'last_name' => 'Doe',
-    'email' => 'jane.doe@example.com'
+    'email' => 'jane.doe@example.com',
 ]);
 
 $userId = (int)($newUser['user']['id'] ?? 0);
 
 if ($userId > 0) {
-    $aircall->updateUserV2($userId, [
-        'available' => true
-    ]);
+    $team = $aircall->createTeam(['name' => 'Sales EMEA']);
+    $teamId = (int)($team['team']['id'] ?? 0);
+
+    if ($teamId > 0) {
+        $aircall->addUserToTeam($teamId, $userId);
+    }
 }
 ```
 
-### 6) Team and tag workflow
+This works well when Pair is the system of record for team membership and Aircall is a downstream execution platform.
+
+### 4) Messaging workflow with explicit configuration
+
+If your app sends messages through Aircall numbers, configure the number once and then send messages from business events:
 
 ```php
-$team = $aircall->createTeam(['name' => 'Sales EMEA']);
-$teamId = (int)($team['team']['id'] ?? 0);
+$aircall->createMessageNumberConfiguration(123456, [
+    'enabled' => true,
+]);
 
-if ($teamId > 0) {
-    $aircall->addUserToTeam($teamId, 10101);
-}
-
-$tag = $aircall->createTag(['name' => 'vip-lead']);
-$tagId = (int)($tag['tag']['id'] ?? 0);
-
-if ($tagId > 0) {
-    $aircall->addCallTag(987654321, $tagId);
-}
-```
-
-### 7) Outbound messaging
-
-```php
 $aircall->sendMessage(123456, [
     'to' => '+12025550100',
-    'content' => 'Your request has been processed.'
+    'content' => 'Your request has been processed.',
 ]);
 ```
 
-Agent conversation:
+For internal agent flows:
 
 ```php
 $aircall->sendMessageInAgentConversation(123456, [
     'conversation_id' => 'abc123',
-    'content' => 'Internal follow-up sent.'
+    'content' => 'Internal follow-up sent.',
 ]);
 ```
 
-### 8) Webhook bootstrap
+### 5) Webhook bootstrap and reconciliation
+
+A common deployment pattern is to reconcile webhooks instead of blindly recreating them:
 
 ```php
 $existing = $aircall->getAllWebhooks(['per_page' => 100], maxPages: 10);
-
 $targetUrl = 'https://example.com/api/aircall/webhook';
 $match = null;
 
@@ -238,76 +207,67 @@ foreach ($existing as $hook) {
 if (!$match) {
     $aircall->createWebhook([
         'url' => $targetUrl,
-        'events' => ['call.created', 'call.ended']
+        'events' => ['call.created', 'call.ended'],
     ]);
 }
 ```
 
-### 9) Raw endpoint fallback
+This avoids duplicate webhook registrations during repeated deployments.
 
-Use when a new endpoint is not yet wrapped.
+### 6) Raw endpoint fallback for newly released Aircall routes
+
+When Aircall adds an endpoint before Pair wraps it, `raw()` is the escape hatch:
 
 ```php
-// v1 auto-prefix when path is missing version
-$v1 = $aircall->raw('GET', '/calls', ['page' => 1]);
-
-// explicit v2 path
-$v2 = $aircall->raw('GET', '/v2/users', ['page' => 1]);
+$response = $aircall->raw('GET', '/v2/users', ['page' => 1]);
 ```
 
-## Webhook receiver pattern in Pair
+Use this sparingly and move to a typed helper when the behavior becomes core to your app.
+
+## Error handling strategy
+
+Recommended catch order:
 
 ```php
-public function aircallWebhookAction(): void
-{
-    $this->requireJsonPost();
-    $payload = $this->request->json();
-
-    $event = (string)($payload['event'] ?? '');
-    $eventId = (string)($payload['id'] ?? '');
-
-    if ($event === '' || $eventId === '') {
-        \Pair\Api\ApiResponse::error('BAD_REQUEST', ['detail' => 'Invalid payload']);
-    }
-
-    // Persist event first, enforce idempotency by eventId, enqueue heavy jobs.
-    \Pair\Api\ApiResponse::respond(['ok' => true], 202);
-}
-```
-
-## Error handling pattern
-
-```php
+use Pair\Exceptions\AircallRateLimitException;
+use Pair\Exceptions\AircallResourceUnavailableException;
 use Pair\Exceptions\PairException;
 
 try {
-    $result = $aircall->getContact(123);
+    $contact = $aircall->getContact(123);
+} catch (AircallRateLimitException $e) {
+    // stop the batch, reschedule later
+} catch (AircallResourceUnavailableException $e) {
+    // mark the remote record as missing, stale, or not ready
 } catch (PairException $e) {
-    // log status/code/body when available, without leaking secrets
-    // map to a stable app-level code
+    // credentials, malformed request, invalid JSON, generic API error
     throw $e;
 }
 ```
 
-Recommended classification:
+A good rule of thumb:
 
-* retryable: network failures, `429`, transient `5xx`
-* non-retryable: auth, permission, validation, malformed requests
+* retry later: `429`, cURL/network failures, transient `5xx`
+* handle gracefully: `404`, `410`, `422`
+* fail fast: credentials, malformed payloads, unsupported endpoint assumptions
 
 ## Pagination and sync safeguards
 
-* keep `maxPages` bounded
-* always filter by time window when possible
-* store checkpoints (`last_synced_at`, last processed ID)
-* avoid full-account synchronous imports in request/response endpoints
+Keep these habits in every Aircall integration:
+
+* bound `maxPages`
+* use time windows where available
+* keep a local checkpoint or cursor
+* log remote IDs for traceability
+* redact tokens and PII from operational logs where required
 
 ## Production checklist
 
-* credentials only in `.env` or secret manager
-* retry profile tuned to workload
-* dashboards/alerts for sustained `429` or `5xx`
-* webhook consumers are idempotent
-* integration logs redact tokens and PII where required
+* keep credentials only in `.env` or a secret manager
+* tune timeout and retry values to the real workload
+* monitor sustained `429` or repeated `5xx`
+* make webhook consumers idempotent
+* move heavy Aircall sync out of request/response endpoints
 
 ## Related pages
 

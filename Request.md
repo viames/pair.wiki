@@ -1,75 +1,64 @@
 # Pair framework: Request
 
-`Pair\Api\Request` is a small HTTP wrapper used by Pair API controllers.
+`Pair\Api\Request` is the HTTP wrapper used by Pair API controllers.
 
-It handles:
+It covers:
 
-* method and headers
-* JSON body parsing
+* method and header access
+* lazy JSON body parsing
 * query parameter access
-* basic validation rules
-* helper extraction for Bearer and idempotency keys
+* lightweight validation rules
+* bearer token and idempotency-key extraction
 * trusted-proxy-aware client IP resolution
 
-## Core accessors
+## Main methods (deep dive)
 
-### `method(): string`
+### 1) Basic accessors: `method()`, `header()`, `query()`, `all()`
+
+Use these when the controller needs to inspect the request shape quickly.
 
 ```php
 $method = $this->request->method(); // GET, POST, PUT...
-```
-
-### `header(string $name): ?string`
-
-```php
 $auth = $this->request->header('Authorization');
 $contentType = $this->request->header('Content-Type');
+$page = $this->request->query('page', 1);
+$allQuery = $this->request->query();
 ```
 
-### `rawBody(): string`
+`all()` merges `$_GET` and the parsed JSON body, with JSON values taking precedence when the same key exists in both places:
 
-Returns `php://input` (lazy-loaded and cached).
+```php
+// GET /api/users?page=2 with JSON body {"status":"active"}
+$all = $this->request->all();
+// ['page' => '2', 'status' => 'active']
+```
 
-### `json(?string $key = null, mixed $default = null): mixed`
+### 2) Body helpers: `rawBody()`, `json()`, `isJson()`
+
+`rawBody()` reads `php://input` lazily and caches it.
+
+`json()` parses the request body as JSON and returns either the whole associative array or a single key:
 
 ```php
 $body = $this->request->json();
 $email = $this->request->json('email');
 ```
 
-### `query(?string $key = null, mixed $default = null): mixed`
+`isJson()` checks whether the content type includes `application/json`.
 
 ```php
-$page = $this->request->query('page', 1);
-$allQuery = $this->request->query();
+if (!$this->request->isJson()) {
+    \Pair\Api\ApiResponse::error('UNSUPPORTED_MEDIA_TYPE', [
+        'expected' => 'application/json',
+    ]);
+}
 ```
 
-### `all(): array`
+Practical note: the current implementation expects the decoded JSON body to be an array. Invalid JSON, empty bodies, or scalar JSON payloads effectively behave like `null`.
 
-Merges `$_GET` + JSON body (JSON wins on key collisions).
+### 3) Validation: `validate()` and `requireFields()`
 
-## Auth and idempotency helpers
-
-### `bearerToken(): ?string`
-
-Extracts token from `Authorization: Bearer ...`.
-
-### `idempotencyKey(): ?string`
-
-Supports both:
-
-* `Idempotency-Key`
-* `X-Idempotency-Key`
-
-### `isReplayRequest(): bool`
-
-True when `X-Pair-Replay` header is `1` or `true`.
-
-## Validation
-
-### `validate(array $rules): array`
-
-Supported rule names:
+Supported rules:
 
 * `required`
 * `string`
@@ -84,37 +73,68 @@ Example:
 
 ```php
 $data = $this->request->validate([
-    'email' => 'required|email',
+    'email' => 'required|email|max:120',
     'age' => 'int|min:18',
-    'name' => 'required|string|max:120'
+    'newsletter' => 'bool',
 ]);
 ```
 
-On validation error, Pair sends `INVALID_FIELDS` via `ApiResponse::error(...)`.
+Current behavior:
 
-### `requireFields(array $fields): array`
+* `validate()` returns only validated keys
+* missing optional fields are skipped
+* on error, Pair responds immediately with `INVALID_FIELDS`
+* validated values are **not** cast automatically
 
-Shortcut for required-only checks.
+That last point matters:
+
+* `int` accepts digit strings, but you should still cast to `(int)` yourself
+* `bool` accepts `true`, `false`, `1`, `0`, `'1'`, `'0'`, `'true'`, `'false'`, but it does not cast the result to a PHP boolean for you
+
+Required-only shortcut:
 
 ```php
 $data = $this->request->requireFields(['email', 'password']);
 ```
 
-## Content-type and client info
+### 4) Auth and delivery helpers: `bearerToken()`, `idempotencyKey()`, `isReplayRequest()`
 
-### `isJson(): bool`
+`bearerToken()` extracts `Authorization: Bearer ...` when present.
 
-Checks if content-type includes `application/json`.
+`idempotencyKey()` supports both:
 
-### `ip(): string`
+* `Idempotency-Key`
+* `X-Idempotency-Key`
 
-Returns the effective client IP.
+`isReplayRequest()` returns `true` when `X-Pair-Replay` is `1` or `true`.
 
-Behavior:
+```php
+$token = $this->request->bearerToken();
+$key = $this->request->idempotencyKey();
+
+if (!$token) {
+    \Pair\Api\ApiResponse::error('AUTH_TOKEN_MISSING');
+}
+```
+
+Replay-aware example:
+
+```php
+if ($this->request->isReplayRequest()) {
+    // optional branch for offline queue or retried mobile requests
+}
+```
+
+### 5) `ip(): string`
+
+`ip()` returns the effective client IP.
+
+Current behavior:
 
 * uses `REMOTE_ADDR` by default
-* trusts `Forwarded` and `X-Forwarded-For` only when `REMOTE_ADDR` matches `PAIR_TRUSTED_PROXIES`
+* trusts `Forwarded` and `X-Forwarded-For` only when `REMOTE_ADDR` belongs to `PAIR_TRUSTED_PROXIES`
 * supports exact proxy IPs and CIDR ranges in `PAIR_TRUSTED_PROXIES`
+* prefers the standardized `Forwarded` header when available
 
 Example `.env`:
 
@@ -126,65 +146,20 @@ Example:
 
 ```php
 $ip = $this->request->ip();
-```
-
-## Frequent usage recipes
-
-### Validate optional and required fields
-
-```php
-$data = $this->request->validate([
-    'email' => 'required|email|max:120',
-    'age' => 'int|min:18',
-    'newsletter' => 'bool',
-]);
-```
-
-### Merge GET + JSON payload
-
-```php
-// GET /api/users?page=2 with JSON body {"status":"active"}
-$all = $this->request->all();
-// ['page' => '2', 'status' => 'active']
-```
-
-### Bearer + idempotency extraction
-
-```php
-$token = $this->request->bearerToken();
-$key = $this->request->idempotencyKey();
-
-if (!$token) {
-    \Pair\Api\ApiResponse::error('AUTH_TOKEN_MISSING');
-}
-```
-
-### Proxy-aware IP for custom limits or audit
-
-```php
-$ip = $this->request->ip();
 $limiterKey = 'throttle:login:' . $ip;
 ```
 
-### Replay-aware handling
+## Secondary behavior
 
-```php
-if ($this->request->isReplayRequest()) {
-    // optional relaxed branch for offline queue retries
-}
-```
-
-## Validation behavior notes
-
-* `validate()` returns only validated keys.
-* For non-required fields, missing values are skipped.
-* On error, response is sent immediately through `ApiResponse::error('INVALID_FIELDS', ...)`.
+* `rawBody()` and `json()` are lazy and cached.
+* `header()` handles special server variables such as `Content-Type` and `Content-Length`.
+* `all()` is convenient, but remember that JSON overrides same-named query parameters.
 
 ## Common pitfalls
 
-* Assuming JSON body is always present on POST/PUT.
+* Assuming JSON is always present on `POST`, `PUT`, or `PATCH`.
 * Forgetting that `all()` lets JSON override same-named query keys.
-* Treating `int` rule output as already casted integer (cast explicitly if needed).
+* Treating `int` or `bool` validation as automatic type casting.
 * Trusting forwarded headers without configuring `PAIR_TRUSTED_PROXIES`.
 
 See also: [API](API), [ApiResponse](ApiResponse), [Idempotency](Idempotency), [ThrottleMiddleware](ThrottleMiddleware).

@@ -2,22 +2,78 @@
 
 `Pair\Orm\ActiveRecord` is Pair's model base class for table-mapped entities.
 
-It combines three responsibilities:
+In real Pair applications such as easyprovider it is not just the persistence layer. It is also the default entry point for:
 
-* object/row mapping (`TABLE_NAME`, `TABLE_KEY`, typed binds)
-* persistence lifecycle (`create`, `update`, `store`, `delete` + hooks)
-* fluent query entry points (`query`, `where`, `latest`, ...)
+* loading one record or many records
+* populating objects from the request
+* inserting, updating and deleting records
+* traversing relations through foreign keys
+* rendering safe HTML directly in layouts
+* generating a first-pass `Form` from model metadata
+* hydrating model objects from custom SQL queries
+
+If you need to understand how most Pair business models work in practice, this is one of the most important classes in the framework.
+
+## What easyprovider uses most
+
+Looking at common patterns in `/Users/viames/Sites/easyprovider`, the methods that appear most often around `ActiveRecord` are these:
+
+* `populateByRequest()`
+* `store()`
+* `findOrFail()`
+* `getAllObjects()`
+* `all()`
+* `printHtml()` / `html()`
+* `getParentProperty()`
+* `getRelateds()`
+* `exists()`
+* `isLoaded()`
+* `isDeletable()`
+* `toArray()`
+* `getForm()`
+
+This page goes much deeper on exactly those methods, while still covering the rest of the public API that you will use regularly.
 
 ## Mental model
 
 An `ActiveRecord` object is both data and behavior. It knows how to:
 
 * map class properties to table columns
-* cast values consistently when reading/writing
-* persist itself and track updates
-* expose a model-centric entry point to `Query`
+* cast values consistently when reading from and writing to the database
+* persist itself
+* track changed properties
+* expose model-aware shortcuts to `Query`
+* format itself for HTML and JSON output
+* navigate relations through foreign keys
 
-When you need CRUD with domain logic close to the model, this class is the right default.
+When your code is centered on one table-backed entity with domain logic nearby, `ActiveRecord` is the right default.
+
+Important nuance: Pair supports compound keys, but simple keys remain the most predictable and ergonomic path.
+
+## Property names vs column names
+
+This distinction is critical and causes many mistakes when forgotten.
+
+Property-oriented methods:
+
+* `getAllObjects(['providerId' => 3])`
+* `countAllObjects(['enabled' => true])`
+* `findByAttributes((object)['groupId' => 4])`
+* `update(['status', 'title'])`
+* `getParent('billingId')`
+* `getParentProperty('countryId', 'code')`
+
+Column-oriented methods:
+
+* `query()->where('provider_id', 3)`
+* `latest('created_at')`
+* `orderBy('name', 'asc')`
+* `whereBetween('created_at', [...])`
+
+Rule of thumb:
+
+* if the method is a classic `ActiveRecord` helper, it usually expects model property names
+* if the method comes from `Query`, it usually expects SQL column names
 
 ## Minimal model declaration
 
@@ -45,6 +101,7 @@ class Order extends ActiveRecord {
 
     protected function _init(): void
     {
+        // Bindings define how the object casts DB values and request values.
         $this->bindAsInteger('id', 'customerId');
         $this->bindAsFloat('total');
         $this->bindAsBoolean('paid');
@@ -55,70 +112,278 @@ class Order extends ActiveRecord {
 }
 ```
 
-## End-to-end CRUD flow
+## Constructor and loading modes
+
+The constructor supports four important modes.
+
+### 1. Empty object
 
 ```php
-// CREATE
 $order = new Order();
-$order->customerId = 12;
-$order->status = 'pending';
-$order->total = 99.50;
-$order->paid = false;
-$order->tags = ['new', 'phone'];
-$order->meta = (object)['channel' => 'call-center'];
-$order->store();
 
-// READ
-$loaded = Order::findOrFail($order->getId());
+// At this point the object is not loaded from DB.
+$loaded = $order->isLoaded();
+```
 
-// UPDATE
-$loaded->status = 'confirmed';
-$loaded->update(['status']);
+### 2. Load by primary key
 
-// QUERY
-$list = Order::where('status', '=', 'confirmed')
-    ->latest('created_at')
-    ->forPage(1, 20)
-    ->get();
+```php
+$order = new Order(42);
 
-// DELETE (safe)
-if ($loaded->isDeletable()) {
-    $loaded->delete();
+// This is the classic edit/change flow.
+if (!$order->isLoaded()) {
+    throw new \RuntimeException('Order not found');
 }
 ```
 
-## Main methods (deep dive)
-
-### 1) Retrieval by key and attributes: `find`, `findOrFail`, `findByAttributes`, `firstWhere`
-
-Use these methods when your intent is to fetch one model quickly.
+### 3. Load by compound key
 
 ```php
-$order = Order::find(42); // Order|null
+$doc = new TenantDocument([
+    // Compound-key order must match TABLE_KEY order.
+    $tenantId,
+    $code,
+]);
+```
 
-$order = Order::findOrFail(42); // throws PairException if missing
+### 4. Hydrate from a DB row
 
-$search = (object)[
-    'customerId' => 12,
+```php
+$row = (object) [
+    // This shape usually comes from Database::load(...).
+    'id' => 42,
     'status' => 'pending',
 ];
-$order = Order::findByAttributes($search);
 
-$firstPaid = Order::firstWhere('status', '=', 'paid');
+// This mode is mainly used internally or in custom hydration helpers.
+$order = new Order($row);
 ```
 
-Compound key example (`TABLE_KEY = ['tenant_id', 'code']`):
+Practical notes:
+
+* `getId()` returns a scalar for simple keys and an indexed array for compound keys
+* `areKeysPopulated()` checks whether all key properties have a value
+* `isLoaded()` tells you whether the object was successfully loaded from DB
+* `existsInDb()` performs a fresh existence check using the current key values
+
+## Most-used easyprovider flow: controller CRUD
+
+This is one of the most common Pair patterns and appears repeatedly in easyprovider.
 
 ```php
-$doc = TenantDocument::find([$tenantId, $code]);
+$profile = new Profile();
+
+// Copy request fields whose names match bound model properties.
+$profile->populateByRequest();
+
+// Context-sensitive fields are usually assigned explicitly, not trusted from POST.
+$profile->providerId = Provider::current()->id;
+
+// store() chooses create() or update() based on keys and DB existence.
+$profile->store();
 ```
 
-### 2) Query entry points: `query`, `where*`, `orderBy`, `latest`, `oldest`
+Update flow:
 
-`query()` returns a `Query` already configured with model hydration (`setModel(...)`).
+```php
+$profile = new Profile(Post::int('id'));
+
+// This guard is common when the code chooses constructor loading over findOrFail().
+if (!$profile->isLoaded()) {
+    throw new \RuntimeException('Profile not found');
+}
+
+// Refresh the object from current request data.
+$profile->populateByRequest();
+$profile->store();
+```
+
+## Retrieval and existence helpers
+
+These methods are the most common way to read one object.
+
+### `find(...)`
+
+Returns one object or `null`.
+
+```php
+$sale = Sale::find(15);
+
+// find() is useful when "not found" is a normal branch.
+if (!$sale) {
+    return;
+}
+```
+
+### `findOrFail(...)`
+
+Returns one object or throws a `PairException` with `RECORD_NOT_FOUND`.
+
+This is extremely common in detail/edit views.
+
+```php
+$sale = Sale::findOrFail((int) Router::get(0));
+
+// Once here, the object definitely exists.
+$code = $sale->getCode();
+```
+
+### `findByAttributes(...)`
+
+Finds one object by property/value pairs.
+
+Important constraint:
+
+* it accepts a `stdClass`, not an array
+* property names must be model property names
+
+```php
+$helpPage = HelpPage::findByAttributes((object) [
+    // Property names, not column names.
+    'groupId' => $groupId,
+]);
+```
+
+It also handles common conversions for you:
+
+* `DateTime` values are formatted before querying
+* `bool` values are converted to integers
+* `null` becomes `whereNull(...)`
+
+### `firstWhere(...)`
+
+Useful when you want the first result of a fluent query without calling `get()->first()`.
+
+```php
+$firstPending = Order::firstWhere(
+    // Query-style methods use DB column names.
+    'status',
+    '=',
+    'pending'
+);
+```
+
+### `exists(...)`
+
+Fast existence check by primary or compound key.
+
+This is common in guard clauses before linking or deleting records.
+
+```php
+if (!Profile::exists($profileId)) {
+    throw new \RuntimeException('Profile does not exist');
+}
+
+if (!Alias::exists($aliasId)) {
+    throw new \RuntimeException('Alias does not exist');
+}
+```
+
+### `existsInDb()`
+
+Checks whether the current object still exists in the database.
+
+Use it when the object may have been loaded earlier and another process could have removed it since then.
+
+```php
+$invoice = Invoice::findOrFail($id);
+
+// Re-check existence before a destructive or expensive follow-up step.
+if (!$invoice->existsInDb()) {
+    throw new \RuntimeException('Invoice no longer exists');
+}
+```
+
+### `isLoaded()`
+
+This is the companion method for constructor-based loading.
+
+```php
+$profileAmount = new ProfileAmount($id);
+
+// This pattern is frequent in codebases that prefer constructor loading.
+if (!$profileAmount->isLoaded()) {
+    $profileAmount = new ProfileAmount();
+}
+```
+
+## Lists, options, and query entry points
+
+### `all()`
+
+Loads the entire table as a `Collection` of model objects.
+
+This is used a lot for small lookup tables and select options.
+
+```php
+$categories = Category::all()
+    // Collection methods take over after ActiveRecord retrieval.
+    ->sortBy('title');
+```
+
+Use `all()` when:
+
+* the table is small
+* you want every record
+* you do not need filters in SQL
+
+### `getAllObjects($filters = [], $orderBy = [])`
+
+This is one of the most common high-level retrieval helpers in easyprovider.
+
+Key characteristics:
+
+* filters use model property names
+* ordering uses model property names
+* `bool` filters are converted to integers
+* `null` filters become `IS NULL`
+* invalid property names throw early
+
+```php
+$billings = Billing::getAllObjects(
+    [
+        // Filters use property names.
+        'providerId' => (int) Provider::current()->id,
+    ],
+    [
+        // Ordering also uses property names.
+        'periodStart' => 'DESC',
+    ]
+);
+```
+
+Another common pattern is building form options:
+
+```php
+$workTypeOptions = WorkType::getAllObjects(
+    ['providerId' => Provider::current()->id],
+    'title'
+)
+    // Collection methods are often chained immediately after retrieval.
+    ->pluck('title', 'id')
+    ->toArray();
+```
+
+### `countAllObjects($filters = [])`
+
+Counts records with property-based filters.
+
+```php
+$contractsCount = Contract::countAllObjects([
+    // Property-based count helper.
+    'providerId' => Provider::current()->id,
+]);
+```
+
+### `query()`
+
+Returns a `Query` builder already configured to hydrate rows as the current model class.
+
+Use it when you need more SQL flexibility than `getAllObjects()`.
 
 ```php
 $recentPaid = Order::query()
+    // Query methods use DB column names.
     ->where('status', '=', 'paid')
     ->whereDate('created_at', '>=', '2026-01-01')
     ->latest('created_at')
@@ -126,7 +391,26 @@ $recentPaid = Order::query()
     ->get();
 ```
 
-Shortcut variants keep code compact:
+### Query shortcut methods
+
+The following shortcuts all delegate to `query()`:
+
+* `where(...)`
+* `whereBetween(...)`
+* `whereDate(...)`
+* `whereDay(...)`
+* `whereIn(...)`
+* `whereMonth(...)`
+* `whereNotIn(...)`
+* `whereNotNull(...)`
+* `whereNull(...)`
+* `whereTime(...)`
+* `whereYear(...)`
+* `latest(...)`
+* `oldest(...)`
+* `orderBy(...)`
+
+Example:
 
 ```php
 $rows = Order::whereIn('status', ['pending', 'paid'])
@@ -137,193 +421,678 @@ $rows = Order::whereIn('status', ['pending', 'paid'])
 
 Important distinction:
 
-* `getAllObjects(['customerId' => 12])` uses model properties.
-* `where('customer_id', '=', 12)` uses SQL column names.
+* `getAllObjects(['providerId' => 5])` uses model properties
+* `Order::where('provider_id', 5)` uses SQL columns
 
-### 3) Bulk retrieval helpers: `all`, `getAllObjects`, `countAllObjects`, `exists`
+### When to use `all()`, `getAllObjects()`, or `query()`
 
-These methods are useful for repository-like reads without writing SQL manually.
+Use `all()` when:
+
+* you want every row
+* the table is small
+* SQL filtering is unnecessary
+
+Use `getAllObjects()` when:
+
+* filters are simple equality checks on model properties
+* order clauses are simple
+* you want property-name safety
+
+Use `query()` when:
+
+* you need `whereIn`, `whereBetween`, `paginate`, nested conditions, raw joins, or more SQL control
+
+## Custom SQL hydration
+
+In real Pair apps, not every list comes from `query()` or `getAllObjects()`. Some modules use explicit SQL and still want model hydration.
+
+The two key methods are:
+
+* `getObjectByQuery(string $query, array $params = [])`
+* `getObjectsByQuery(string $query, array $params = [])`
+
+These methods do something very useful:
+
+* bound model columns hydrate normal mapped properties
+* extra selected aliases become dynamic camelCase properties
+* objects are marked as loaded from DB
+
+This is ideal for join-heavy list screens.
+
+Example inspired by easyprovider-style list queries:
 
 ```php
-$all = Order::all(); // Collection<Order>
+$sql = '
+    SELECT wo.*, wt.`title` AS `work_type_title`, a.`name` AS `affiliate_name`
+    FROM `work_orders` wo
+    INNER JOIN `work_types` wt ON wt.`id` = wo.`work_type_id`
+    INNER JOIN `affiliates` a ON a.`id` = wo.`affiliate_id`
+';
 
-$pending = Order::getAllObjects(
-    ['status' => 'pending', 'paid' => false],
-    ['createdAt' => 'DESC']
-);
+$rows = WorkOrder::getObjectsByQuery($sql);
 
-$pendingCount = Order::countAllObjects(['status' => 'pending']);
-
-$alreadyExists = Order::exists(42);
+// Aliases become dynamic camelCase properties on each hydrated object.
+$first = $rows->first();
+$title = $first->workTypeTitle;
+$affiliateName = $first->affiliateName;
 ```
 
-`getAllObjects`/`countAllObjects` validate property names against model binds, so typos fail early.
+Single-object variant:
 
-### 4) Persistence methods: `create`, `update`, `store`, `updateNotNull`
+```php
+$sql = '
+    SELECT p.*, c.`name` AS `city_name`
+    FROM `precontracts` p
+    LEFT JOIN `cities` c ON c.`id` = p.`city_id`
+    WHERE p.`id` = ?
+';
 
-`create()` inserts, `update()` updates, `store()` chooses automatically, `updateNotNull()` behaves like patch.
+$precontract = Precontract::getObjectByQuery($sql, [$id]);
+
+if ($precontract) {
+    // city_name becomes dynamic property cityName.
+    $city = $precontract->cityName;
+}
+```
+
+### `hydrateFromRow(...)`
+
+When you already have a `stdClass` row and only need to mark it as loaded:
+
+```php
+$row = Database::load($sql, [$id], Database::OBJECT);
+
+if ($row) {
+    // This is a tiny wrapper around constructor hydration + loaded flag.
+    $object = WorkOrder::hydrateFromRow($row);
+}
+```
+
+## Persistence methods
+
+### `populateByRequest(...)`
+
+This is one of the most used methods in controller actions.
+
+Behavior:
+
+* reads request fields whose names match bound model properties
+* if you pass specific property names, only those are populated
+* booleans are always considered, even when the input is absent
+
+Typical add/change flow:
+
+```php
+$extra = new Extra();
+
+// Copy request data into matching model properties.
+$extra->populateByRequest();
+
+// Provider-scoped data is usually assigned explicitly after request population.
+$extra->providerId = Provider::current()->id;
+```
+
+Restricted population:
+
+```php
+$order = Order::findOrFail($id);
+
+// Only these properties are refreshed from the request.
+$order->populateByRequest('status', 'total', 'paid');
+```
+
+Important practical note:
+
+* because boolean properties are always processed, unchecked checkbox-like inputs do not preserve the old object value automatically
+
+### `store()`
+
+`store()` is the default persistence method in most Pair CRUD controllers.
+
+Behavior:
+
+* if keys are populated and the record already exists, it calls `update()`
+* otherwise it calls `create()`
+* it executes `beforeStore()` and `afterStore()`
+
+```php
+$profile = new Profile();
+$profile->populateByRequest();
+
+// store() chooses create() here because the object is new.
+$profile->store();
+
+$profile->title = 'Updated title';
+
+// store() chooses update() here because the record already exists.
+$profile->store();
+```
+
+Important implementation detail:
+
+* in the current source, `store()` returns `true` when the write completes
+* many legacy controllers still use `if (!$object->store())` style checks, but in practice the meaningful failure paths usually come from exceptions or custom errors added by hooks/business methods
+
+### `create()`
+
+Use `create()` when you explicitly want an insert and do not want `store()` to decide for you.
 
 ```php
 $order = new Order();
 $order->customerId = 12;
 $order->status = 'pending';
-$order->total = 120.00;
+$order->total = 99.50;
+
+// Force an INSERT path.
 $order->create();
-
-$order->status = 'processing';
-$order->update(['status']); // partial update
-
-$order->meta = null;
-$order->updateNotNull(); // null properties are skipped
 ```
 
-`store()` decides update/create based on key population and key existence in DB:
+Automatic audit fields:
 
-```php
-$existing = Order::find(42);
-$existing->status = 'paid';
-$existing->store(); // update
+* `createdAt`
+* `updatedAt`
+* `createdBy`
+* `updatedBy`
 
-$new = new Order();
-$new->customerId = 88;
-$new->status = 'pending';
-$new->store(); // create
-```
+These are auto-populated when the properties exist on the model.
 
-Automatic audit fields: if properties exist, `create`/`update` populate `createdAt`, `updatedAt`, `createdBy`, `updatedBy`.
+### `update($properties = null)`
 
-### 5) Deletion and integrity checks: `delete`, `isDeletable`, `isReferenced`, `existsInDb`
+Updates either:
+
+* all bound properties, when called without arguments
+* only the listed model properties, when called with a property list
 
 ```php
 $order = Order::findOrFail(42);
+$order->status = 'confirmed';
 
-if (!$order->existsInDb()) {
-    throw new \RuntimeException('Order already removed');
-}
-
-if ($order->isDeletable() && !$order->isReferenced()) {
-    $order->delete();
-}
+// Update only the listed properties.
+$order->update(['status']);
 ```
 
-`isDeletable()` focuses on restrictive FK rules (`RESTRICT`). `isReferenced()` checks whether referencing rows exist.
+Property names, not column names:
 
-### 6) Change tracking and refresh: `hasChanged`, `reload`, `getUpdatedProperties`, `hasPropertyUpdated`
+```php
+$order->update([
+    // These are model properties.
+    'status',
+    'total',
+]);
+```
 
-`hasChanged()` is public and compares object state with current DB row.
+### `updateNotNull()`
+
+Useful for PATCH-like flows when `null` should mean “leave untouched” instead of “write null”.
+
+```php
+$order = Order::findOrFail($id);
+
+// Populate only a partial payload.
+$order->populateByRequest('status', 'total', 'paid', 'meta');
+
+// Persist only properties that are currently non-null.
+$order->updateNotNull();
+```
+
+Use this carefully:
+
+* it is ideal when the object is only partially populated
+* it is not ideal when `null` is a meaningful value that must really be written to DB
+
+### `delete()`
+
+Deletes the record identified by the current keys.
+
+```php
+$profile = Profile::findOrFail($id);
+
+if (!$profile->isDeletable()) {
+    throw new \RuntimeException('Profile cannot be deleted');
+}
+
+$profile->delete();
+```
+
+Important nuance:
+
+* after deletion, the object unsets most of its properties, clears errors, and is no longer marked as loaded from DB
+
+## Request errors, state, and diagnostics
+
+### `getErrors()` / `getLastError()` / `resetErrors()`
+
+These methods are useful when your model or hooks add explicit errors.
+
+```php
+$profile = new Profile();
+$profile->populateByRequest();
+$profile->store();
+
+// Read any model-level errors added during the flow.
+$errors = $profile->getErrors();
+$lastError = $profile->getLastError();
+```
+
+### `hasChanged()`
+
+Compares current object state with the current DB record.
 
 ```php
 $order = Order::findOrFail(42);
 $order->status = 'cancelled';
 
+// This triggers a fresh comparison against the DB row.
 if ($order->hasChanged()) {
-    $order->update();
-}
-
-$order->reload(); // discard in-memory changes and re-read from DB
-```
-
-`getUpdatedProperties()` and `hasPropertyUpdated()` are protected helpers, useful inside subclass logic:
-
-```php
-class Order extends ActiveRecord {
-    // ...
-
-    public function changedFields(): array
-    {
-        return $this->getUpdatedProperties();
-    }
-
-    protected function beforeUpdate(): void
-    {
-        if ($this->hasPropertyUpdated('status') && $this->status === 'paid') {
-            // side effect, notification, audit note, ...
-        }
-    }
+    $order->update(['status']);
 }
 ```
 
-### 7) Request and form integration: `populateByRequest`, `getForm`, `html`, `printHtml`
+### `reload()`
+
+Reloads the current object from DB using the current keys and discards most in-memory changes.
 
 ```php
 $order = Order::findOrFail(42);
-$order->populateByRequest('status', 'total', 'paid');
-$order->updateNotNull();
+$order->status = 'draft';
+
+// Throw away in-memory edits and reload the DB version.
+$order->reload();
 ```
 
+### `isDeletable()` vs `isReferenced()`
+
+These two methods answer different questions.
+
+`isDeletable()`:
+
+* checks inverse foreign keys with `DELETE_RULE = RESTRICT`
+* answers “can I delete this without violating restrictive FK rules?”
+
+`isReferenced()`:
+
+* checks whether any referencing rows exist at all
+* answers “does anything point to this record?”
+
+Example:
+
 ```php
-$form = $order->getForm();
-// Automatic controls based on db column metadata + binded property types.
-echo $form->render();
+$profile = Profile::findOrFail($id);
+
+if ($profile->isReferenced()) {
+    // A relation exists somewhere.
+}
+
+if ($profile->isDeletable()) {
+    // Restrictive FK rules do not block deletion.
+}
 ```
 
+### `areKeysPopulated()` and `getId()`
+
+These are small helpers but very useful in import, clone, and upsert flows.
+
 ```php
-echo $order->html('status');
-echo $order->html('createdAt');
-$order->printHtml('total');
+$order = new Order();
+
+// With an empty object, keys are not populated yet.
+$canUpdate = $order->areKeysPopulated();
+$id = $order->getId();
 ```
 
-### 8) Relations and navigation: `getParent`, `getParentProperty`, `getRelateds`, dynamic `__call`, `getLast`, `getPrevious`
+## Form integration
+
+### `getForm()`
+
+`getForm()` auto-generates a `Form` based on:
+
+* bound property types
+* DB column types
+* nullability and emptiability
+* current object values
+
+Current mapping behavior:
+
+* key properties -> hidden controls
+* `bool` -> checkbox
+* `DateTime` -> `date` or `datetime`
+* `float` -> number with `step('0.01')`
+* `int` -> number
+* `csv` -> multiple select
+* `json` -> textarea
+* `enum` -> select
+* `set` -> multiple select
+* text-like DB types -> textarea
+* other strings -> text with `maxLength(...)` when available
+* non-nullable and non-emptiable fields -> `required()`
+
+Basic example:
 
 ```php
-$customer = $order->getParent('customerId', \App\Orm\Customer::class);
-$customerName = $order->getParentProperty('customerId', 'fullName');
+$extra = Extra::findOrFail($id);
 
-$customer = \App\Orm\Customer::findOrFail(12);
-$orders = $customer->getRelateds(\App\Orm\Order::class);
+// getForm() creates controls and preloads the current object values.
+$form = $extra->getForm();
 ```
 
-Dynamic relation helpers via `__call` (if class/FK resolution is available):
+In practice, many modules use `getForm()` as a base and then customize it.
 
 ```php
+$extra = Extra::findOrFail($id);
+$form = $extra->getForm();
+
+// Apply a shared UI class to all generated controls.
+$form->classForControls('form-control');
+
+// Replace or extend specific generated controls for module-specific UX.
+$form->control('billingId')
+    ->label('Reference billing')
+    ->class('default-select2');
+```
+
+Another very common pattern is building a manual `Form` and then using `values($object)` there, but that part belongs mainly to [Form](Form). The key point here is that `ActiveRecord::getForm()` already knows how to derive a sensible first version of the form from the model.
+
+## HTML and view helpers
+
+These methods are heavily used in easyprovider layouts.
+
+### `html($name, $params = [])`
+
+Returns an HTML-safe string representation of:
+
+* a property
+* a method result
+* a dynamically loaded property
+
+Formatting behavior depends on type:
+
+* `bool` -> check/times icon HTML
+* `DateTime` -> localized date or datetime
+* `csv` -> comma-separated escaped text
+* `json` -> `<pre>...</pre>`
+* strings -> escaped text with `nl2br(...)`
+* arrays -> comma-separated escaped text
+
+Property example:
+
+```php
+$precontract = Precontract::findOrFail($id);
+
+// html() returns a formatted escaped string.
+$nameHtml = $precontract->html('name');
+```
+
+Method example:
+
+```php
+$sale = Sale::findOrFail($id);
+
+// You can pass method names with or without parentheses.
+$stateHtml = $sale->html('readableState()');
+```
+
+### `printHtml($name)`
+
+Echo helper around `html(...)`.
+
+This is one of the most common layout helpers in easyprovider.
+
+```php
+<td><?php $precontract->printHtml('name'); ?></td>
+<td><?php $precontract->printHtml('email'); ?></td>
+<td><?php $sale->printHtml('readableState()'); ?></td>
+```
+
+### `formatDate(...)` and `formatDateTime(...)`
+
+These methods are useful when you need a date string outside `html(...)`.
+
+```php
+$order = Order::findOrFail(42);
+
+// Use framework-localized formatting by default.
+$created = $order->formatDate('createdAt');
+$updated = $order->formatDateTime('updatedAt');
+
+// Or pass an explicit DateTime format string.
+$iso = $order->formatDateTime('updatedAt', 'Y-m-d H:i:s');
+```
+
+Practical note:
+
+* `html('createdAt')` usually covers the layout use case
+* `formatDate(...)` / `formatDateTime(...)` are better when you need the string for other logic or templating
+
+### Important distinction with relation helpers
+
+`printHtml()` and `html()` already escape/format output.
+
+`getParentProperty(...)` returns the raw property value from the parent object, so you should escape it yourself when printing.
+
+```php
+<td><?php $precontract->printHtml('name'); ?></td>
+<td><?php print htmlspecialchars($precontract->getParentProperty('countryId', 'code')); ?></td>
+```
+
+## Relations and navigation
+
+### `getParent($parentProperty, $className = null)`
+
+Returns the parent object behind a foreign key property.
+
+```php
+$payment = Payment::findOrFail($id);
+
+// billingId is a property on Payment that points to a Billing object.
+$billing = $payment->getParent('billingId', Billing::class);
+```
+
+Caching behavior:
+
+* normal parent lookups are cached in the object cache
+* properties listed in `SHARED_CACHE_PROPERTIES` can use the shared application cache
+
+### `getParentProperty($parentProperty, $wantedProperty)`
+
+Shortcut for “load parent and return one property”.
+
+This is extremely common in table layouts.
+
+```php
+$precontract = Precontract::findOrFail($id);
+
+// Read one field from the related profile without writing explicit relation code.
+$title = $precontract->getParentProperty('profileId', 'title');
+```
+
+### `getRelateds($refClass = null)`
+
+Returns a `Collection` of related child objects.
+
+Without arguments:
+
+* it tries to discover all useful inverse foreign keys
+
+With a class name:
+
+* it filters to that related model only
+
+Example:
+
+```php
+$sale = Sale::findOrFail($id);
+
+// Load only related solar plants.
+$projects = $sale->getRelateds(SolarPlant::class);
+$firstProject = $projects->first();
+```
+
+This is a direct match for patterns that appear in easyprovider detail views:
+
+```php
+$sale = Sale::findOrFail((int) Router::get(0));
+
+// This pattern is common in detail screens.
+$project = $sale->getRelateds('SolarPlant')->first();
+```
+
+### Dynamic relation helpers via `__call(...)`
+
+If relation discovery succeeds, `ActiveRecord` can resolve calls such as:
+
+* `getCustomer()`
+* `getOrders()`
+* `getBilling()`
+
+Example:
+
+```php
+$order = Order::findOrFail(42);
+
+// Dynamic parent relation helper.
 $customer = $order->getCustomer();
-$orders = $customer->getOrders();
+
+// Dynamic child relation helper.
+$payments = $order->getPayments();
 ```
 
-Sequential navigation helpers:
+### `getLast()` and `getPrevious()`
+
+`getLast()`:
+
+* returns the latest record for a simple key
+* if the key is not auto-increment but the model has `createdAt`, it falls back to `created_at DESC`
+
+`getPrevious()`:
+
+* returns the previous record only for single auto-increment keys
 
 ```php
-$last = Order::getLast();
-$previous = $order->getPrevious();
+$lastOrder = Order::getLast();
+
+$current = Order::findOrFail(42);
+$previous = $current->getPrevious();
 ```
 
-### 9) Serialization and API output: `toArray`, `toJson`, `convertToStdClass`, `jsonSerialize`
+## Serialization and raw data extraction
+
+### `toArray()`
+
+Returns all bound properties as an array.
 
 ```php
-$array = $order->toArray();
-$json = $order->toJson(JSON_PRETTY_PRINT);
-$public = $order->convertToStdClass(['id', 'status', 'total']);
+$profile = Profile::findOrFail($id);
+
+// Useful for API payloads or debug dumps.
+$payload = $profile->toArray();
 ```
 
-`jsonSerialize()` makes model instances serializable in JSON responses.
+Practical note:
 
-### 10) Date formatting helpers: `formatDate`, `formatDateTime`
+* `toArray()` returns the current typed values, not the HTML-formatted ones
+* for example, `DateTime` properties stay `DateTime` objects until you format them explicitly
+
+### `toJson($options = 0)`
+
+JSON-encodes `toArray()`.
 
 ```php
-echo $order->formatDate('createdAt');          // localized date
-echo $order->formatDateTime('updatedAt');      // localized datetime
-echo $order->formatDateTime('updatedAt', 'Y-m-d H:i:s');
+$profile = Profile::findOrFail($id);
+
+// Pretty-print when the payload is for logs or debug output.
+$json = $profile->toJson(JSON_PRETTY_PRINT);
 ```
 
-### 11) Type bindings and lifecycle hooks
+### `convertToStdClass($wantedProperties = null)`
 
-Bindings in `_init()` define cast behavior when reading from DB and writing back:
+Useful when you want a plain `stdClass`, optionally with only a subset of properties.
 
-* `bindAsBoolean`
-* `bindAsInteger`
-* `bindAsFloat`
-* `bindAsDatetime`
-* `bindAsCsv`
-* `bindAsJson`
+```php
+$profile = Profile::findOrFail($id);
 
-Hooks are the extension points for domain rules:
+$publicPayload = $profile->convertToStdClass([
+    // Export only the fields you really want.
+    'id',
+    'title',
+    'enabled',
+]);
+```
 
-* `beforeCreate` / `afterCreate`
-* `beforeUpdate` / `afterUpdate`
-* `beforeStore` / `afterStore`
-* `beforeDelete` / `afterDelete`
-* `beforePopulate` / `afterPopulate`
-* `beforePrepareData` / `afterPrepareData`
+Like `toArray()`, this method returns raw typed values rather than view-formatted strings.
+
+### `jsonSerialize()`
+
+Makes the object compatible with `json_encode($object)`.
+
+Practical note:
+
+* `toArray()` is usually clearer when you want explicit control over the output
+* `jsonSerialize()` is still useful for generic JSON responses
+
+### `getAllProperties()`
+
+Returns bound properties only, with current typed values.
+
+This is useful for debug, diff logic, and model-level tooling.
+
+```php
+$order = Order::findOrFail(42);
+
+// Bound properties only, no ActiveRecord internals.
+$properties = $order->getAllProperties();
+```
+
+## Bindings, casting, and hooks
+
+### `_init()`
+
+`_init()` is where you define property bindings:
+
+* `bindAsBoolean(...)`
+* `bindAsCsv(...)`
+* `bindAsDatetime(...)`
+* `bindAsFloat(...)`
+* `bindAsInteger(...)`
+* `bindAsJson(...)`
+
+These bindings affect:
+
+* constructor hydration
+* request population through `populateByRequest()`
+* write preparation before `create()` / `update()`
+* HTML formatting through `html(...)`
+* automatic control type selection in `getForm()`
+
+Example:
+
+```php
+protected function _init(): void
+{
+    // Integer properties are cast on read and write.
+    $this->bindAsInteger('id', 'providerId');
+
+    // Booleans affect getForm(), html(), and request population behavior.
+    $this->bindAsBoolean('enabled');
+
+    // DateTime bindings activate typed date handling end to end.
+    $this->bindAsDatetime('createdAt', 'updatedAt');
+}
+```
+
+Practical note:
+
+* keep `_init()` deterministic and lightweight; it is the right place for bindings and small setup, not for business logic
+
+### Lifecycle hooks
+
+These hooks are the main extension points:
+
+* `beforePopulate(...)` / `afterPopulate()`
+* `beforePrepareData()` / `afterPrepareData(...)`
+* `beforeStore()` / `afterStore()`
+* `beforeCreate()` / `afterCreate()`
+* `beforeUpdate()` / `afterUpdate()`
+* `beforeDelete()` / `afterDelete()`
 
 Example:
 
@@ -332,6 +1101,7 @@ class Order extends ActiveRecord {
 
     protected function beforeCreate(): void
     {
+        // Set a sensible default before the INSERT is prepared.
         if (!$this->status) {
             $this->status = 'pending';
         }
@@ -339,220 +1109,173 @@ class Order extends ActiveRecord {
 
     protected function beforeUpdate(): void
     {
-        if ($this->hasPropertyUpdated('status') && $this->status === 'paid' && !$this->paid) {
+        // React only when the tracked property really changed.
+        if ($this->hasPropertyUpdated('status') && $this->status === 'paid') {
             $this->paid = true;
         }
     }
 
     protected function beforeDelete(): void
     {
+        // Stop destructive flows if FK rules or domain logic say no.
         if (!$this->isDeletable()) {
-            throw new \RuntimeException('Order cannot be deleted due to foreign key constraints');
+            throw new \RuntimeException('Order cannot be deleted');
         }
     }
 }
 ```
 
-## Practical cookbook (additional examples)
+## Practical cookbook
 
-### Upsert from external payload
-
-```php
-$ext = (object)[
-    'customerId' => 12,
-    'status' => 'pending',
-    'total' => 150.00,
-];
-
-$order = Order::findByAttributes((object)['customerId' => $ext->customerId, 'status' => 'pending'])
-    ?? new Order();
-
-$order->customerId = $ext->customerId;
-$order->status = $ext->status;
-$order->total = $ext->total;
-$order->store();
-```
-
-### PATCH endpoint that ignores nulls
+### 1. Easyprovider-style add action
 
 ```php
-$order = Order::findOrFail((int)$id);
-$order->populateByRequest('status', 'total', 'paid', 'meta');
-$order->updateNotNull();
+$extra = new Extra();
 
-return $order->toArray();
+// Populate only properties that belong to the model.
+$extra->populateByRequest();
+
+// Context values should still be assigned explicitly.
+$extra->providerId = Provider::current()->id;
+
+// store() handles insert/update selection.
+$extra->store();
 ```
 
-### List endpoint with ActiveRecord hydration + pagination
+### 2. Easyprovider-style edit/detail guard
 
 ```php
-$page = max(1, (int)($_GET['page'] ?? 1));
+$profile = new Profile(Post::int('id'));
 
-$result = Order::query()
-    ->where('customer_id', '=', 12)
-    ->latest('created_at')
-    ->paginate(perPage: 25, page: $page);
-
-// $result['items'] is Collection<Order>
+// Constructor loading + isLoaded() is still common in many controllers.
+if (!$profile->isLoaded()) {
+    throw new \RuntimeException('Profile not found');
+}
 ```
 
-### Lightweight lookup cache for small tables
+### 3. Provider-scoped list helper
 
 ```php
-$country = \App\Orm\Country::getObjectByCachedList('iso2', 'IT');
-
-// invalidate list cache after data updates
-\App\Orm\Country::unsetCachedList();
+$profiles = Profile::getAllObjects(
+    // Property-based filters stay concise in model code.
+    ['providerId' => Provider::current()->id],
+    ['title' => 'ASC']
+);
 ```
 
-### Clone an existing record as template
+### 4. Select options from ActiveRecord + Collection
+
+```php
+$options = WorkType::getAllObjects(
+    ['providerId' => Provider::current()->id],
+    'title'
+)
+    // After the retrieval, Collection helpers build the final array.
+    ->pluck('title', 'id')
+    ->toArray();
+```
+
+### 5. Table rendering with mixed helpers
+
+```php
+<td><?php $precontract->printHtml('name'); ?></td>
+<td><?php $precontract->printHtml('email'); ?></td>
+<td><?php print htmlspecialchars($precontract->getParentProperty('countryId', 'code')); ?></td>
+```
+
+### 6. Detail view with related models
+
+```php
+$sale = Sale::findOrFail((int) Router::get(0));
+
+// Child relation lookup by class name.
+$project = $sale->getRelateds('SolarPlant')->first();
+
+// Parent relation lookup through dynamic __call().
+$affiliate = $sale->getAffiliate();
+```
+
+### 7. Raw SQL with computed aliases
+
+```php
+$sql = '
+    SELECT i.*, p.`title` AS `profile_title`
+    FROM `invoice_items` i
+    INNER JOIN `profiles` p ON p.`id` = i.`profile_id`
+    WHERE i.`invoice_id` = ?
+';
+
+$items = InvoiceItem::getObjectsByQuery($sql, [$invoiceId]);
+
+// profile_title becomes profileTitle on hydrated objects.
+$title = $items->first()->profileTitle;
+```
+
+### 8. PATCH flow that ignores null values
+
+```php
+$ticket = Ticket::findOrFail($id);
+
+// Read only the properties exposed by this endpoint.
+$ticket->populateByRequest('status', 'priority', 'assignedUserId');
+
+// Keep null values out of the UPDATE payload.
+$ticket->updateNotNull();
+```
+
+### 9. Clone an existing record as a template
 
 ```php
 $template = Order::findOrFail(42);
-$copy = clone $template; // key reset, object is no longer loaded-from-db
+
+// __clone() resets keys and DB-loaded state.
+$copy = clone $template;
 $copy->status = 'draft';
-$copy->store(); // inserts new row
+$copy->store();
 ```
 
-## Secondary methods (short reference)
+### 10. Small lookup-table cache
 
-The following section intentionally keeps secondary/internal methods concise.
+```php
+$country = Country::getObjectByCachedList('iso2', 'IT');
 
-### Public Static Methods
+// Clear the application-level cached list after writes.
+Country::unsetCachedList();
+```
 
-* `public static all()` - Return a Collection with all ActiveRecord(s) found in the database.
-* `final public static countAllObjects($filters = [])` - Count all objects of the inherited class with where conditions and order clause.
-* `final public static exists(mixed $keys)` - Return true if db record with passed primary or compound key exists. Faster method.
-* `public static find(int|string|array $primaryKey)` - Search an object in the database with the primary key equivalent to the value passed in the parameter
-* `public static findByAttributes(\stdClass $attributes)` - Search and return an object in the database with fields and values passed in the parameter.
-* `public static findOrFail(int|string|array $primaryKey)` - Search an object in the database with the primary key equivalent to the value passed in the parameter
-* `public static firstWhere(string|callable|array $column, mixed $operator = null, mixed $value = null)` - Begin a fluent query with a where clause and return the first result.
-* `final public static getAllObjects(?array $filters = [], string|array $orderBy = [])` - Gets all objects of the inherited class with where conditions and order clause.
-* `public static getEncryptedColumnsQuery(?string $tableAlias = null)` - Return the SELECT query code for columns mapped to encrypted properties. Empty string in case of no encrypted properties.
-* `public static getLast()` - Return last insert record object for single, auto-increment primary key.
-* `final public static getObjectByCachedList(string $property, $value)` - Get the name of db field mapped by a class property. Null if not found.
-* `final public static getObjectByQuery(string $query, array $params = [])` - Get one object of inherited class as result of the query run.
-* `final public static getObjectsByQuery(string $query, array $params = [])` - Get all objects of inherited class as result of the query run.
-* `public static getQueryColumns()` - Return the query column list, in case there are encryptable columns or just *.
-* `public static hasSimpleKey()` - Reveal if children class has a simple key as integer or string.
-* `final public static hydrateFromRow(\stdClass $row)` - Create a new ActiveRecord instance from a database row and mark it as loaded.
-* `final public static isEmptiable(string $columnName)` - Check whether the DB-table-column is capable to store empty strings.
-* `final public static isNullable(string $columnName)` - Check whether the DB-table-column is capable to store null values.
-* `public static latest(string $column = 'created_at')` - Begin a fluent query ordered by latest (created_at desc).
-* `public static oldest(string $column = 'created_at')` - Begin a fluent query ordered by oldest (created_at asc).
-* `public static orderBy(string $column, string $direction = 'asc')` - Begin a fluent query with an order by clause.
-* `public static query()` - Get a new query builder instance for this model.
-* `final public static unsetCachedList()` - Load all records in a table from the DB and store them in the Application cache,
-* `public static where(string|callable|array $column, mixed $operator = null, mixed $value = null)` - Begin a fluent query with a where clause.
-* `public static whereBetween(string $column, array $values)` - Begin a fluent query with a where between clause.
-* `public static whereDate(string $column, mixed $operator = null, mixed $value = null)` - Begin a fluent query with a where date clause.
-* `public static whereDay(string $column, mixed $operator = null, mixed $value = null)` - Begin a fluent query with a where day clause.
-* `public static whereIn(string $column, array|Query|callable|string $values)` - Begin a fluent query with a where in clause.
-* `public static whereMonth(string $column, mixed $operator = null, mixed $value = null)` - Begin a fluent query with a where month clause.
-* `public static whereNotIn(string $column, array|Query|callable|string $values)` - Begin a fluent query with a where not in clause.
-* `public static whereNotNull(string $column)` - Begin a fluent query with a where not null clause.
-* `public static whereNull(string $column)` - Begin a fluent query with a where null clause.
-* `public static whereTime(string $column, mixed $operator = null, mixed $value = null)` - Begin a fluent query with a where time clause.
-* `public static whereYear(string $column, mixed $operator = null, mixed $value = null)` - Begin a fluent query with a where year clause.
+## Other useful public methods
 
-### Public Instance Methods
+These methods are less central than the ones above, but they are still useful in real Pair code.
 
-* `public __call(string $name, array $arguments)` - Handles calls to dummy methods that return objects linked by foreign keys of the db between
-* `public __clone()` - Clone the object, resetting its primary key(s) and updated properties.
-* `final public __construct($initParam = null)` - Base class for active record pattern. Supports tables with a primary key, not suitable for compound key.
-* `public __debugInfo()` - Called by var_dump() when dumping an object to get the relevant object properties.
-* `public __get(string $name)` - Return property’s value if set. Throw an exception and return null if not set.
-* `public __isset(string $name)` - Magic method required by array_columns().
-* `public __set(string $name, mixed $value)` - Magic method to set an object property value. If DateTime property, will properly manage integer or string date.
-* `public addError(string $message)` - Add an error to object’s error list.
-* `public areKeysPopulated()` - Return true if each key property has a value.
-* `public convertToStdClass(?array $wantedProperties = null)` - Convert this object with hidden properties, to a stdClass. Useful, for example, to print the object as JSON.
-* `final public create()` - Create this object as new database record and will assign its primary key
-* `final public delete()` - Deletes this object’s line from database and returns deletion success.
-* `final public existsInDb()` - Check if this object still exists in DB as record. Return true if exists.
-* `final public formatDate(string $prop, ?string $format = null)` - Securely formats and returns the value of a DateTime field with the date only if valid, otherwise null.
-* `final public formatDateTime(string $prop, ?string $format = null)` - Securely formats and returns the value of a DateTime field with the time if valid, otherwise null.
-* `final public getAllProperties()` - Utility that works like \get_object_vars() but restricted to bound properties.
-* `final public getCache($name)` - Returns a variable, null in case of variable not found.
-* `final public getErrors()` - Return an array with text of all errors.
-* `public getForm()` - Generate a Form object with proper controls type already populated with object properties.
-* `final public getId()` - Returns unique ID of inherited object or in case of compound key, an indexed array.
-* `final public getLastError()` - Return text of latest error. In case of no errors, return false.
-* `final public getParent(string $parentProperty, ?string $className = null)` - Return the Pair\Orm\ActiveRecord inherited object parented to this by a ForeignKey in DB-table. Cached method.
-* `final public getParentProperty(string $parentProperty, string $wantedProperty)` - Extended method to return a property value of the Pair\Orm\ActiveRecord inherited object parent to
-* `public getPrevious()` - Return previous record object, for single, auto-increment primary key.
-* `final public getPropertyType(string $name)` - Return the property PHP type (bool, DateTime, float, int, string, csv and json).
-* `final public getRelateds(?string $refClass = null)` - Return a list of ActiveRecord objects related to this object. Can be filtered by a
-* `final public hasChanged()` - Compare object properties with related DB table columns, with proper cast. Doesn’t
-* `public html(string $name, array $params = [])` - Return an object property or method properly formatted and escaped as HTML string.
-* `public isCryptAvailable()` - Check wheter options crypt key has been defined into .env file.
-* `public isDeletable()` - Check whether record of this object is deletable based on inverse foreign-key list.
-* `final public isLoaded()` - Returns true if inherited object has been loaded from db.
-* `public isReferenced()` - Check if this object has foreign keys that constraint it. Return true in case of
-* `final public issetCache(string $name)` - Returns true if object’s cache variable has been previously set.
-* `public jsonSerialize()` - Function for serializing the object through json response.
-* `public populateByRequest()` - Populates the inherited object with input vars with same name as properties.
-* `public printHtml(string $name)` - Output an object property or method properly formatted and escaped.
-* `final public reload()` - Update this object from the current DB record with same primary key.
-* `final public resetErrors()` - Reset the object error list.
-* `final public setCache(string $name, $value)` - Adds to object’s cache a variable.
-* `final public store()` - Create into database the current object values or update it if exists based on table’s
-* `final public unsetCache(string $name)` - Reset a cache variable by its name.
-* `final public update(mixed $properties = null)` - Store into db the current object properties with option to write only a subset of
-* `final public updateNotNull()` - Store into db the current object properties avoiding null properties.
-
-### Protected Methods
-
-* `protected _init()` - Method called by constructor just before populate this object.
-* `protected afterCreate()` - Hook called after create() method execution.
-* `protected afterDelete()` - Hook called after the mapped DB record’s deletion.
-* `protected afterPopulate()` - Hook called after populate() method execution.
-* `protected afterPrepareData(\stdClass &$dbObj)` - Hook called after prepareData() method execution.
-* `protected afterStore()` - Hook called after store() method execution.
-* `protected afterUpdate()` - Hook called after update() or updateNotNull() method execution.
-* `protected beforeCreate()` - Hook called before create() method execution.
-* `protected beforeDelete()` - Hook called before delete() method execution.
-* `protected beforePopulate(\stdClass &$dbRow)` - Hook called before populate() method execution.
-* `protected beforePrepareData()` - Hook called before prepareData() method execution.
-* `protected beforeStore()` - Hook called before store() method execution.
-* `protected beforeUpdate()` - Hook called before update() or updateNotNull() method execution.
-* `final protected bindAsBoolean()` - Set boolean variable names for convertion when populating the object and
-* `final protected bindAsCsv()` - Set CSV type variable names for convertion when populating the object and
-* `final protected bindAsDatetime()` - Set DateTime variable names for convertion when populating the object and
-* `final protected bindAsFloat()` - Set float variable names for convertion when populating the object and
-* `final protected bindAsInteger()` - Set integer variable names for convertion when populating the object and
-* `final protected bindAsJson()` - Set JSON type variable names for convertion when populating the object and
-* `protected static getBinds()` - Returns array with matching object property name on mapped db columns.
-* `final protected getUpdatedProperties()` - Returns the list of properties whose value has changed since the record was last
-* `final protected hasPropertyUpdated(string $name)` - Checks whether the property with the name passed as a parameter has changed with
-
-### Private Methods
-
-* `private castBindedProperty(string $name, mixed $value)` - Return the casted value of a property, based on its Pair’s property-type.
-* `private checkRecordExists(string $table, string $column, $value)` - Check if a record with column=value exists.
-* `private convertToDatetime(mixed $value)` - This method will convert a value to a Datetime property starting from a string or DateTime obj.
-* `private static getColumnType(string $fieldName)` - Create an object for a table column configuration within an object or null if column
-* `private static getEncryptableFields()` - Return list of encryptable db-column names, if any.
-* `private getKeysForEventlog()` - Return a list of primary or compound key of this object.
-* `private getSqlKeyConditions()` - Build a list of SQL conditions to select the current mapped object into DB.
-* `private getSqlKeyValues()` - Return an indexed array with current table key values regardless of object
-* `private static hasCompoundKey()` - Reveal if children class has a compound key as array made by one field at least.
-* `private isInSharedCache(string $property)` - Check if a property of this inherited object is stored in common cache.
-* `private isKeyProperty(string $propertyName)` - Check if a property is mapped to a table primary or compound key field for this object.
-* `private loadFromDb(int|string|array $key)` - Load object from DB and bind with its properties. If DB record is not found,
-* `private populate(\stdClass $dbRow)` - Bind the object properties with all columns coming from database translating the
-* `private prepareData(array $properties)` - Creates an object with all instance properties for an easy next SQL query for
-
-### Additional methods (no inline docblock summary in source)
-
-* `public unserialize(mixed $data)` - Restore model state from serialized payload.
-* `private getKeysValues()` - Internal helper used to read key-property values for SQL key conditions and logs.
+* `getMappedField(string $propertyName): ?string`
+  Returns the DB column name for a model property.
+* `getMappedProperty(string $fieldName): ?string`
+  Returns the model property for a DB column name.
+* `getPropertyType(string $name): ?string`
+  Returns Pair's effective property type (`bool`, `int`, `float`, `DateTime`, `csv`, `json`, `string`).
+* `getQueryColumns(): string`
+  Returns the base select list, including decrypted columns when needed.
+* `getEncryptedColumnsQuery(?string $tableAlias = null): string`
+  Useful in advanced custom SQL when the model declares `ENCRYPTABLES`.
+* `getObjectByCachedList(string $property, $value): ?self`
+  Handy for small lookup tables reused many times in one request.
+* `unsetCachedList(): void`
+  Invalidates that application-level cached list.
+* `getCache(...)`, `setCache(...)`, `unsetCache(...)`, `issetCache(...)`
+  Object-level cache helpers used mainly by relation-heavy logic.
+* `hydrateFromRow(\stdClass $row): static`
+  Small helper for custom loaders.
+* `serialize()` / `unserialize(...)`
+  Persist and restore model state through serialized payloads.
 
 ## Practical notes
 
-* `store()` chooses update/create using key population + existence checks.
-* `create()`/`update()` auto-manage `createdAt`/`updatedAt` and `createdBy`/`updatedBy` when properties exist.
-* Cache helpers (`getCache`, `setCache`, `unsetCache`, `issetCache`, `getObjectByCachedList`, `unsetCachedList`) are useful for small lookup tables and repeated reads.
-* Fluent query shortcuts exposed by ActiveRecord return `Query` and are table-column oriented.
+* `store()` is the default persistence method for most CRUD flows.
+* `create()` and `update()` auto-manage `createdAt`, `updatedAt`, `createdBy`, and `updatedBy` when those properties exist.
+* `getAllObjects()` is often the best “Pair-native” read helper when you want property-name safety.
+* `query()` is the right escalation path when you need expressive SQL builder features.
+* `getObjectByQuery()` and `getObjectsByQuery()` are the right path for join-heavy custom SQL that still needs model hydration.
+* `html()` and `printHtml()` are extremely convenient in layouts, but remember that `getParentProperty()` returns raw values and should usually be escaped explicitly.
+* `getForm()` returns a [Form](Form), but the final layout still decides how to render labels, wrappers, buttons, and tokens.
 
-See also: [Query](Query), [Collection](Collection), [Model](Model), [Database](Database), [Form](Form), [FormControl](FormControl).
+See also: [Query](Query), [Collection](Collection), [Database](Database), [Form](Form), [FormControl](FormControl), [Model](Model).

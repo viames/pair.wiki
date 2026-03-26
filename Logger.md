@@ -385,7 +385,7 @@ $logger->setEmailThreshold(Logger::ERROR);
 
 ### `public function setTelegramBotToken(string $token): void`
 
-Sets the Telegram bot token used by `TelegramSender`.
+Sets the Telegram bot token used by `TelegramBotClient`.
 
 ```php
 $logger->setTelegramBotToken('123456:ABCDEF...');

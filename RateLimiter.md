@@ -1,26 +1,39 @@
 # Pair framework: RateLimiter
 
-`Pair\Api\RateLimiter` is the storage engine used by `ThrottleMiddleware`.
+`Pair\Api\RateLimiter` is the storage engine used by `ThrottleMiddleware` and any custom throttling logic.
 
-It now uses a Redis-first strategy with automatic file-based fallback.
+It currently uses:
+
+* Redis as the primary backend when available
+* file-based storage as an automatic fallback
+
+Its public API is intentionally small, and `attempt()` is the main method you should understand first.
 
 ## Storage strategy
 
-Primary storage:
+### Primary backend: Redis
 
-* Redis, when `REDIS_HOST` is configured and `ext-redis` is available.
+Redis is used when:
 
-Automatic fallback:
+* `REDIS_HOST` is configured
+* the `ext-redis` extension is available
+* the connection succeeds during the request
 
-* `TEMP_PATH/rate_limits/` (fallback to system temp if `TEMP_PATH` is not defined)
-* one JSON record per logical key
+Redis mode uses Lua scripts for atomic sliding-window checks and updates.
 
-Behavior notes:
+### Automatic fallback: file storage
 
-* sliding-window logic instead of the old fixed `{count, expiresAt}` window
-* atomic check/consume operations in Redis (Lua) and file fallback (`flock`)
-* legacy file records are still honored during migration
-* expired file entries are cleaned up opportunistically
+When Redis is unavailable, the limiter stores data under:
+
+* `TEMP_PATH/rate_limits/`
+* or the system temp directory if `TEMP_PATH` is not defined
+
+Current behavior:
+
+* one logical file per rate-limit key
+* `flock()` for atomic file access
+* sliding-window hit lists instead of the old fixed `{count, expiresAt}` structure
+* expired entries are cleaned up opportunistically
 
 ## Constructor
 
@@ -33,17 +46,35 @@ Parameters:
 * `maxAttempts`
 * `decaySeconds`
 
+Example:
+
+```php
+// Creates a limiter for 60 requests every 60 seconds.
+$limiter = new \Pair\Api\RateLimiter(60, 60);
+```
+
 ## Main methods
 
 ### `attempt(string $key): RateLimitResult`
 
-Atomically checks the current window and consumes the hit only when allowed.
+This is the main method of the class.
+
+It:
+
+* checks the current sliding window
+* consumes the hit only when the request is still allowed
+* returns a `RateLimitResult` with the current state
+
+Example:
 
 ```php
 $result = $limiter->attempt('throttle:user:15');
 
+// Sends the standard rate-limit headers.
+$result->applyHeaders();
+
 if (!$result->allowed) {
-    $result->applyHeaders();
+    // Stops the request with a normalized API error.
     \Pair\Api\ApiResponse::error('TOO_MANY_REQUESTS', [
         'retryAfter' => $result->retryAfter,
         'resetAt' => $result->resetAt,
@@ -51,23 +82,33 @@ if (!$result->allowed) {
 }
 ```
 
+Prefer `attempt()` over composing `tooManyAttempts()` and `hit()` manually, because `attempt()` is the atomic and safer primitive.
+
 ### `tooManyAttempts(string $key): bool`
 
 Read-only check for the current state.
+It does not consume a hit.
+
+This is useful for diagnostics and read-only checks, but not ideal for enforcing limits under concurrency.
 
 ### `hit(string $key): int`
 
-Consumes a hit and returns remaining count.
+Consumes a hit and returns the remaining attempts.
 
-This method also emits response headers for backward-compatible integrations.
+Current implementation detail: `hit()` also emits the standard rate-limit headers for backward-compatible flows.
 
 ### `clear(string $key): void`
 
-Deletes key state from Redis and file fallback storage.
+Deletes the current key from both Redis and file fallback storage.
+
+Typical use cases:
+
+* reset a login-throttle bucket after a successful challenge
+* clear a temporary rate-limit bucket after a workflow is completed
 
 ## `RateLimitResult`
 
-`attempt()` returns a `Pair\Api\RateLimitResult` instance with:
+`attempt()` returns a `Pair\Api\RateLimitResult` with:
 
 * `allowed`
 * `limit`
@@ -83,13 +124,22 @@ Emits:
 * `X-RateLimit-Limit`
 * `X-RateLimit-Remaining`
 * `X-RateLimit-Reset`
-* `Retry-After` (only when blocked)
+* `Retry-After` when blocked
+
+The `driver` field tells you which backend was used, usually `redis` or `file`.
 
 ## Typical integration
 
 ```php
 $limiter = new \Pair\Api\RateLimiter(60, 60);
-$result = $limiter->attempt('throttle:bearer:' . hash('sha256', $token));
+
+// Builds one logical key for this traffic class.
+$key = 'throttle:bearer:' . hash('sha256', $token);
+
+// Atomically checks and consumes the hit.
+$result = $limiter->attempt($key);
+
+// Emits the response headers before the action continues.
 $result->applyHeaders();
 
 if (!$result->allowed) {
@@ -102,30 +152,34 @@ if (!$result->allowed) {
 
 ## Frequent usage recipes
 
-### Reset limiter after successful login challenge
+### Reset a limiter after successful login
 
 ```php
 $key = 'throttle:login:' . $request->ip();
 
 if ($loginSuccess) {
+    // Clears the throttle bucket after a successful login.
     $limiter->clear($key);
 }
 ```
 
-### Different limit profiles
+### Define different limit profiles
 
 ```php
+// Public endpoints.
 $publicLimiter = new \Pair\Api\RateLimiter(120, 60);
+
+// Sensitive endpoints such as OTP or login checks.
 $strictLimiter = new \Pair\Api\RateLimiter(10, 60);
 ```
 
-### Read which backend was used
+### Inspect the backend driver
 
 ```php
 $result = $limiter->attempt('throttle:user:42');
 
 if ($result->driver === 'redis') {
-    // distributed/shared limit
+    // The limit is shared across workers or nodes.
 }
 ```
 
@@ -142,11 +196,22 @@ REDIS_TIMEOUT=1
 
 If Redis is not configured or becomes unavailable during the request, `RateLimiter` transparently falls back to file storage.
 
+## Secondary notes worth knowing
+
+The class intentionally exposes only a few public methods:
+
+* `attempt()` for atomic enforce-and-consume
+* `tooManyAttempts()` for read-only checks
+* `hit()` for manual counting
+* `clear()` for resetting one bucket
+
+That small surface is deliberate and keeps most integrations straightforward.
+
 ## Common pitfalls
 
 * Reusing the same logical key for unrelated traffic classes.
 * Forgetting that file fallback is local to the current node.
-* Assuming `REMOTE_ADDR` is safe behind proxies without `PAIR_TRUSTED_PROXIES`.
-* Adding your own non-atomic `tooManyAttempts()` + `hit()` sequence when `attempt()` is the safer primitive.
+* Assuming client IP is trustworthy behind proxies without proper `PAIR_TRUSTED_PROXIES` configuration.
+* Writing your own non-atomic `tooManyAttempts()` + `hit()` sequence when `attempt()` already solves that problem.
 
 See also: [ThrottleMiddleware](ThrottleMiddleware), [Middleware](Middleware), [Request](Request), [API](API).

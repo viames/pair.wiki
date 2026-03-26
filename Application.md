@@ -75,8 +75,9 @@ $app = Application::getInstance();
 
 Runs the current request.
 
-- If the current module matches one of the configured **API modules**, Pair executes the API pipeline (`handleApiRequest()`).
-- Otherwise Pair runs the standard MVC pipeline (`runMvc()`), and when running on the web it also initializes the session.
+- Internally, `run()` calls `initializeController()` and then `renderTemplate()`.
+- If the current module matches one of the configured **API modules**, Pair executes the API pipeline and exits without rendering a template.
+- Otherwise Pair initializes the web session when needed, runs the MVC controller, renders the view, and finally renders the selected template unless the app is headless.
 
 ```php
 $app = Application::getInstance();
@@ -84,6 +85,35 @@ $app->run();
 ```
 
 See also: `Application::setApiModules()`.
+
+---
+
+### `Application::initializeController(): void`
+
+Runs the routing, session/API bootstrap, controller action, and view rendering, but does not render the outer template yet.
+
+This is useful for advanced bootstraps, tests, or instrumentation that need to inject template variables after the controller has executed.
+
+```php
+$app = Application::getInstance();
+$app->initializeController();
+
+$app->var('buildNumber', '2026.03.26');
+```
+
+---
+
+### `Application::renderTemplate(): void`
+
+Renders the selected template around the already generated page content.
+
+This method does nothing for API modules and headless executions.
+
+```php
+$app = Application::getInstance();
+$app->initializeController();
+$app->renderTemplate();
+```
 
 ---
 
@@ -318,12 +348,102 @@ Pair does not force a SPA framework. Instead, you can **incrementally** add JS a
 
 Registers a stylesheet.
 
+```php
+$app->loadCss('/assets/app.css');
+```
+
+### `Application::loadManifest(string $href): void`
+
+Registers a manifest.
+
+```php
+$app->loadManifest('/manifest.webmanifest');
+```
+
+### `Application::loadScript(string $src, bool $defer = false, bool $async = false, array $attribs = []): void`
+
+Registers an external script with optional attributes.
+
+Supported attributes include:
+
+- `type` (only valid JS MIME types)
+- `integrity`
+- `crossorigin`
+- `charset`
+
+```php
+$app->loadScript('/assets/app.js', defer: true);
+
+$app->loadScript(
+    'https://cdn.jsdelivr.net/npm/alpinejs',
+    defer: true,
+    attribs: ['crossorigin' => 'anonymous']
+);
+```
+
+### `Application::addScript(string $script): void`
+
+Queues plain JavaScript source code to be printed at the end of the page.
+
+```php
+$app->addScript("console.log('hello from Pair');");
+```
+
+### `Application::loadPwaScripts(string $assetsPath = '/assets', bool $includePairUi = false, bool $includePairPush = false, bool $includePairPasskey = false): void`
+
+Registers the default Pair PWA asset bundle.
+
+```php
+$app->loadPwaScripts(
+    assetsPath: '/assets',
+    includePairUi: true,
+    includePairPush: true,
+    includePairPasskey: true
+);
+```
+
+### `Application::styles(): string`
+
+Returns the `<link>` tags for registered stylesheets and manifests.
+
+Call it from your layout template, inside `<head>`:
+
+```php
+// layout.php
+$app = \Pair\Core\Application::getInstance();
+?>
+<!doctype html>
+<html lang="<?= htmlspecialchars($app->langCode) ?>">
+<head>
+    <meta charset="utf-8">
+    <?= $app->styles(); ?>
+</head>
+```
+
+### `Application::scripts(): string`
+
+Returns the `<script>` tags for registered scripts and queued inline script content.
+
+Call it from your layout template before `</body>`:
+
+```php
+// layout.php
+?>
+    <?= $app->scripts(); ?>
+</body>
+</html>
+```
+
+`scripts()` also injects the JS required to render queued modals and toasts on `DOMContentLoaded`.
+
 ## Quick reference (high-use methods)
 
 Boot/runtime:
 
 * `getInstance(): Application`
 * `run(): void`
+* `initializeController(): void`
+* `renderTemplate(): void`
 * `headless(bool $on = true): static`
 * `isCli(): bool`
 * `getEnvironment(): string`
@@ -384,79 +504,6 @@ if (\Pair\Core\Application::isCli()) {
     (new CleanupService())->run();
 }
 ```
-
-```php
-$app->loadCss('/assets/app.css');
-```
-
-### `Application::loadManifest(string $href): void`
-
-Registers a manifest.
-
-```php
-$app->loadManifest('/manifest.webmanifest');
-```
-
-### `Application::loadScript(string $src, bool $defer = false, bool $async = false, array $attribs = []): void`
-
-Registers an external script with optional attributes.
-
-Supported attributes include:
-
-- `type` (only valid JS MIME types)
-- `integrity`
-- `crossorigin`
-- `charset`
-
-```php
-$app->loadScript('/assets/app.js', defer: true);
-
-$app->loadScript(
-    'https://cdn.jsdelivr.net/npm/alpinejs',
-    defer: true,
-    attribs: ['crossorigin' => 'anonymous']
-);
-```
-
-### `Application::addScript(string $script): void`
-
-Queues plain JavaScript source code to be printed at the end of the page.
-
-```php
-$app->addScript("console.log('hello from Pair');");
-```
-
-### `Application::printStyles(): void`
-
-Prints `<link>` tags for registered stylesheets and manifests.
-Call it from your layout template, inside `<head>`:
-
-```php
-// layout.php
-$app = \Pair\Core\Application::getInstance();
-?>
-<!doctype html>
-<html lang="<?= htmlspecialchars($app->langCode) ?>">
-<head>
-    <meta charset="utf-8">
-    <?php $app->printStyles(); ?>
-</head>
-```
-
-### `Application::printScripts(): void`
-
-Prints `<script>` tags for registered scripts and queued inline script content.
-Call it from your layout template before `</body>`.
-
-```php
-// layout.php
-?>
-    <?php $app->printScripts(); ?>
-</body>
-</html>
-```
-
-> `printScripts()` also injects the JS required to render queued modals/toasts on `DOMContentLoaded`.
 
 ---
 
@@ -531,14 +578,16 @@ $app->setApiModules(['api', 'webhooks']);
 
 ### `Application::guestModule(string $moduleName, array $allowedActions = []): void`
 
-Marks a module (optionally with specific actions) as accessible without authentication.
+Registers guest-access rules for unauthenticated web requests.
+
+Important: in the current code, the access check matches both the module and an explicit allow-list of actions. Pass the actions you want to expose; an empty array is not treated as a wildcard.
 
 ```php
-// allow all actions under /oauth2 without authentication
-$app->guestModule('oauth2');
-
-// allow only a subset of actions under /public
+// allow only selected public actions
 $app->guestModule('public', ['status', 'ping']);
+
+// explicit oauth2 actions
+$app->guestModule('oauth2', ['login', 'callback', 'refresh']);
 ```
 
 ---

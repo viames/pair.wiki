@@ -2,53 +2,72 @@
 
 Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-This wiki follows the current `v3` codebase and is intentionally organized with shallow entry points: start from one area, then continue through each page's `See also` links.
+This wiki follows the current `v3` codebase in `/Users/viames/Sites/pair`. The most useful way to read it is to distinguish between:
+
+* class reference pages, which explain the main methods with examples and keep secondary methods concise
+* workflow and integration pages, which focus on end-to-end patterns such as API modules, PWA features, or external service integrations
 
 ## Start here
 
-If you are new to Pair, begin with [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), and [View](View).
+If you are new to Pair, begin with [index.php](index), [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), and [View](View).
 
-For project bootstrap and environment setup, read [Configuration file](Configuration-file), [index.php](index), and [htaccess](htaccess).
+For project bootstrap and environment setup, read [Configuration file](Configuration-file), [htaccess](htaccess), and [Env](Env).
 
-## Navigation tree (shallow)
+## Recommended learning paths
 
-Pair framework  
-├─ Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), [View](View)  
-├─ Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [Classes folder](Classes-folder)  
-├─ Data and ORM -> [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection)  
-├─ API stack -> [API](API), [ApiController](ApiController), [Request](Request), [ApiResponse](ApiResponse), [CrudController](CrudController)  
-├─ Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js)  
-├─ Integrations -> [AmazonS3](AmazonS3), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [AircallAPI](AircallAPI), [AircallClient](AircallClient)  
-└─ Security and operations -> [User](User), [Session](Session), [Acl](Acl), [Schedule](Schedule), [Log](Log), [ErrorLog](ErrorLog)
+### 1) Bootstrap and request lifecycle
+
+Read [index.php](index) -> [Application](Application) -> [Router](Router) -> [Controller](Controller) -> [View](View).
+
+### 2) Build a classic CRUD module
+
+Read [Controller](Controller) -> [Model](Model) -> [View](View) -> [ActiveRecord](ActiveRecord) -> [Query](Query) -> [Form](Form).
+
+### 3) Build a JSON API
+
+Read [API](API) -> [ApiController](ApiController) -> [Request](Request) -> [ApiResponse](ApiResponse) -> [CrudController](CrudController) -> [Idempotency](Idempotency).
+
+### 4) Authentication, session, and ACL
+
+Read [User](User) -> [Session](Session) -> [Acl](Acl) -> [Rule](Rule) -> [OAuth2Token](OAuth2Token).
+
+### 5) External services and integrations
+
+Start from [Integrations](Integrations), then move to the specific service area you actually need:
+
+* storage -> [AmazonS3](AmazonS3)
+* maps and geocoding -> [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress)
+* mail delivery -> [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer)
+* payments -> [StripeGateway](StripeGateway)
+* messaging and notifications -> [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient)
+* telephony and contact-center integrations -> [AircallClient](AircallClient), [AircallAPI](AircallAPI)
+
+## Navigation tree
+
+* Pair framework
+* Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), [View](View)
+* Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [TemplateRenderer](TemplateRenderer), [Classes folder](Classes-folder)
+* Data and ORM -> [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection), [JoinClause](JoinClause), [QueryGrammar](QueryGrammar)
+* API stack -> [API](API), [ApiController](ApiController), [Request](Request), [ApiResponse](ApiResponse), [CrudController](CrudController), [Middleware](Middleware), [RateLimiter](RateLimiter)
+* Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js), [PwaConfig](PwaConfig), [PwaManifest](PwaManifest)
+* Integrations -> [Integrations](Integrations), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [StripeGateway](StripeGateway), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient), [AircallClient](AircallClient), [AircallAPI](AircallAPI)
+* Security and operations -> [User](User), [Session](Session), [Acl](Acl), [PasskeyAuth](PasskeyAuth), [Schedule](Schedule), [Log](Log), [ErrorLog](ErrorLog)
+* Misc helpers -> [Translator](Translator), [Locale](Locale), [Language](Language), [Country](Country), [DateRange](DateRange), [Markdown](Markdown)
 
 ## Topic hubs
 
-API hardening and consistency: [Middleware](Middleware), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [Idempotency](Idempotency), [QueryFilter](QueryFilter).
+API hardening and consistency: [Middleware](Middleware), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [Idempotency](Idempotency), [QueryFilter](QueryFilter), [Resource](Resource).
 
 Push, notifications, and passkeys: [PushDispatcher](PushDispatcher), [SubscriptionRepository](SubscriptionRepository), [PushSubscription](PushSubscription), [WebPushSender](WebPushSender), [OneSignalNotification](OneSignalNotification), [PasskeyAuth](PasskeyAuth), [PasskeyController](PasskeyController).
 
 UI and visual helpers: [SweetAlert](SweetAlert), [IziToast](IziToast), [ChartJs](ChartJs), [ChartJsDataset](ChartJsDataset), [Markdown](Markdown), [AppTrait](AppTrait).
 
-Locale and internationalization: [Translator](Translator), [Locale](Locale), [Language](Language), [Country](Country).
+Plugins, templates, and maintenance: [Plugin](Plugin), [PluginBase](PluginBase), [Module](Module), [Template](Template), [Migration](Migration), [InsightHub](InsightHub), [OAuth2Client](OAuth2Client).
 
-Query internals and date windows: [JoinClause](JoinClause), [QueryGrammar](QueryGrammar), [DateRange](DateRange).
+Service integrations: [Integrations](Integrations), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [StripeGateway](StripeGateway), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient), [AircallClient](AircallClient), [AircallAPI](AircallAPI).
 
-Plugins, templates, and maintenance: [Plugin](Plugin), [PluginBase](PluginBase), [Module](Module), [Template](Template), [Report](Report), [Migration](Migration), [InsightHub](InsightHub), [OAuth2Client](OAuth2Client).
+## Reading tips
 
-## Suggested paths
-
-### 1) Build a classic CRUD module
-
-Start with [Controller](Controller), [Model](Model), [View](View), then continue with [Form](Form), [FormControl](FormControl), [ActiveRecord](ActiveRecord), and [Query](Query).
-
-### 2) Build an API endpoint
-
-Start with [API](API), [ApiController](ApiController), [Request](Request), [ApiResponse](ApiResponse), then add [Middleware](Middleware) and [RateLimiter](RateLimiter).
-
-### 3) Add PWA + push support
-
-Start with [PWA](PWA), [PairPush.js](PairPush.js), [PushDispatcher](PushDispatcher), and [WebPushSender](WebPushSender).
-
-### 4) Work on integrations
-
-Start with [AmazonS3](AmazonS3) or [AircallAPI](AircallAPI), then branch to [Mailer](Mailer), [SendMail](SendMail), [TelegramSender](TelegramSender), or [StripeGateway](StripeGateway) as needed.
+* When a page is about a class, prefer it for method-by-method reference.
+* When a page is about a feature area or hub such as [API](API) or [Integrations](Integrations), expect overview material, architecture notes, recipes, and cross-links rather than a full method inventory.
+* When you need the exact runtime behavior, trust the class pages aligned with the current codebase under `/Users/viames/Sites/pair`.

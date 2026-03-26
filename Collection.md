@@ -38,6 +38,81 @@ echo $paidTotals->toJson(JSON_PRETTY_PRINT);
 // [80, 120.5]
 ```
 
+## Most-used methods explained
+
+The class has many methods, but these are the ones you will use most often in Pair code.
+
+### `where(...)`
+
+Filters object-like items by property/key.
+
+```php
+$paid = $orders->where('status', '=', 'paid');
+```
+
+Important: unlike many Laravel-style collections, the current implementation expects the explicit operator form.
+
+### `map(...)`
+
+Transforms every item and returns a new collection.
+
+```php
+$ids = $orders->map(function ($order) {
+    // Returns only the id of each row.
+    return $order->id;
+});
+```
+
+### `pluck(...)`
+
+Extracts one property from each item.
+
+```php
+$totals = $orders->pluck('total');
+```
+
+### `sum(...)`
+
+Aggregates a numeric property.
+
+```php
+$gross = $orders->sum('total');
+```
+
+### `forPage(...)`
+
+Returns only the slice for one page.
+
+```php
+$page2 = $orders->forPage(2, 20);
+```
+
+### `groupBy(...)`
+
+Groups rows by property or callback.
+
+```php
+$byStatus = $orders->groupBy('status');
+```
+
+### `merge(...)` vs `concat(...)`
+
+This distinction matters:
+
+* `merge(...)` mutates the current collection
+* `concat(...)` returns a new collection
+
+```php
+$base = new Collection([1, 2]);
+$copy = new Collection([3, 4]);
+
+// Mutates $base.
+$base->merge($copy);
+
+// Returns a new collection instead.
+$combined = $copy->concat([5, 6]);
+```
+
 ## Method reference (complete)
 
 ### 1) Construction, wrapping, exporting
@@ -234,6 +309,21 @@ Filter + aggregate:
 $totalPaid = $orders
     ->where('status', '=', 'paid')
     ->sum('total');
+```
+
+Page slicing:
+
+```php
+$page1 = $orders->forPage(1, 2);
+$page2 = $orders->forPage(2, 2);
+```
+
+Grouping:
+
+```php
+$grouped = $orders->groupBy('status');
+
+// $grouped['paid'] is a nested collection-like group of paid rows.
 ```
 
 Conditional pipeline:

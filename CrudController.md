@@ -1,10 +1,12 @@
 # Pair framework: CrudController
 
-`Pair\Api\CrudController` extends `ApiController` and auto-exposes CRUD endpoints for ActiveRecord models.
+`Pair\Api\CrudController` extends [ApiController](ApiController) and auto-exposes REST-style CRUD endpoints for `ActiveRecord` models.
 
-## Register resources
+Use it when your API module mainly maps HTTP verbs to database-backed resources and you want filtering, pagination, sparse fieldsets, and resource transformation without writing the same controller code repeatedly.
 
-Use `crud()` in `_init()`:
+## Main method: `crud(string $slug, string $modelClass, ?array $config = null): void`
+
+Register resources in `_init()`:
 
 ```php
 <?php
@@ -12,7 +14,7 @@ Use `crud()` in `_init()`:
 namespace App\Modules\Api;
 
 use Pair\Api\CrudController as BaseCrudController;
-use App\Models\Faq;
+use App\Orm\Faq;
 
 class ApiController extends BaseCrudController {
 
@@ -21,84 +23,118 @@ class ApiController extends BaseCrudController {
         parent::_init();
         $this->crud('faqs', Faq::class);
     }
-
 }
 ```
 
-Generated endpoints for `faqs`:
+This generates the following endpoints for `faqs`:
 
 * `GET /api/faqs`
 * `GET /api/faqs/{id}`
 * `POST /api/faqs`
-* `PUT /api/faqs/{id}` (`PATCH` too)
+* `PUT /api/faqs/{id}` and `PATCH /api/faqs/{id}`
 * `DELETE /api/faqs/{id}`
 
-## Important public methods
+If `$config` is `null` and the model exposes `getApiConfig()`, `CrudController` uses that model-level API configuration automatically.
 
-### `crud(string $slug, string $modelClass, ?array $config = null): void`
+## How each request is handled
 
-Registers a model under a route slug.
+### List endpoint: `GET /api/{slug}`
 
-If config is `null` and model exposes `getApiConfig()`, Pair uses model API config automatically.
+The list flow applies:
 
-### `getRegisteredResources(): array`
+* filtering, sorting, searching, and pagination through [QueryFilter](QueryFilter)
+* optional sparse fieldsets via `fields`
+* optional includes via `include`
 
-Returns all registered slugs.
+The response is sent through `ApiResponse::paginated()`.
 
-### `getResourceConfig(string $slug): ?array`
+### Show endpoint: `GET /api/{slug}/{id}`
 
-Returns merged resource config for one slug.
+The show flow:
 
-### `__call(mixed $name, mixed $arguments): void`
+* loads the object with `find($id)`
+* returns `NOT_FOUND` if it does not exist
+* applies `fields` and `include` if requested and allowed
 
-Intercepts undefined actions and routes them to CRUD handler when action name matches a registered slug.
+### Create endpoint: `POST /api/{slug}`
 
-If slug is not registered, falls back to `ApiController::__call()` (`NOT_FOUND`).
+The create flow:
 
-## Internal behavior (important for consumers)
+* requires JSON content
+* optionally validates against `rules.create`
+* writes only properties that exist in the model binds
+* returns the created resource with HTTP `201`
 
-For list endpoints, CrudController applies:
+### Update endpoint: `PUT` or `PATCH /api/{slug}/{id}`
 
-* filters, sort, pagination via `QueryFilter`
-* sparse fieldsets via `fields`
-* includes via `include`
+The update flow:
 
-For create/update endpoints:
+* requires JSON content
+* optionally validates against `rules.update`
+* updates only bindable properties
+* returns the transformed resource after update
 
-* requires JSON body
-* applies validation rules if provided in config (`rules.create`, `rules.update`)
-* maps only model bindable fields (`Model::getBinds()`)
+### Delete endpoint: `DELETE /api/{slug}/{id}`
 
-For delete endpoints:
+The delete flow:
 
-* checks optional `isDeletable()` on model
+* loads the object
+* calls `isDeletable()` when available
 * returns `204` on success
 
 ## Resource transformation
 
-If resource config defines `resource` class and it exists, Pair uses it to transform output.
+If a resource config defines a `resource` class and that class exists, `CrudController` uses it to transform the output. Otherwise it falls back to `ActiveRecord::toArray()`.
 
-Otherwise it falls back to `ActiveRecord::toArray()`.
+That makes it easy to keep a stable public contract even when the model contains internal fields.
 
-## Example with rules and includes
+Example:
 
 ```php
-$this->crud('users', User::class, [
-    'rules' => [
-        'create' => [
-            'email' => 'required|email',
-            'name' => 'required|string|max:120'
-        ],
-        'update' => [
-            'email' => 'email',
-            'name' => 'string|max:120'
-        ]
-    ],
-    'includes' => ['group', 'profile']
+$this->crud('users', \App\Orm\User::class, [
+    'resource' => \App\Api\Resources\UserResource::class,
 ]);
 ```
 
-## Frequent usage recipes
+## High-value config keys
+
+Common config keys used with `crud()`:
+
+* `rules.create`
+* `rules.update`
+* `filterable`
+* `sortable`
+* `searchable`
+* `defaultSort`
+* `perPage`
+* `maxPerPage`
+* `includes`
+* `resource`
+
+Example with rules, includes, and transformer:
+
+```php
+$this->crud('users', \App\Orm\User::class, [
+    'rules' => [
+        'create' => [
+            'email' => 'required|email',
+            'name' => 'required|string|max:120',
+        ],
+        'update' => [
+            'email' => 'email',
+            'name' => 'string|max:120',
+        ],
+    ],
+    'filterable' => ['email', 'enabled', 'groupId'],
+    'sortable' => ['id', 'email', 'createdAt'],
+    'searchable' => ['email', 'name', 'surname'],
+    'defaultSort' => '-id',
+    'includes' => ['group'],
+    'resource' => \App\Api\Resources\UserResource::class,
+]);
+```
+
+## Practical examples
 
 ### Register multiple resources with different policies
 
@@ -108,9 +144,9 @@ protected function _init(): void
     parent::_init();
 
     $this->crud('users', \App\Orm\User::class, [
-        'filterable' => ['email', 'active', 'groupId'],
+        'filterable' => ['email', 'enabled', 'groupId'],
         'sortable' => ['id', 'email', 'createdAt'],
-        'searchable' => ['email', 'fullName'],
+        'searchable' => ['email', 'name', 'surname'],
         'defaultSort' => '-id',
         'perPage' => 20,
         'maxPerPage' => 100,
@@ -125,7 +161,9 @@ protected function _init(): void
 }
 ```
 
-### Custom action alongside auto-CRUD
+### Add a custom action next to auto-CRUD
+
+`CrudController` only intercepts missing actions that match a registered slug. Regular controller methods still work:
 
 ```php
 public function statsAction(): void
@@ -139,18 +177,39 @@ public function statsAction(): void
 }
 ```
 
-### Inspect resource registration at runtime
+### Includes are getter-driven
+
+If you allow `include=group`, the model should expose a matching getter such as `getGroup()`:
+
+```php
+$this->crud('users', \App\Orm\User::class, [
+    'includes' => ['group'],
+]);
+```
+
+At runtime, `CrudController` calls `getGroup()` and appends the transformed related data when the include is requested.
+
+## Secondary methods (short reference)
+
+* `getRegisteredResources(): array` returns the list of registered slugs.
+* `getResourceConfig(string $slug): ?array` returns the full registration entry for that slug, including both `class` and `config`.
+* `__call(mixed $name, mixed $arguments): void` routes missing actions to CRUD handlers when the action name matches a registered slug; otherwise it falls back to the normal `ApiController` `NOT_FOUND` behavior.
+
+Runtime inspection example:
 
 ```php
 $slugs = $this->getRegisteredResources();
-$usersConfig = $this->getResourceConfig('users');
+$usersRegistration = $this->getResourceConfig('users');
+
+// ['class' => ..., 'config' => ...]
 ```
 
 ## Common pitfalls
 
 * Registering a model class that is not a valid `ActiveRecord`.
-* Overly broad `filterable` fields can expose internal columns.
-* Missing `resource` transformer when you need strict output contracts.
-* Assuming includes are automatic without declaring `includes` in config.
+* Making `filterable` too broad and exposing internal columns.
+* Forgetting a `resource` transformer when you need a strict public contract.
+* Assuming includes are automatic without declaring them in config.
+* Expecting `fields` or `include` to bypass your transformer; they apply after or around the configured transformation flow.
 
 See also: [API](API), [ApiController](ApiController), [QueryFilter](QueryFilter), [Resource](Resource), [ApiExposable](ApiExposable).

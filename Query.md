@@ -27,17 +27,33 @@ $paidCount = (clone $base)->where('status', '=', 'paid')->count();
 $failedCount = (clone $base)->where('status', '=', 'failed')->count();
 ```
 
+This matters especially for:
+
+* `forPage()`
+* `limit()`
+* `offset()`
+* `orderBy()`
+* `paginate()`
+
+because they mutate the current builder rather than returning an isolated copy.
+
 ## Core example
 
 ```php
 use Pair\Orm\Query;
 
+// Starts from a base table alias.
 $rows = Query::table('orders o')
+    // Selects only the columns needed by the response.
     ->select('o.id', 'o.total', 'u.email')
+    // Joins the related users table.
     ->join('users u', 'u.id', '=', 'o.user_id')
+    // Filters paid orders only.
     ->where('o.status', '=', 'paid')
     ->whereBetween('o.created_at', ['2026-01-01', '2026-01-31'])
+    // Orders newest rows first.
     ->orderByDesc('o.created_at')
+    // Applies offset + limit for page 1 of 50 items.
     ->forPage(1, 50)
     ->get();
 ```
@@ -244,18 +260,33 @@ $report = Query::table('orders')
 ### 8) `get()`, `first()`, `firstOrFail()`, `firstWhere()`, `value()`, `pluck()`
 
 ```php
+// Returns a Collection of stdClass rows by default.
+$users = Query::table('users')->where('active', '=', 1)->get();
+
+// Returns the first row or null.
 $user = Query::table('users')->where('id', '=', 10)->first();
 
+// Throws when no row matches.
 $mustExist = Query::table('users')->where('id', '=', 10)->firstOrFail();
 
+// Adds a where clause and returns the first matching row.
 $byEmail = Query::table('users')->firstWhere('email', '=', 'john@example.com');
 
+// Returns one scalar from the first row.
 $email = Query::table('users')->where('id', '=', 10)->value('email');
 
+// Returns a plain PHP array, not a Collection.
 $emailsById = Query::table('users')
     ->where('active', '=', 1)
     ->pluck('email', 'id');
 ```
+
+Current behavior worth remembering:
+
+* `get()` returns `Collection`
+* `first()` and `firstWhere()` return one row or `null`
+* `value()` returns one scalar
+* `pluck()` returns a plain array
 
 ### 9) `setModel()` hydration to ActiveRecord
 
@@ -264,16 +295,20 @@ When model class is set, retrieval methods hydrate objects.
 ```php
 use App\Orm\User;
 
+// get() now hydrates ActiveRecord objects instead of stdClass rows.
 $users = Query::table('users')
     ->setModel(User::class)
     ->where('active', '=', 1)
     ->latest('created_at')
     ->get();
 
+// firstWhere() also hydrates the configured model.
 $first = Query::table('users')
     ->setModel(User::class)
     ->firstWhere('id', '=', 5);
 ```
+
+`setModel()` affects row-returning methods such as `get()` and `first()`, but helpers like `pluck()` and `value()` still return arrays/scalars.
 
 ### 10) Aggregates and existence checks
 
@@ -299,6 +334,7 @@ $rows = Query::table('orders')
     ->limit(20)
     ->get();
 
+// paginate() returns an array payload, not a custom object.
 $page = Query::table('orders')
     ->where('tenant_id', '=', $tenantId)
     ->orderBy('created_at', 'desc')
@@ -421,6 +457,8 @@ if (!empty($filters['from']) && !empty($filters['to'])) {
 
 $results = $q->paginate(20, (int)($filters['page'] ?? 1));
 ```
+
+If that base query must be reused later for another aggregate or export, clone it before mutating it further.
 
 ### Monthly KPI report (grouping + having + ordering)
 
@@ -616,6 +654,8 @@ No private methods.
 
 * Favor fluent methods over raw clauses whenever possible to keep binding order safe.
 * `get()` and `first()` return `stdClass` by default, or model objects after `setModel(...)`.
+* `pluck()` returns a plain array, not a `Collection`.
+* `paginate()` returns an associative array with `items` and metadata.
 * `toSql()` includes unions and lock clauses; use `getBindings()` to inspect bound values.
 * For complex reports, combine `fromSub`/`joinSub` with `groupBy`/`having` before resorting to raw SQL.
 
