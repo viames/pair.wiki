@@ -62,6 +62,7 @@ Effects:
 * Disallowed or unknown fields are ignored.
 * `perPage` is clamped to configured maximum.
 * Sparse fieldsets (`fields`) and includes (`include`) are parsed but actual response shaping depends on `Resource`/transform logic.
+* `defaultSort` is used only when the `sort` parameter is absent. If `sort` is present but all requested fields are disallowed, QueryFilter does not fall back to `defaultSort`; it simply emits no sort clauses.
 
 ## Frequent usage recipes
 

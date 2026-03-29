@@ -22,6 +22,8 @@ ApiResponse::respond(['saved' => true], 201);
 
 This is the most flexible helper and the one you should use when the response shape is already known.
 
+Important current behavior: the underlying `Utilities::jsonResponse()` treats empty payloads as no-content responses. In practice, `ApiResponse::respond(null, 201)` is emitted as HTTP `204`, even if you passed `201`.
+
 ### 2) `ApiResponse::error(string $errorCode, array $extra = []): void`
 
 Use `error()` for standardized API errors.
@@ -123,6 +125,7 @@ ApiResponse::registerErrors([
 
 * Prefer `error()` over hand-written JSON error payloads so your API keeps a stable vocabulary.
 * Prefer `respond()` when you need a custom status code such as `201` or `204`.
+* If the payload is `null` or otherwise empty, verify the final status code you want, because the current implementation promotes it to `204`.
 * Prefer `paginated()` for list endpoints so clients always get the same metadata shape.
 
 ## Common pitfalls

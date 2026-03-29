@@ -13,6 +13,21 @@ If you are new to Pair, begin with [index.php](index), [Application](Application
 
 For project bootstrap and environment setup, read [Configuration file](Configuration-file), [htaccess](htaccess), and [Env](Env).
 
+## Development and tests
+
+Pair includes a lightweight PHPUnit suite for framework-level checks.
+
+Typical local workflow:
+
+* `composer install`
+* `composer test`
+
+Notes:
+
+* the suite focuses on isolated framework behavior, so many tests do not require a full Pair application bootstrap
+* `vendor/` is a local install artifact and should not be committed to the Pair repository
+* when you change observable framework behavior, update the relevant wiki page together with the code
+
 ## Recommended learning paths
 
 ### 1) Bootstrap and request lifecycle
