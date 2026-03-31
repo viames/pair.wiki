@@ -24,6 +24,7 @@ use Pair\Core\Application;
 require __DIR__ . '/../vendor/autoload.php';
 
 $app = Application::getInstance();
+$app->setToastDriver('sweetalert');
 $app->run();
 ```
 
@@ -85,6 +86,34 @@ $app->run();
 ```
 
 See also: `Application::setApiModules()`.
+
+---
+
+### `Application::setToastDriver(string $driver): void`
+
+Configures the toast driver used by server-side helpers and exposed to `PairUI.toast`.
+
+```php
+$app = Application::getInstance();
+$app->setToastDriver('sweetalert');
+```
+
+Supported aliases include `izitoast`, `sweetalert`, `sweetalert2`, and `swal`.
+
+### `Application::setToastPosition(string $position): void`
+
+Configures the global default toast position for both PHP toasts and client-side `PairUI.toast` calls.
+
+```php
+$app = Application::getInstance();
+$app->setToastPosition('topRight');
+```
+
+Accepted values include Pair aliases such as `topRight`, `topLeft`, `bottomRight`,
+`bottomLeft`, `topCenter`, `bottomCenter`, `center`, plus SweetAlert2 aliases such as
+`top-end` and `bottom-start`.
+
+When this method is not called, Pair leaves the native default position of the active toast driver unchanged.
 
 ---
 

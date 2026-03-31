@@ -44,4 +44,14 @@ In controllers, use app helpers:
 $this->toast('Saved', 'User updated', 'success');
 ```
 
-See also: [AppTrait](AppTrait), [SweetAlert](SweetAlert), [Application](Application).
+Pair can switch the toast driver globally through:
+
+```php
+$app->setToastDriver('izitoast');
+```
+
+When no position is provided, `IziToast` uses the native iziToast default position.
+
+Supported aliases are `izitoast`, `sweetalert`, `sweetalert2` and `swal`.
+
+See also: [AppTrait](AppTrait), [SweetAlert](SweetAlert), [SweetToast](SweetToast), [Application](Application).

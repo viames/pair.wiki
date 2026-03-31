@@ -33,8 +33,12 @@ It is used by core controllers and is useful in custom classes that need app-lev
 ### Redirect and toasts
 
 * `redirect(?string $url = null, bool $externalUrl = false): void`
-* `toast(string $title, string $message = '', ?string $type = null): IziToast`
-* `toastError(string $title, string $message = ''): IziToast`
+* `getToastDriver(): string`
+* `getToastPosition(): ?string`
+* `setToastDriver(string $driver): void`
+* `setToastPosition(string $position): void`
+* `toast(string $title, string $message = '', ?string $type = null): IziToast|SweetToast`
+* `toastError(string $title, string $message = ''): IziToast|SweetToast`
 * `toastRedirect(string $title, string $message = '', ?string $url = null): void`
 * `toastErrorRedirect(string $title, string $message = '', ?string $url = null): void`
 

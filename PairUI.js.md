@@ -9,6 +9,7 @@ It keeps HTML central, adds progressive enhancement through `data-*` directives,
 * async loading states
 * HTTP requests
 * Pair-style persistent state cookies
+* driver-aware toast notifications through `PairUI.toast`
 
 Current version:
 
@@ -40,6 +41,14 @@ Available globals:
 window.PairUI
 window.Pair.UI
 ```
+
+Toast configuration is exposed by Pair through `window.PairToastConfig`.
+When the backend calls `$app->setToastDriver('sweetalert')`, `PairUI.toast`
+will use SweetAlert2 toasts; otherwise it defaults to iziToast.
+When the backend calls `$app->setToastPosition('topRight')`, `PairUI.toast`
+will use that position as the global default.
+When no explicit toast position is provided and no global toast position is configured,
+`PairUI.toast` leaves the native default position of the active driver unchanged.
 
 ## 3. Quick start
 
@@ -230,6 +239,40 @@ function buildOptions(rows) {
 ## 5. Loading helpers
 
 `PairUI.withLoading()` and `PairUI.run()` remove a lot of async-button boilerplate.
+
+## 5.1 Toast helpers
+
+`PairUI.toast` provides a driver-agnostic toast API that follows the application
+driver configured by Pair.
+
+Basic usage:
+
+```js
+PairUI.toast.success('Saved', 'User updated');
+PairUI.toast.error({ title: 'Error', message: 'Unable to save user' });
+PairUI.toast.show({
+  type: 'warning',
+  title: 'Attention',
+  message: 'Background sync is delayed',
+  position: 'top-end',
+  timer: 2500
+});
+```
+
+Available helpers:
+
+* `PairUI.toast.show(options)`
+* `PairUI.toast.info(titleOrOptions, message?, options?)`
+* `PairUI.toast.success(titleOrOptions, message?, options?)`
+* `PairUI.toast.warning(titleOrOptions, message?, options?)`
+* `PairUI.toast.error(titleOrOptions, message?, options?)`
+* `PairUI.toast.question(titleOrOptions, message?, options?)`
+* `PairUI.toast.getDriver()`
+* `PairUI.toast.getConfig()`
+* `PairUI.toast.configure(options)`
+
+Supported position aliases include both iziToast and SweetAlert2 naming styles:
+`topRight`, `top-end`, `bottomLeft`, `bottom-start`, `center`, and similar.
 
 ### 5.1 Basic button lock
 

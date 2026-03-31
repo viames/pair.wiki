@@ -2,6 +2,10 @@
 
 `Pair\Html\SweetAlert` generates JavaScript code for SweetAlert2 modals (`Swal.fire(...)`) from PHP.
 
+If you need SweetAlert2 toast notifications instead of modal dialogs, use
+`Pair\Html\SweetToast` and/or configure the application driver with
+`$app->setToastDriver('sweetalert')`.
+
 ## Constructor
 
 ```php
@@ -75,4 +79,4 @@ $alert = (new \Pair\Html\SweetAlert('Saved', 'Record updated', 'success'))
 * Include SweetAlert2 in the page before running the generated script.
 * `getText()` is useful for logging/auditing the modal message server-side.
 
-See also: [Application](Application), [IziToast](IziToast), [AppTrait](AppTrait).
+See also: [Application](Application), [IziToast](IziToast), [SweetToast](SweetToast), [AppTrait](AppTrait).
