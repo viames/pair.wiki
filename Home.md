@@ -55,7 +55,6 @@ Start from [Integrations](Integrations), then move to the specific service area 
 * mail delivery -> [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer)
 * payments -> [StripeGateway](StripeGateway)
 * messaging and notifications -> [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient)
-* telephony and contact-center integrations -> [AircallClient](AircallClient), [AircallAPI](AircallAPI)
 
 ## Navigation tree
 
@@ -65,7 +64,7 @@ Start from [Integrations](Integrations), then move to the specific service area 
 * Data and ORM -> [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection), [JoinClause](JoinClause), [QueryGrammar](QueryGrammar)
 * API stack -> [API](API), [ApiController](ApiController), [Request](Request), [ApiResponse](ApiResponse), [CrudController](CrudController), [Middleware](Middleware), [RateLimiter](RateLimiter)
 * Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js), [PwaConfig](PwaConfig), [PwaManifest](PwaManifest)
-* Integrations -> [Integrations](Integrations), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [StripeGateway](StripeGateway), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient), [AircallClient](AircallClient), [AircallAPI](AircallAPI)
+* Integrations -> [Integrations](Integrations), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [StripeGateway](StripeGateway), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient)
 * Security and operations -> [User](User), [Session](Session), [Acl](Acl), [PasskeyAuth](PasskeyAuth), [Schedule](Schedule), [Log](Log), [ErrorLog](ErrorLog)
 * Misc helpers -> [Translator](Translator), [Locale](Locale), [Language](Language), [Country](Country), [DateRange](DateRange), [Markdown](Markdown)
 
@@ -79,7 +78,7 @@ UI and visual helpers: [SweetAlert](SweetAlert), [IziToast](IziToast), [ChartJs]
 
 Plugins, templates, and maintenance: [Plugin](Plugin), [PluginBase](PluginBase), [Module](Module), [Template](Template), [Migration](Migration), [InsightHub](InsightHub), [OAuth2Client](OAuth2Client).
 
-Service integrations: [Integrations](Integrations), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [StripeGateway](StripeGateway), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient), [AircallClient](AircallClient), [AircallAPI](AircallAPI).
+Service integrations: [Integrations](Integrations), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [StripeGateway](StripeGateway), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient).
 
 ## Reading tips
 

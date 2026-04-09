@@ -9,7 +9,6 @@ This area is a plus of the framework, but it should be read as a family of equal
 * mail delivery
 * payments
 * messaging and notifications
-* telephony and contact-center services
 
 Use this page as the hub for choosing the right integration page and understanding how these services fit into Pair projects.
 
@@ -69,13 +68,6 @@ Not every external service needs all three layers. Some integrations are natural
 * [WhatsAppCloudClient](WhatsAppCloudClient)
   WhatsApp Cloud API client for outbound messaging, media handling, webhook verification, and normalized events.
 
-### Telephony and contact-center services
-
-* [AircallClient](AircallClient)
-  Service reference for the Aircall REST API wrapper.
-* [AircallAPI](AircallAPI)
-  Integration cookbook for jobs, webhooks, sync flows, and production patterns around Aircall.
-
 ## Choosing the right page
 
 Use [Integrations](Integrations) when:
@@ -93,7 +85,7 @@ Use an integration cookbook page when:
 
 * the provider needs background sync, webhooks, retries, or production architecture guidance
 
-Some integrations keep webhook and operational guidance directly in the class page, as happens with [WhatsAppCloudClient](WhatsAppCloudClient). Others, such as [AircallAPI](AircallAPI), are large enough to justify a separate cookbook page. This is a documentation-shape difference, not a signal that one provider is more central to Pair than the others.
+Some integrations keep webhook and operational guidance directly in the class page, as happens with [WhatsAppCloudClient](WhatsAppCloudClient). This is a documentation-shape choice, not a signal that one provider is more central to Pair than the others.
 
 ## Common integration pattern in Pair
 
