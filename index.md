@@ -17,7 +17,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 Application::getInstance()->run();
 ```
 
-This is the preferred default for Pair v3.
+This is the preferred default for the stable Pair v3 line.
 
 ## Common customizations in `index.php`
 

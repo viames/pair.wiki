@@ -2,7 +2,10 @@
 
 Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-This wiki follows the current `v3` codebase in `/Users/viames/Sites/pair`. The most useful way to read it is to distinguish between:
+This wiki primarily follows the stable Pair v3 line in `/Users/viames/Sites/pair`.
+The `v3` branch and the `3.x` tags are the current stable reference, while the default `main` branch is now used for Pair v4 alpha development and may temporarily diverge from these pages.
+
+The most useful way to read it is to distinguish between:
 
 * class reference pages, which explain the main methods with examples and keep secondary methods concise
 * workflow and integration pages, which focus on end-to-end patterns such as API modules, PWA features, or external service integrations
