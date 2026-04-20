@@ -1,261 +1,136 @@
 # Pair framework: Controller
 
-`Pair\Core\Controller` is the base class for Pair MVC controllers.
+`Pair\Core\Controller` is the legacy MVC controller base in Pair v4.
 
-It is responsible for:
+For new Pair v4 modules, prefer `Pair\Web\Controller` with explicit `PageResponse`, `JsonResponse`, or another `ResponseInterface` implementation.
+The old controller remains available as a migration bridge for classic Pair MVC modules and emits a deprecation notice outside production.
 
-* loading the model for the current module
-* selecting the correct view for the current action
-* coordinating request flow, redirects, and UI errors
-* keeping controllers thin while models/views do the real work
+## When to use each controller base
 
-In Pair, the controller is the orchestration layer. It should decide what happens next, not contain the business logic itself.
+### `Pair\Web\Controller` (preferred)
 
-## Constructor lifecycle
+Use it for new Pair v4 modules and for migrated modules that already return explicit responses.
+
+Typical flow:
+
+- read request input explicitly
+- load or map data explicitly
+- return `PageResponse` for HTML or `JsonResponse` for JSON
+- keep layout state inside a typed object passed to the response
+
+Example:
+
+```php
+use Pair\Web\Controller;
+use Pair\Web\PageResponse;
+
+final class UsersController extends Controller {
+
+	public function defaultAction(): PageResponse {
+
+		$state = new class ('Users') {
+			public function __construct(public string $title) {}
+		};
+
+		return $this->page('default', $state, 'Users');
+
+	}
+
+}
+```
+
+### `Pair\Core\Controller` (legacy bridge)
+
+Keep using it only while the module still depends on the legacy MVC lifecycle, for example when it still uses:
+
+- `_init()` as the setup hook
+- `setView()`
+- implicit model/view loading
+- `$this->model` as ambient state
+- classic `View::assign()` variables
+
+The Pair v3 to v4 upgrader keeps these controllers on `Pair\Core\Controller` until the module is ready for the explicit v4 path.
+
+## Legacy constructor lifecycle
 
 ```php
 final public function __construct()
 ```
 
-Current execution flow:
+Legacy execution flow:
 
 1. loads `Application`, `Router`, and `Translator` singletons
-2. derives the controller name from the class name
-3. resolves the module path via reflection
-4. tells `Translator` which module is active
-5. loads the default model from `model.php` if `$model` was not already set
-6. runs `_init()`
-7. if the app is not headless and no view was selected yet, loads the action view or `default`
+2. emits a non-production deprecation notice for the legacy controller class
+3. derives the controller name from the class name
+4. resolves the module path via reflection
+5. tells `Translator` which module is active
+6. loads the default model from `model.php` if `$model` was not already set
+7. runs `_init()`
+8. if the app is not headless and no view was selected yet, loads the action view or `default`
 
-Because the constructor is `final`, controller setup belongs in `_init()`.
+Because the constructor is `final`, controller setup in the legacy MVC path still belongs in `_init()`.
+In the explicit v4 path, setup belongs in `boot()` on `Pair\Web\Controller`.
 
-## Naming conventions
+## Legacy naming conventions
 
 Given `OrdersController`:
 
-* module folder: `modules/orders/`
-* default model file: `modules/orders/model.php`
-* default model class: `OrdersModel`
-* view file for action `edit`: `modules/orders/viewEdit.php`
-* view class for action `edit`: `OrdersViewEdit`
+- module folder: `modules/orders/`
+- default model file: `modules/orders/model.php`
+- default model class: `OrdersModel`
+- view file for action `edit`: `modules/orders/viewEdit.php`
+- view class for action `edit`: `OrdersViewEdit`
 
-That convention is what makes Pair able to autoload the MVC stack with very little configuration.
+That convention is what powers the old auto-loaded MVC stack.
+Pair v4 keeps it only for migration compatibility.
 
-## Main methods
+## Legacy MVC methods
 
 ### `_init(): void`
 
 Optional setup hook executed after the default model is ready and before the default view is autoloaded.
 
-Use it for:
-
-* access checks
-* action-specific model swapping
-* preselecting a non-default view
-* headless controller setup
-
-Example:
-
-```php
-protected function _init(): void
-{
-    // Swaps the model only for export actions.
-    $this->loadModelForActions('exportModel', ['exportCsv', 'exportXlsx']);
-
-    // Forces a custom landing view when the route is /orders/default.
-    if (($this->router->action ?: 'default') === 'default') {
-        $this->setView('dashboard');
-    }
-}
-```
+Use it only in classic legacy modules.
+Migrated v4 web controllers should use `boot()` instead.
 
 ### `setView(string $viewName): void`
 
-Loads and stores a view instance for the controller.
+Loads and stores a legacy `Pair\Core\View` instance for the controller.
 
-Current behavior:
-
-* looks for `view<ViewName>.php`
-* if that file is missing, falls back to `viewDefault.php`
-* instantiates `<ControllerName>View<ViewName>`
-* avoids reloading the same view class twice
-
-Example:
-
-```php
-public function createAction(): void
-{
-    // Uses modules/orders/viewEdit.php and OrdersViewEdit.
-    $this->setView('edit');
-}
-```
+This is part of the old MVC path and should not be used in new Pair v4 modules.
+Use an explicit `PageResponse` return instead.
 
 ### `renderView(): void`
 
 Validates that the current view is a real `Pair\Core\View` subclass and then calls `display()`.
 
-This is the method the application eventually uses to render HTML output for classic module requests.
+This is the classic HTML rendering path used by legacy modules.
+It is not the preferred Pair v4 flow.
 
 ### `loadModel(string $modelName): void`
 
 Loads a non-default model from the current module folder.
 
-In `OrdersController`, this call:
-
-```php
-$this->loadModel('exportModel');
-```
-
-expects:
-
-* file `modules/orders/exportModel.php`
-* class `OrdersExportModel`
-
-Use it when one action needs a different query layer or a specialized form/export workflow.
+This helper remains relevant only to the legacy controller lifecycle.
+In the explicit v4 path, prefer constructing or resolving the exact object needed by the action.
 
 ### `loadModelForActions(string $modelName, array $actions): void`
 
-Conditional shortcut around `loadModel()`.
-If the current router action is in the provided list, the controller swaps the model automatically.
-
-Example:
-
-```php
-protected function _init(): void
-{
-    // Export actions use a specialized model with streaming queries.
-    $this->loadModelForActions('exportModel', ['exportCsv', 'exportXlsx']);
-}
-```
+Conditional shortcut around `loadModel()` for the legacy controller flow.
 
 ### `getObjectRequestedById(string $class): ?ActiveRecord`
 
 Loads an `ActiveRecord` from the first route parameter (`Router::get(0)`).
 
-Behavior:
+This helper is still useful during migration, but it also signals that the controller still depends on the legacy base class.
+Explicit v4 controllers usually read ids through request input or route state and then query explicitly.
 
-* throws when the id is missing
-* instantiates `new $class($itemId)`
-* throws again if the object is not loaded
+## Recommended Pair v4 migration shape
 
-This is one of the most-used controller helpers for edit/detail actions.
+1. replace `Pair\Core\Controller` with `Pair\Web\Controller`
+2. replace `_init()` with `boot()`
+3. stop calling `setView()`
+4. move layout preparation into a typed page-state object
+5. return `PageResponse` or `JsonResponse` explicitly
 
-Example:
-
-```php
-public function editAction(): void
-{
-    // Reads the id from /orders/edit/{id}.
-    $order = $this->getObjectRequestedById(\App\Orm\Order::class);
-
-    // Continue with the edit flow.
-}
-```
-
-### `raiseError(ActiveRecord $object): void`
-
-Converts model/object validation failures into a controller-level exception.
-
-It:
-
-* collects errors from `getErrors()`
-* builds one user-facing message
-* logs the failing object class
-* throws an exception for the current action flow
-
-Use it after `store()` or other write operations when you want one consistent failure path.
-
-### `redirectWithError(string $message, ?string $url = null): void`
-
-Shortcut for:
-
-* queueing an error toast
-* redirecting the user
-
-It is useful in catch blocks and permission failures.
-
-### `accessDenied(?string $message = null): void`
-
-Protected convenience method for authorization failures.
-It redirects to the module root (`strtolower($this->name)`) with a standard translated error title/message.
-
-## Full example: edit action with PRG
-
-```php
-class OrdersController extends \Pair\Core\Controller {
-
-    protected function _init(): void
-    {
-        // Export actions use a specialized model.
-        $this->loadModelForActions('exportModel', ['exportCsv', 'exportXlsx']);
-    }
-
-    public function editAction(): void
-    {
-        try {
-            // Loads the requested object from /orders/edit/{id}.
-            $order = $this->getObjectRequestedById(\App\Orm\Order::class);
-
-            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-                // Applies submitted data.
-                $order->note = trim($_POST['note'] ?? '');
-
-                if ($order->store()) {
-                    // Uses PRG after a successful save.
-                    $this->toastRedirect('Saved', 'Order updated', 'orders/list');
-                    return;
-                }
-
-                // Converts object validation errors into one exception.
-                $this->raiseError($order);
-            }
-
-            // Exposes the object to the view.
-            $this->order = $order;
-
-            // Renders modules/orders/viewEdit.php.
-            $this->setView('edit');
-        } catch (\Throwable $e) {
-            // Keeps the UI flow consistent on any failure.
-            $this->redirectWithError($e->getMessage(), 'orders/list');
-        }
-    }
-}
-```
-
-## Example: headless or API-style module controller
-
-```php
-protected function _init(): void
-{
-    // Disables automatic HTML view loading for this controller.
-    $this->app->headless = true;
-}
-```
-
-In this mode the constructor skips the default `setView(...)` call.
-
-## Secondary methods worth knowing
-
-These methods are used less often directly, but they explain how the controller fits into the Pair runtime:
-
-* `getView(): ?View`
-  Returns the currently selected view instance.
-* `getState(string $name): mixed`
-  Proxy to `Application::getState()` for persistent UI state.
-* `lang(string $key, string|array|null $vars = null): string`
-  Thin translation proxy, especially useful in AJAX flows.
-* `__get(string $name): mixed`
-  Exposes controller properties and throws on unknown properties.
-* `__set(string $name, mixed $value): void`
-  Lets actions assign ad-hoc data such as `$this->order = $order`.
-
-## Notes and caveats
-
-* Default model loading directly includes `model.php`, so module naming must stay consistent.
-* `setView('missing')` does not fail immediately if `viewDefault.php` exists; it falls back to the default view file.
-* `getObjectRequestedById()` always reads router position `0`; if you need another position, the `View` helper is more flexible.
-* In headless mode (`$app->headless = true`), the constructor does not autoload a view.
-* Most controller helper failures throw generic exceptions, not only `AppException`.
-
-See also: [Model](Model), [View](View), [Router](Router), [Application](Application), [Translator](Translator), [ActiveRecord](ActiveRecord).
+See also: [View](View), [Upgrade-to-v4](Upgrade-to-v4), [ApiExposable](ApiExposable), [CrudController](CrudController)

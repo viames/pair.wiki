@@ -61,6 +61,7 @@ Current behavior:
 * shows a first-page arrow (`«`) when the current page is greater than `1`
 * shows a last-page arrow (`»`) when the current page is lower than the last page
 * renders a sliding page window around the current page
+* keeps Bootstrap-compatible markup by default and switches to Bulma-compatible markup when the runtime selects `bulma` through `Application::uiFramework(...)`
 
 Example:
 
@@ -144,5 +145,6 @@ echo $pagination->render();
 * The HTML output is tied to `Router::getPageUrl(...)`, so route state and filters remain in sync automatically.
 * `Pagination` renders links only; it does not fetch data by itself.
 * If `count` is `0` or `null`, `render()` returns an empty string.
+* Under the Bulma UI framework, the first/last-page links are rendered as `pagination-previous` and `pagination-next` anchors while keeping the same navigation semantics.
 
 See also: [Router](Router), [View](View), [Model](Model), [Query](Query), [Database](Database).

@@ -49,10 +49,12 @@ Utilities::jsonResponse(['saved' => true], 201);
 * `arrayToInt(array $array): array`
 * `arrayToPositive(array $array): array`
 * `getExecutablePath(string $executable, ?string $envKey = null): ?string`
+* `showNoDataAlert(?string $customMessage = null): void`
 
 ## Notes
 
 * This class is intentionally wide; prefer app-specific helpers for domain logic.
 * JSON helpers are commonly used by API and AJAX exception flows.
+* `showNoDataAlert()` now follows the UI framework selected through `Application::uiFramework()`, rendering Bootstrap alerts by default and Bulma notifications when requested.
 
 See also: [ApiResponse](ApiResponse), [Request](Request), [Upload](Upload).

@@ -24,6 +24,7 @@ use Pair\Core\Application;
 require __DIR__ . '/../vendor/autoload.php';
 
 $app = Application::getInstance();
+$app->uiFramework('bootstrap');
 $app->setToastDriver('sweetalert');
 $app->run();
 ```
@@ -86,6 +87,25 @@ $app->run();
 ```
 
 See also: `Application::setApiModules()`.
+
+---
+
+### `Application::uiFramework(string $framework): static`
+
+Selects the UI framework used by Pair HTML helpers during the current runtime.
+
+Supported values currently include:
+
+- `bootstrap` (default)
+- `bulma`
+
+```php
+$app = Application::getInstance();
+$app->uiFramework('bulma');
+```
+
+This affects helpers that already provide framework-aware rendering, such as `Form`, `Pagination`, and `Utilities::showNoDataAlert()`.
+Unsupported values raise an `InvalidArgumentException`.
 
 ---
 

@@ -6,6 +6,7 @@ It helps with:
 
 * declaring controls in PHP with fluent APIs
 * applying shared classes to controls, labels and the `<form>` tag
+* auto-injecting framework classes for supported controls when the application runtime selects a UI framework
 * reading/validating submitted values at control level
 * CSRF token generation and validation
 * binding values from arrays, generic objects and `ActiveRecord`
@@ -98,6 +99,20 @@ $form->select('role')
 ```
 
 ## Shared styling helpers
+
+`Form` keeps backward compatibility with manual classes, but some controls now also react to the UI framework selected at runtime through `Application::uiFramework(...)`:
+
+* `bootstrap` keeps the historical output unchanged
+* `bulma` auto-injects Bulma-compatible classes for supported controls (`input`, `textarea`, `button`) and uses a Bulma wrapper for `Select`
+
+Example:
+
+```php
+$app = \Pair\Core\Application::getInstance();
+$app->uiFramework('bulma');
+```
+
+Manual `classForControls(...)`, per-control `class(...)`, and `classForLabels(...)` still work and remain additive.
 
 ### `classForControls(string $class): Form`
 
