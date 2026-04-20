@@ -61,7 +61,9 @@ Current behavior:
 * shows a first-page arrow (`«`) when the current page is greater than `1`
 * shows a last-page arrow (`»`) when the current page is lower than the last page
 * renders a sliding page window around the current page
-* keeps Bootstrap-compatible markup by default and switches to Bulma-compatible markup when the runtime selects `bulma` through `Application::uiFramework(...)`
+* renders semantic native HTML by default, without Bootstrap/Bulma classes
+* switches to Bootstrap-compatible markup when the runtime selects `bootstrap` through `Application::uiFramework(...)`
+* switches to Bulma-compatible markup when the runtime selects `bulma` through `Application::uiFramework(...)`
 
 Example:
 

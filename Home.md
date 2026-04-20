@@ -31,6 +31,11 @@ Notes:
 * `vendor/` is a local install artifact and should not be committed to the Pair repository
 * when you change observable framework behavior, update the relevant wiki page together with the code
 
+## Code generation
+
+Pair v4 includes a small `bin/pair` generator for explicit web modules, API modules, and CRUD skeletons.
+Start from [Generator](Generator) when creating new Pair v4 files.
+
 ## Recommended learning paths
 
 ### 1) Bootstrap and request lifecycle
@@ -62,7 +67,7 @@ Start from [Integrations](Integrations), then move to the specific service area 
 ## Navigation tree
 
 * Pair framework
-* Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), [View](View)
+* Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Model](Model), [View](View), [Generator](Generator)
 * Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [TemplateRenderer](TemplateRenderer), [Classes folder](Classes-folder)
 * Data and ORM -> [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection), [JoinClause](JoinClause), [QueryGrammar](QueryGrammar)
 * API stack -> [API](API), [ApiController](ApiController), [Request](Request), [ApiResponse](ApiResponse), [CrudController](CrudController), [Middleware](Middleware), [RateLimiter](RateLimiter)

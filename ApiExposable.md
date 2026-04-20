@@ -16,7 +16,11 @@ Override this in your model to define API configuration.
 
 ### `getApiConfig(): array`
 
-Returns merged config (`apiConfig()` + framework defaults).
+Returns merged config (`apiConfig()` + framework defaults) as a legacy-compatible array.
+
+### `getCrudResourceConfig(): CrudResourceConfig`
+
+Returns the same merged config as a typed `Pair\Api\CrudResourceConfig` value object for internal CRUD consumers.
 
 ### `isFilterable(string $property): bool`
 ### `isSortable(string $property): bool`
@@ -91,10 +95,15 @@ Example request:
 
 CrudController + QueryFilter will enforce only declared `searchable`, `sortable`, and `filterable` fields.
 
+## Typed config normalization
+
+Pair v4 normalizes `apiConfig()` through [CrudResourceConfig](CrudResourceConfig).
+This keeps array configuration source-compatible while centralizing defaults for pagination, validation rules, includes, read models, and legacy resource adapters.
+
 ## Common pitfalls
 
 - exposing internal fields in `filterable` or `sortable`
 - forgetting to cap `maxPerPage`
 - keeping the output contract implicit instead of defining `readModel`
 
-See also: [CrudController](CrudController), [QueryFilter](QueryFilter), [Upgrade-to-v4](Upgrade-to-v4)
+See also: [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [QueryFilter](QueryFilter), [Upgrade-to-v4](Upgrade-to-v4)

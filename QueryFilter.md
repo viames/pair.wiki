@@ -20,7 +20,10 @@ It is used by `CrudController` to parse request parameters and transform them in
 
 ## Model config integration
 
-Allowed filters/sorts/search fields come from model API config (`ApiExposable` pattern), for example:
+Allowed filters/sorts/search fields come from model API config (`ApiExposable` pattern).
+Internally, Pair v4 reads these values through [CrudResourceConfig](CrudResourceConfig), even when the application supplied an array.
+
+Common keys:
 
 * `filterable`
 * `sortable`
@@ -100,7 +103,7 @@ public static function getApiConfig(): array
 
 ```php
 $request = new \Pair\Api\Request();
-$filter = new \Pair\Api\QueryFilter(\App\Orm\User::class, $request, \App\Orm\User::getApiConfig());
+$filter = new \Pair\Api\QueryFilter(\App\Orm\User::class, $request, \App\Orm\User::getCrudResourceConfig());
 
 $total = $filter->count();
 $result = $filter->apply();
@@ -116,4 +119,4 @@ $rows = \Pair\Orm\Database::load($query->toSql(), $query->getBindings());
 * Forgetting bind names: filters use model property names, not raw DB column names.
 * Relying on `sort` input without whitelisting in `sortable`.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [ActiveRecord](ActiveRecord), [Resource](Resource).
+See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [CrudResourceConfig](CrudResourceConfig), [ActiveRecord](ActiveRecord), [Resource](Resource).

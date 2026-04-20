@@ -6,15 +6,26 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 
 * [ApiController](ApiController) for controller lifecycle, auth helpers and middleware execution
 * [Request](Request) for payload parsing, validation and transport metadata
-* [ApiResponse](ApiResponse) for JSON success/error responses
+* [RequestData](RequestData) for explicit custom endpoint request objects
+* [ApiResponse](ApiResponse) for JSON success/error responses, registry-based error helpers, and explicit response builders
+* [JsonResponse](JsonResponse) for explicit JSON responses
+* [ApiErrorResponse](ApiErrorResponse) for explicit API error responses
+* [TextResponse](TextResponse) for explicit plain-text responses
 * [CrudController](CrudController) for automatic REST resources
+* [CrudResourceConfig](CrudResourceConfig) for typed CRUD config defaults and array compatibility
 
 ## Core classes
 
 * `Pair\Api\ApiController`
 * `Pair\Api\CrudController`
+* `Pair\Api\CrudResourceConfig`
 * `Pair\Api\Request`
+* `Pair\Api\RequestData`
 * `Pair\Api\ApiResponse`
+* `Pair\Api\ApiErrorResponse`
+* `Pair\Http\JsonResponse`
+* `Pair\Http\TextResponse`
+* `Pair\Http\ResponseInterface`
 * `Pair\Api\Middleware` + `Pair\Api\MiddlewarePipeline`
 * `Pair\Api\CorsMiddleware`
 * `Pair\Api\ThrottleMiddleware` + `Pair\Api\RateLimiter` + `Pair\Api\RateLimitResult`
@@ -33,7 +44,6 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 namespace App\Modules\Api;
 
 use Pair\Api\ApiController as BaseApiController;
-use Pair\Api\ApiResponse;
 
 class ApiController extends BaseApiController {
 
@@ -43,10 +53,10 @@ class ApiController extends BaseApiController {
         parent::_init();
     }
 
-    public function healthAction(): void
+    public function healthAction(): \Pair\Http\ResponseInterface
     {
-        // Returns a JSON response body and exits.
-        ApiResponse::respond(['ok' => true]);
+        // Returns an explicit JSON response.
+        return new \Pair\Http\JsonResponse(['ok' => true]);
     }
 
 }
@@ -100,18 +110,66 @@ $status = $this->request->query('status');
 $clientIp = $this->request->ip();
 ```
 
-`ApiResponse` provides consistent JSON output:
+For explicit v4 validation flows, `Request::validateOrResponse()` now returns either validated data or an `ApiErrorResponse`:
 
 ```php
-// Returns a generic JSON payload.
+$result = $this->request->validateOrResponse([
+    'email' => 'required|email',
+]);
+
+if ($result instanceof \Pair\Api\ApiErrorResponse) {
+    return $result;
+}
+
+$data = $result;
+```
+
+For custom endpoints that benefit from typed input, `Request::validateObjectOrResponse()` validates the payload and maps it into a class implementing `RequestData`:
+
+```php
+$payload = $this->request->validateObjectOrResponse(\App\Api\Requests\CreateOrderRequest::class, [
+    'customerId' => 'required|int',
+    'amount' => 'required|numeric|min:0.01',
+]);
+
+if ($payload instanceof \Pair\Api\ApiErrorResponse) {
+    return $payload;
+}
+```
+
+`ApiResponse` provides both legacy send-now helpers and explicit v4 response builders:
+
+```php
+// Sends a generic JSON payload immediately on the legacy path.
 ApiResponse::respond(['saved' => true], 201);
 
-// Returns a normalized error payload.
+// Sends a normalized error payload immediately on the legacy path.
 ApiResponse::error('BAD_REQUEST', ['detail' => 'Invalid payload']);
 
-// Returns an API payload with pagination metadata.
+// Sends an API payload with pagination metadata immediately on the legacy path.
 ApiResponse::paginated($rows, $page, $perPage, $total);
 ```
+
+For new explicit v4 actions, return response objects instead of terminating immediately:
+
+```php
+return ApiResponse::jsonResponse(['saved' => true], 201);
+
+return ApiResponse::errorResponse('BAD_REQUEST', [
+    'detail' => 'Invalid payload',
+]);
+
+return ApiResponse::paginatedResponse($rows, $page, $perPage, $total);
+```
+
+The same applies to success and paginated payloads:
+
+```php
+return ApiResponse::jsonResponse(['saved' => true], 201);
+return ApiResponse::paginatedResponse($rows, $page, $perPage, $total);
+```
+
+The migrated CRUD v4 path already uses explicit response objects for `GET /api/{slug}`, `GET /api/{slug}/{id}`, `POST /api/{slug}`, `PUT|PATCH /api/{slug}/{id}`, and `DELETE /api/{slug}/{id}` success flows. CRUD media-type, body-shape, missing-id, not-found, conflict, method, and validation failures now also bubble as explicit `ApiErrorResponse` objects on the migrated v4 path.
 
 If you are documenting or implementing a concrete endpoint, keep the method details in the dedicated pages above and use this page as the entry point.
 
@@ -171,19 +229,19 @@ protected function _init(): void
 }
 ```
 
-The method you usually call in actions is `runMiddleware()`, because it executes the stack and only then runs your action callback.
+During normal API requests, Pair executes the controller middleware pipeline automatically before the action method runs.
 
 ```php
-public function meAction(): void
+public function meAction(): \Pair\Http\ResponseInterface
 {
-    $this->runMiddleware(function () {
-        // Require an authenticated user after middleware checks.
-        $user = $this->requireAuth();
+    // Require an authenticated user after middleware checks.
+    $user = $this->requireAuth();
 
-        \Pair\Api\ApiResponse::respond(['id' => $user->getId()]);
-    });
+    return new \Pair\Http\JsonResponse(['id' => $user->getId()]);
 }
 ```
+
+If you invoke `runMiddleware()` manually in a focused test or advanced flow, it now returns the first explicit result produced by the middleware chain or destination callable, so explicit `ResponseInterface` objects can bubble back to the caller even when a middleware short-circuits the request.
 
 Important: the default stack currently mounts the throttle first inside `parent::_init()`. Any middleware added later in `_init()` runs after it.
 
@@ -211,9 +269,12 @@ protected function _init(): void
 
 Inside `ApiController`:
 
+* `requireAuthOrResponse()` returns the loaded user or an explicit `UNAUTHORIZED` response.
 * `requireAuth()` requires an authenticated user.
+* `requireBearerOrResponse()` returns the bearer token or an explicit `AUTH_TOKEN_MISSING` response.
 * `requireBearer()` requires a bearer token.
 * `getUser()` returns current user or `null`.
+* `requireJsonPostOrResponse()` returns the parsed JSON body or an explicit method/media-type/body error response.
 * `requireJsonPost()` validates method + JSON content-type + body for `POST` requests only.
 
 For `PUT`, `PATCH` and `DELETE` endpoints, read and validate the payload through `Request` directly instead of forcing `requireJsonPost()`.
@@ -226,14 +287,16 @@ Useful for replayed requests (mobile retries, offline queue replays, flaky netwo
 use Pair\Api\Idempotency;
 use Pair\Api\ApiResponse;
 
-// Immediately returns the stored response if the same key was already processed.
-Idempotency::respondIfDuplicate($this->request, 'orders:create');
+// Returns an explicit replay/conflict response if this request is a duplicate.
+if ($response = Idempotency::duplicateResponse($this->request, 'orders:create')) {
+    return $response;
+}
 
 $result = ['orderId' => 123, 'saved' => true];
 
 // Stores the successful response for future safe retries.
 Idempotency::storeResponse($this->request, 'orders:create', $result, 201);
-ApiResponse::respond($result, 201);
+return ApiResponse::jsonResponse($result, 201);
 ```
 
 ## Passkey/WebAuthn endpoints
@@ -246,6 +309,9 @@ Pair provides `PasskeyController` for ready-to-use endpoints:
 * `POST /api/passkey/register/verify` (requires authenticated session)
 * `GET /api/passkey/list` (requires authenticated session)
 * `DELETE /api/passkey/revoke/{id}` (requires authenticated session)
+
+The migrated v4 response path is already active for unknown `passkeyAction()` routes and for all built-in passkey success endpoints: `login/options`, `login/verify`, `register/options`, `register/verify`, `list`, and `revoke`.
+The passkey action path now also bubbles auth, method, media-type, body-shape, credential, and revoke validation failures as explicit `ApiErrorResponse` objects on the migrated v4 path.
 
 Minimal setup:
 
@@ -261,62 +327,82 @@ Frontend integration is usually done with `PairPasskey.js`.
 ### Authenticated JSON endpoint with validation
 
 ```php
-public function createOrderAction(): void
+public function createOrderAction(): \Pair\Http\ResponseInterface
 {
-    $this->runMiddleware(function () {
-        // Requires an authenticated application user.
-        $this->requireAuth();
+    $user = $this->requireAuthOrResponse();
 
-        // Requires POST + application/json + valid JSON body.
-        $this->requireJsonPost();
+    if ($user instanceof \Pair\Api\ApiErrorResponse) {
+        return $user;
+    }
 
-        // Validates the expected payload shape.
-        $data = $this->request->validate([
-            'customerId' => 'required|int',
-            'amount' => 'required|numeric|min:0.01',
-            'currency' => 'required|string|max:3',
-        ]);
+    $body = $this->requireJsonPostOrResponse();
 
-        // Maps payload data into the domain object.
-        $order = new \App\Orm\Order();
-        $order->customerId = (int)$data['customerId'];
-        $order->amount = (float)$data['amount'];
-        $order->currency = strtoupper((string)$data['currency']);
+    if ($body instanceof \Pair\Api\ApiErrorResponse) {
+        return $body;
+    }
 
-        if (!$order->store()) {
-            // Returns a normalized API error with object validation errors.
-            ApiResponse::error('INVALID_OBJECT_DATA', ['errors' => $order->getErrors()]);
-        }
+    $payload = $this->request->validateObjectOrResponse(\App\Api\Requests\CreateOrderRequest::class, [
+        'customerId' => 'required|int',
+        'amount' => 'required|numeric|min:0.01',
+        'currency' => 'required|string|max:3',
+    ]);
 
-        // Returns the created id to the client.
-        ApiResponse::respond(['id' => $order->getId()], 201);
-    });
+    if ($payload instanceof \Pair\Api\ApiErrorResponse) {
+        return $payload;
+    }
+
+    $order = new \App\Orm\Order();
+    $order->customerId = $payload->customerId;
+    $order->amount = $payload->amount;
+    $order->currency = $payload->currency;
+
+    if (!$order->store()) {
+        // Returns a normalized API error with object validation errors.
+        return ApiResponse::errorResponse('INVALID_OBJECT_DATA', ['errors' => $order->getErrors()]);
+    }
+
+    // Returns the created id to the client.
+    return new \Pair\Http\JsonResponse(['id' => $order->getId()], 201);
 }
 ```
 
 ### Idempotent create endpoint
 
 ```php
-public function createPaymentAction(): void
+public function createPaymentAction(): \Pair\Http\ResponseInterface
 {
-    // Auth and JSON validation happen before idempotency storage.
-    $this->requireAuth();
-    $this->requireJsonPost();
+    $user = $this->requireAuthOrResponse();
+
+    if ($user instanceof \Pair\Api\ApiErrorResponse) {
+        return $user;
+    }
+
+    $body = $this->requireJsonPostOrResponse();
+
+    if ($body instanceof \Pair\Api\ApiErrorResponse) {
+        return $body;
+    }
 
     // Returns the previous response immediately if this request is a replay.
-    Idempotency::respondIfDuplicate($this->request, 'payments:create');
+    if ($response = Idempotency::duplicateResponse($this->request, 'payments:create')) {
+        return $response;
+    }
 
     try {
-        // Validates the expected payload.
-        $payload = $this->request->validate([
+        $payload = $this->request->validateOrResponse([
             'orderId' => 'required|int',
             'amount' => 'required|numeric|min:0.01',
         ]);
 
+        if ($payload instanceof \Pair\Api\ApiErrorResponse) {
+            Idempotency::clearProcessing($this->request, 'payments:create');
+            return $payload;
+        }
+
         // Builds and stores the response for safe retries.
         $result = ['paymentId' => 9911, 'orderId' => (int)$payload['orderId']];
         Idempotency::storeResponse($this->request, 'payments:create', $result, 201);
-        ApiResponse::respond($result, 201);
+        return ApiResponse::jsonResponse($result, 201);
     } catch (\Throwable $e) {
         // Clears the "processing" lock so the client can retry cleanly.
         Idempotency::clearProcessing($this->request, 'payments:create');

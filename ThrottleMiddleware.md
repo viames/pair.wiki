@@ -25,7 +25,7 @@ $this->middleware(new \Pair\Api\ThrottleMiddleware(120, 60));
 
 ## Main method
 
-### `handle(Request $request, callable $next): void`
+### `handle(Request $request, callable $next): mixed`
 
 This is the main method of the class.
 
@@ -34,7 +34,7 @@ Current flow:
 1. resolves the best available identity key
 2. calls `RateLimiter::attempt()` atomically
 3. applies `X-RateLimit-*` headers
-4. if blocked, returns `TOO_MANY_REQUESTS` with HTTP `429`
+4. if blocked, returns an explicit `ApiErrorResponse` with `TOO_MANY_REQUESTS` and HTTP `429`
 5. otherwise forwards the request to the next middleware or action
 
 Because the headers are applied before the decision is returned, clients receive rate-limit metadata on both successful and blocked requests.

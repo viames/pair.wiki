@@ -53,6 +53,7 @@ Pair v4 introduces:
 - `Pair\Web\Controller`
 - `Pair\Web\PageResponse`
 - `Pair\Http\JsonResponse`
+- `Pair\Http\TextResponse`
 - `Pair\Http\ResponseInterface`
 
 The new controller flow is explicit:

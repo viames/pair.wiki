@@ -7,6 +7,7 @@ It provides:
 * a built-in error registry (`ApiResponse::ERRORS`)
 * runtime custom error registration
 * small helpers for success, error, and paginated payloads
+* explicit response builders for v4-style response returns
 
 ## Main methods (deep dive)
 
@@ -60,6 +61,36 @@ ApiResponse::error('CONFLICT', [
 ]);
 ```
 
+### 2.1) `ApiResponse::errorResponse(string $errorCode, array $extra = []): ApiErrorResponse`
+
+Use `errorResponse()` when you want the same registry-driven error semantics as `error()`, but need to return an explicit response object instead of sending JSON immediately.
+
+```php
+use Pair\Api\ApiResponse;
+
+return ApiResponse::errorResponse('BAD_REQUEST', [
+    'detail' => 'Missing field',
+]);
+```
+
+### 2.2) `ApiResponse::jsonResponse(mixed $data, int $httpCode = 200): JsonResponse`
+
+Use `jsonResponse()` when you need the same payload semantics as `respond()`, but want to return an explicit response object instead of sending JSON immediately.
+
+```php
+return ApiResponse::jsonResponse(['saved' => true], 201);
+```
+
+`JsonResponse` can also carry scalar JSON values for replay or bridge cases, although arrays, objects, read models, and `null` remain the normal API shapes.
+
+### 2.3) `ApiResponse::successResponse(?string $message = null): JsonResponse`
+
+Use `successResponse()` for lightweight acknowledgements that should still travel through the explicit v4 response path.
+
+```php
+return ApiResponse::successResponse('Done');
+```
+
 ### 3) `ApiResponse::paginated(array $data, int $page, int $perPage, int $total): void`
 
 Use `paginated()` when the response must include standard paging metadata.
@@ -79,6 +110,14 @@ $total = 187;
 $rows = [['id' => 1], ['id' => 2]];
 
 ApiResponse::paginated($rows, $page, $perPage, $total);
+```
+
+### 3.1) `ApiResponse::paginatedResponse(array $data, int $page, int $perPage, int $total): JsonResponse`
+
+Use `paginatedResponse()` when a list endpoint should return the standard data/meta envelope as an explicit response object.
+
+```php
+return ApiResponse::paginatedResponse($rows, $page, $perPage, $total);
 ```
 
 ### 4) `ApiResponse::success(?string $message = null): void`
@@ -119,12 +158,15 @@ ApiResponse::registerErrors([
 
 * `ApiResponse::ERRORS` is the built-in error-code dictionary.
 * Custom registered errors take precedence over built-in ones if keys collide.
-* The actual JSON output is delegated to `Utilities::jsonResponse()` and `Utilities::jsonError()`.
+* `ApiResponse::error()` builds an explicit [ApiErrorResponse](ApiErrorResponse) internally before sending it, then preserves the legacy terminate-after-send behavior.
+* `respond()`, `success()`, and `paginated()` delegate to their explicit response builders before sending, then preserve the legacy terminate-after-send behavior.
+* Explicit response objects such as `JsonResponse` do not terminate execution by themselves; the v4 dispatcher decides when the request is complete.
 
 ## Practical notes
 
 * Prefer `error()` over hand-written JSON error payloads so your API keeps a stable vocabulary.
 * Prefer `respond()` when you need a custom status code such as `201` or `204`.
+* Prefer the `*Response()` builders when you are migrating an endpoint toward explicit Pair v4 responses.
 * If the payload is `null` or otherwise empty, verify the final status code you want, because the current implementation promotes it to `204`.
 * Prefer `paginated()` for list endpoints so clients always get the same metadata shape.
 
@@ -134,4 +176,4 @@ ApiResponse::registerErrors([
 * Echoing text or HTML before calling `ApiResponse::*`, which breaks JSON responses.
 * Letting every endpoint invent its own error names instead of keeping a stable shared registry.
 
-See also: [API](API), [Request](Request), [Idempotency](Idempotency), [CrudController](CrudController).
+See also: [API](API), [JsonResponse](JsonResponse), [ApiErrorResponse](ApiErrorResponse), [Request](Request), [Idempotency](Idempotency), [CrudController](CrudController).

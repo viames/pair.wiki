@@ -30,23 +30,23 @@ $this->middleware(new \Pair\Api\CorsMiddleware());
 
 ## Main method
 
-### `handle(Request $request, callable $next): void`
+### `handle(Request $request, callable $next): mixed`
 
 This is the main method of the class.
 
 Current behavior:
 
 * sets CORS headers for the response
-* if the request method is `OPTIONS`, responds with HTTP `204` and exits immediately
+* if the request method is `OPTIONS`, returns an explicit HTTP `204` response
 * otherwise forwards the request to the next middleware or action
 
 Example:
 
 ```php
-public function handle(\Pair\Api\Request $request, callable $next): void
+public function handle(\Pair\Api\Request $request, callable $next): mixed
 {
     // Sets the Access-Control-* headers.
-    // If this is a preflight request, the middleware stops here with 204.
+    // If this is a preflight request, the middleware returns a 204 response.
     // Otherwise it continues with the next middleware.
 }
 ```
@@ -88,8 +88,8 @@ $this->middleware(new \Pair\Api\CorsMiddleware([
 For `OPTIONS` requests the middleware:
 
 * sends the CORS headers
-* sets HTTP status `204`
-* terminates the request
+* returns an explicit `TextResponse` with HTTP status `204`
+* short-circuits the middleware chain without exiting directly
 
 That is why CORS middleware often needs to run before auth or throttling for browser-facing APIs.
 

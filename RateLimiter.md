@@ -74,8 +74,8 @@ $result = $limiter->attempt('throttle:user:15');
 $result->applyHeaders();
 
 if (!$result->allowed) {
-    // Stops the request with a normalized API error.
-    \Pair\Api\ApiResponse::error('TOO_MANY_REQUESTS', [
+    // Returns a normalized API error.
+    return \Pair\Api\ApiResponse::errorResponse('TOO_MANY_REQUESTS', [
         'retryAfter' => $result->retryAfter,
         'resetAt' => $result->resetAt,
     ]);
@@ -143,7 +143,7 @@ $result = $limiter->attempt($key);
 $result->applyHeaders();
 
 if (!$result->allowed) {
-    \Pair\Api\ApiResponse::error('TOO_MANY_REQUESTS', [
+    return \Pair\Api\ApiResponse::errorResponse('TOO_MANY_REQUESTS', [
         'retryAfter' => $result->retryAfter,
         'resetAt' => $result->resetAt,
     ]);

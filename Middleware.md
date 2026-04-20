@@ -28,7 +28,7 @@ and can either:
 
 ```php
 interface Middleware {
-    public function handle(Request $request, callable $next): void;
+    public function handle(Request $request, callable $next): mixed;
 }
 ```
 
@@ -86,9 +86,9 @@ protected function registerDefaultMiddleware(): void
 
 Registers one middleware in the controller pipeline.
 
-### `runMiddleware(callable $destination): void`
+### `runMiddleware(callable $destination): mixed`
 
-Executes the middleware stack and then the final action callback.
+Executes the middleware stack and returns the first explicit value produced by the middleware chain or final action callback.
 
 These are the two API-controller methods you will use most often when working with middleware.
 
@@ -100,7 +100,7 @@ Typical responsibilities:
 
 * emits `Access-Control-*` headers
 * handles preflight `OPTIONS` requests
-* can short-circuit with HTTP `204`
+* can short-circuit by returning an explicit HTTP `204` response
 
 ### `ThrottleMiddleware`
 
@@ -131,15 +131,15 @@ use Pair\Api\ApiResponse;
 
 class RequireJsonMiddleware implements Middleware {
 
-    public function handle(Request $request, callable $next): void
+    public function handle(Request $request, callable $next): mixed
     {
-        // Stops the pipeline if the payload is not JSON.
+        // Returns an explicit error response if the payload is not JSON.
         if (!$request->isJson()) {
-            ApiResponse::error('UNSUPPORTED_MEDIA_TYPE');
+            return ApiResponse::errorResponse('UNSUPPORTED_MEDIA_TYPE');
         }
 
         // Continues with the next middleware or final action.
-        $next($request);
+        return $next($request);
     }
 }
 ```
@@ -153,15 +153,15 @@ use Pair\Api\ApiResponse;
 
 class RequireBearerMiddleware implements Middleware {
 
-    public function handle(Request $request, callable $next): void
+    public function handle(Request $request, callable $next): mixed
     {
         // Requires the Authorization: Bearer header.
         if (!$request->bearerToken()) {
-            ApiResponse::error('AUTH_TOKEN_MISSING');
+            return ApiResponse::errorResponse('AUTH_TOKEN_MISSING');
         }
 
         // Continues only when the token is present.
-        $next($request);
+        return $next($request);
     }
 }
 ```
@@ -171,20 +171,20 @@ class RequireBearerMiddleware implements Middleware {
 ```php
 class RequireTenantMiddleware implements \Pair\Api\Middleware {
 
-    public function handle(\Pair\Api\Request $request, callable $next): void
+    public function handle(\Pair\Api\Request $request, callable $next): mixed
     {
         // Reads the custom tenant header.
         $tenant = $request->header('X-Tenant-Id');
 
         if (!$tenant) {
-            // Stops the request with a normalized API error.
-            \Pair\Api\ApiResponse::error('BAD_REQUEST', [
+            // Returns the normalized API error without sending output directly.
+            return \Pair\Api\ApiResponse::errorResponse('BAD_REQUEST', [
                 'detail' => 'Missing X-Tenant-Id header',
             ]);
         }
 
         // Continues the pipeline when the header is present.
-        $next($request);
+        return $next($request);
     }
 }
 ```

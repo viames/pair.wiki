@@ -69,10 +69,10 @@ use Pair\Api\ApiResponse;
 $result = User::doLoginById($verifiedUserId, 'Europe/Rome');
 
 if ($result->error) {
-    ApiResponse::error('UNAUTHORIZED');
+    return ApiResponse::errorResponse('UNAUTHORIZED');
 }
 
-ApiResponse::respond([
+return ApiResponse::jsonResponse([
     'userId' => $result->userId,
     'sid' => $result->sessionId,
 ]);

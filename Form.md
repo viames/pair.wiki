@@ -102,10 +102,16 @@ $form->select('role')
 
 `Form` keeps backward compatibility with manual classes, but some controls now also react to the UI framework selected at runtime through `Application::uiFramework(...)`:
 
-* `bootstrap` keeps the historical output unchanged
+* no selected framework keeps output as native HTML without Bootstrap/Bulma classes
+* `bootstrap` enables Bootstrap-compatible helper markup where Pair renders framework-aware helpers
 * `bulma` auto-injects Bulma-compatible classes for supported controls (`input`, `textarea`, `button`) and uses a Bulma wrapper for `Select`
 
 Example:
+
+```php
+$app = \Pair\Core\Application::getInstance();
+$app->uiFramework('bootstrap');
+```
 
 ```php
 $app = \Pair\Core\Application::getInstance();

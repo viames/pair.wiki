@@ -37,33 +37,48 @@ By default, the throttle reads:
 
 ## Main methods (deep dive)
 
-### 1) Auth context: `getUser()`, `requireAuth()`, `setBearerToken()`, `requireBearer()`, `setSession()`
+### 1) Auth context: `getUser()`, `requireAuthOrResponse()`, `requireAuth()`, `setBearerToken()`, `requireBearerOrResponse()`, `requireBearer()`, `setSession()`
 
 `getUser()` reads the current authenticated user from `Application::getInstance()->currentUser` and returns `null` if there is no loaded user.
 
 `requireAuth()` is the usual guard for session-authenticated endpoints:
 
 ```php
-public function profileAction(): void
+public function profileAction(): \Pair\Http\ResponseInterface
 {
-    $this->runMiddleware(function () {
-        $user = $this->requireAuth();
-        \Pair\Api\ApiResponse::respond($user->toArray());
-    });
+    $user = $this->requireAuth();
+
+    return new \Pair\Http\JsonResponse($user->toArray());
+}
+```
+
+If you are moving an endpoint to the explicit v4 flow, `requireAuthOrResponse()` returns either the loaded user or an `ApiErrorResponse`:
+
+```php
+public function profileAction(): \Pair\Http\ResponseInterface
+{
+    $result = $this->requireAuthOrResponse();
+
+    if ($result instanceof \Pair\Api\ApiErrorResponse) {
+        return $result;
+    }
+
+    return new \Pair\Http\JsonResponse(['id' => $result->id]);
 }
 ```
 
 `setBearerToken()` and `setSession()` are normally called by the Pair runtime during API bootstrap. `requireBearer()` is useful when an endpoint must reject calls that are not authenticated via bearer token:
 
 ```php
-public function tokenInfoAction(): void
+public function tokenInfoAction(): \Pair\Http\ResponseInterface
 {
-    $this->runMiddleware(function () {
-        $token = $this->requireBearer();
-        \Pair\Api\ApiResponse::respond(['token' => $token]);
-    });
+    $token = $this->requireBearer();
+
+    return new \Pair\Http\JsonResponse(['token' => $token]);
 }
 ```
+
+If you need the same check in an explicit response flow, `requireBearerOrResponse()` returns either the bearer token string or an `ApiErrorResponse`.
 
 ### 2) JSON request helpers: `getJsonBody()` and `requireJsonPost()`
 
@@ -76,29 +91,39 @@ public function tokenInfoAction(): void
 * the parsed JSON body must be valid and non-empty
 
 ```php
-public function loginAction(): void
+public function loginAction(): \Pair\Http\ResponseInterface
 {
-    $payload = $this->requireJsonPost();
+    $payload = $this->requireJsonPostOrResponse();
 
-    $data = $this->request->validate([
+    if ($payload instanceof \Pair\Api\ApiErrorResponse) {
+        return $payload;
+    }
+
+    $data = $this->request->validateOrResponse([
         'email' => 'required|email',
         'password' => 'required|string|min:8',
     ]);
 
-    \Pair\Api\ApiResponse::respond([
+    if ($data instanceof \Pair\Api\ApiErrorResponse) {
+        return $data;
+    }
+
+    return \Pair\Api\ApiResponse::jsonResponse([
         'email' => $data['email'],
         'received' => $payload,
     ]);
 }
 ```
 
-Important: `requireJsonPost()` is intentionally `POST`-only. For JSON `PUT` or `PATCH` endpoints, validate the content type and body explicitly:
+`requireJsonPost()` keeps the legacy terminate-on-error behavior. New explicit v4 actions should prefer `requireJsonPostOrResponse()`.
+
+Important: both JSON POST helpers are intentionally `POST`-only. For JSON `PUT` or `PATCH` endpoints, validate the content type and body explicitly:
 
 ```php
-public function updateOrderAction(): void
+public function updateOrderAction(): \Pair\Http\ResponseInterface
 {
     if (!$this->request->isJson()) {
-        \Pair\Api\ApiResponse::error('UNSUPPORTED_MEDIA_TYPE', [
+        return \Pair\Api\ApiResponse::errorResponse('UNSUPPORTED_MEDIA_TYPE', [
             'expected' => 'application/json',
         ]);
     }
@@ -106,18 +131,19 @@ public function updateOrderAction(): void
     $data = $this->request->json();
 
     if (is_null($data)) {
-        \Pair\Api\ApiResponse::error('BAD_REQUEST', [
+        return \Pair\Api\ApiResponse::errorResponse('BAD_REQUEST', [
             'detail' => 'Invalid or empty JSON body',
         ]);
     }
 
     // handle PUT/PATCH payload
+    return \Pair\Api\ApiResponse::jsonResponse(['updated' => true]);
 }
 ```
 
 ### 3) Middleware pipeline: `middleware()`, `registerDefaultMiddleware()`, `runMiddleware()`
 
-`middleware()` appends a middleware instance to the pipeline. `runMiddleware()` executes the chain and then the destination callable.
+`middleware()` appends a middleware instance to the pipeline. During normal API requests, the Pair runtime executes that pipeline automatically before calling the action. `runMiddleware()` remains available for focused tests and advanced manual flows; when used directly, it executes the chain and returns the first explicit value produced by the middleware stack or destination callable.
 
 ```php
 protected function _init(): void
@@ -149,6 +175,17 @@ protected function _init(): void
 }
 ```
 
+When you use `runMiddleware()` manually, it can now propagate an explicit response back to the caller, even when that response is returned by a middleware that short-circuits the chain:
+
+```php
+public function healthAction(): \Pair\Http\ResponseInterface
+{
+    return $this->runMiddleware(function () {
+        return new \Pair\Http\JsonResponse(['ok' => true]);
+    });
+}
+```
+
 ### 4) Built-in WhatsApp webhook: `whatsappWebhookAction()` and `handleWhatsAppWebhook()`
 
 `ApiController` now includes a ready-to-use unauthenticated Meta webhook endpoint at:
@@ -162,6 +199,7 @@ The Pair runtime allows this single action without `sid` or bearer auth because 
 * the `X-Hub-Signature-256` header on `POST`
 
 The endpoint uses `WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN` and `WHATSAPP_CLOUD_APP_SECRET` from `.env`.
+The `GET` challenge path now returns an explicit `TextResponse`, while the `POST` delivery path returns an explicit JSON response or API error response.
 
 Override `handleWhatsAppWebhook()` in the application controller to process normalized events:
 
@@ -190,9 +228,9 @@ class ApiController extends \Pair\Api\CrudController {
 
 If you do not override the hook, Pair still acknowledges the webhook with `200 OK`.
 
-### 5) `__call(mixed $name, mixed $arguments): void`
+### 5) `__call(mixed $name, mixed $arguments): mixed`
 
-If an API action is missing, `ApiController` responds with `NOT_FOUND` instead of falling back to MVC behavior.
+If an API action is missing, `ApiController` now returns an explicit `ApiErrorResponse` with `NOT_FOUND` instead of falling back to MVC behavior.
 
 That makes it safe to expose JSON-only modules without HTML redirects or view rendering.
 
@@ -204,7 +242,6 @@ That makes it safe to expose JSON-only modules without HTML redirects or view re
 namespace App\Modules\Api;
 
 use Pair\Api\ApiController as BaseApiController;
-use Pair\Api\ApiResponse;
 
 class ApiController extends BaseApiController {
 
@@ -214,11 +251,9 @@ class ApiController extends BaseApiController {
         $this->middleware(new \Pair\Api\CorsMiddleware());
     }
 
-    public function healthAction(): void
+    public function healthAction(): \Pair\Http\ResponseInterface
     {
-        $this->runMiddleware(function () {
-            ApiResponse::respond(['ok' => true]);
-        });
+        return new \Pair\Http\JsonResponse(['ok' => true]);
     }
 }
 ```
@@ -239,4 +274,4 @@ class ApiController extends BaseApiController {
 * Calling `requireBearer()` before the runtime has populated the bearer token.
 * Enabling the WhatsApp endpoint without setting `WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN` and `WHATSAPP_CLOUD_APP_SECRET`.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [WhatsAppCloudClient](WhatsAppCloudClient).
+See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [TextResponse](TextResponse), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [WhatsAppCloudClient](WhatsAppCloudClient).

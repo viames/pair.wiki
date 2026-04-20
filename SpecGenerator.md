@@ -68,6 +68,7 @@ $json = $spec->toJson();
 
 * CRUD paths are auto-generated per registered slug.
 * Components include schemas from `SchemaGenerator`.
+* CRUD resource config is consumed through `CrudResourceConfig`, so OpenAPI defaults match runtime CRUD defaults.
 * Security schemes are added under `components.securitySchemes`.
 
 ## Frequent usage recipes
@@ -101,4 +102,4 @@ file_put_contents(APP_PATH . '/public/openapi.yaml', $spec->toYaml());
 * Drift between validation rules and documented request schemas.
 * Publishing specs without environment-appropriate server URLs.
 
-See also: [SchemaGenerator](SchemaGenerator), [CrudController](CrudController), [API](API).
+See also: [SchemaGenerator](SchemaGenerator), [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [API](API).

@@ -31,9 +31,9 @@ $pipeline->add(new \Pair\Api\CorsMiddleware());
 $pipeline->add(new \Pair\Api\ThrottleMiddleware(60, 60));
 ```
 
-### `run(Request $request, callable $destination): void`
+### `run(Request $request, callable $destination): mixed`
 
-Builds the middleware chain and executes it.
+Builds the middleware chain, executes it, and returns the first explicit value produced by the chain or destination.
 
 This is the main method of the class.
 
@@ -77,14 +77,14 @@ use Pair\Api\Request;
 $pipeline = new MiddlewarePipeline();
 
 $pipeline->add(new class implements Middleware {
-    public function handle(Request $request, callable $next): void
+    public function handle(Request $request, callable $next): mixed
     {
         // Require JSON before continuing.
         if (!$request->isJson()) {
-            ApiResponse::error('UNSUPPORTED_MEDIA_TYPE');
+            return ApiResponse::errorResponse('UNSUPPORTED_MEDIA_TYPE');
         }
 
-        $next($request);
+        return $next($request);
     }
 });
 

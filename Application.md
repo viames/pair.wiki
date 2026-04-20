@@ -24,10 +24,11 @@ use Pair\Core\Application;
 require __DIR__ . '/../vendor/autoload.php';
 
 $app = Application::getInstance();
-$app->uiFramework('bootstrap');
 $app->setToastDriver('sweetalert');
 $app->run();
 ```
+
+Pair renders native HTML by default. Call `uiFramework(...)` only when the app wants framework-aware helper markup, for example Bootstrap or Bulma.
 
 For CLI scripts (no HTML output, no sessions), enable headless mode:
 
@@ -96,13 +97,16 @@ Selects the UI framework used by Pair HTML helpers during the current runtime.
 
 Supported values currently include:
 
-- `bootstrap` (default)
+- `native` (default, no Bootstrap/Bulma classes)
+- `bootstrap`
 - `bulma`
 
 ```php
 $app = Application::getInstance();
-$app->uiFramework('bulma');
+$app->uiFramework('bootstrap');
 ```
+
+Use `bulma` instead when the application layout is based on Bulma.
 
 This affects helpers that already provide framework-aware rendering, such as `Form`, `Pagination`, and `Utilities::showNoDataAlert()`.
 Unsupported values raise an `InvalidArgumentException`.

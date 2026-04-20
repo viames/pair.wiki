@@ -142,7 +142,7 @@ $verified = (new \Pair\Html\FormControls\Checkbox('verified'))
 * `renderLabel()`
   Useful because checkbox layouts often print label and control in a custom wrapper.
 * `description()`
-  Adds the standard tooltip icon next to the label.
+  Adds the standard `?` help marker next to the label, using the active FormControl tooltip renderer.
 * `aria()` and `data()`
   Helpful when the checkbox is part of richer frontend interactions.
 

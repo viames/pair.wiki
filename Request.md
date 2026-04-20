@@ -8,6 +8,7 @@ It covers:
 * lazy JSON body parsing
 * query parameter access
 * lightweight validation rules
+* request-object mapping through `RequestData`
 * bearer token and idempotency-key extraction
 * trusted-proxy-aware client IP resolution
 
@@ -48,7 +49,7 @@ $email = $this->request->json('email');
 
 ```php
 if (!$this->request->isJson()) {
-    \Pair\Api\ApiResponse::error('UNSUPPORTED_MEDIA_TYPE', [
+    return \Pair\Api\ApiResponse::errorResponse('UNSUPPORTED_MEDIA_TYPE', [
         'expected' => 'application/json',
     ]);
 }
@@ -56,7 +57,7 @@ if (!$this->request->isJson()) {
 
 Practical note: the current implementation expects the decoded JSON body to be an array. Invalid JSON, empty bodies, or scalar JSON payloads effectively behave like `null`.
 
-### 3) Validation: `validate()` and `requireFields()`
+### 3) Validation: `validateOrResponse()`, `validateObjectOrResponse()`, `validate()`, and `requireFields()`
 
 Supported rules:
 
@@ -79,22 +80,57 @@ $data = $this->request->validate([
 ]);
 ```
 
+If you are moving a controller to the explicit v4 flow, use `validateOrResponse()` and return the error object instead of terminating immediately:
+
+```php
+$result = $this->request->validateOrResponse([
+    'email' => 'required|email|max:120',
+    'age' => 'int|min:18',
+]);
+
+if ($result instanceof \Pair\Api\ApiErrorResponse) {
+    return $result;
+}
+
+$data = $result;
+```
+
 Current behavior:
 
-* `validate()` returns only validated keys
+* `validateOrResponse()` returns only validated keys or an explicit `ApiErrorResponse`
+* `validateObjectOrResponse()` returns a `RequestData` object or an explicit `ApiErrorResponse`
+* `validate()` remains the legacy bridge and still responds immediately with `INVALID_FIELDS`
 * missing optional fields are skipped
-* on error, Pair responds immediately with `INVALID_FIELDS`
-* validated values are **not** cast automatically
+* validated arrays are **not** cast automatically
 
 That last point matters:
 
 * `int` accepts digit strings, but you should still cast to `(int)` yourself
 * `bool` accepts `true`, `false`, `1`, `0`, `'1'`, `'0'`, `'true'`, `'false'`, but it does not cast the result to a PHP boolean for you
+* decimal `min:N` and `max:N` bounds are compared numerically when both the value and the rule parameter are numeric
 
 Required-only shortcut:
 
 ```php
 $data = $this->request->requireFields(['email', 'password']);
+```
+
+### 3.1) Mapping to request objects
+
+For custom endpoints, prefer a small `RequestData` object when the action needs typed, normalized input.
+
+```php
+$payload = $this->request->validateObjectOrResponse(\App\Api\Requests\CreateOrderRequest::class, [
+    'customerId' => 'required|int',
+    'amount' => 'required|numeric|min:0.01',
+    'currency' => 'required|string|max:3',
+]);
+
+if ($payload instanceof \Pair\Api\ApiErrorResponse) {
+    return $payload;
+}
+
+// $payload is now a CreateOrderRequest instance.
 ```
 
 ### 4) Auth and delivery helpers: `bearerToken()`, `idempotencyKey()`, `isReplayRequest()`
@@ -113,7 +149,7 @@ $token = $this->request->bearerToken();
 $key = $this->request->idempotencyKey();
 
 if (!$token) {
-    \Pair\Api\ApiResponse::error('AUTH_TOKEN_MISSING');
+    return \Pair\Api\ApiResponse::errorResponse('AUTH_TOKEN_MISSING');
 }
 ```
 
@@ -159,7 +195,8 @@ $limiterKey = 'throttle:login:' . $ip;
 
 * Assuming JSON is always present on `POST`, `PUT`, or `PATCH`.
 * Forgetting that `all()` lets JSON override same-named query keys.
-* Treating `int` or `bool` validation as automatic type casting.
+* Treating array validation as automatic type casting.
+* Putting endpoint normalization in comments instead of in a `RequestData::fromArray()` implementation.
 * Trusting forwarded headers without configuring `PAIR_TRUSTED_PROXIES`.
 
-See also: [API](API), [ApiResponse](ApiResponse), [Idempotency](Idempotency), [ThrottleMiddleware](ThrottleMiddleware).
+See also: [API](API), [RequestData](RequestData), [ApiResponse](ApiResponse), [Idempotency](Idempotency), [ThrottleMiddleware](ThrottleMiddleware).

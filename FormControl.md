@@ -56,7 +56,7 @@ $email = (new \Pair\Html\FormControls\Text('userEmail'))
     ->label('PROFILE_EMAIL')
     // Add an explicit CSS class to the <label>.
     ->labelClass('form-label')
-    // Description adds a tooltip icon inside the label markup.
+    // Description adds a ? help marker inside the label markup.
     ->description('Used for login notifications only.');
 ```
 
@@ -212,7 +212,13 @@ $c = (new \Pair\Html\FormControls\Text('userEmail'))
 `renderLabel()` also adds two optional UI details:
 
 * `<span class="required-field">...</span>` when the field is required and not readonly/disabled
-* a tooltip icon when `description(...)` has been configured
+* a `?` help marker when `description(...)` has been configured
+
+The help marker follows the active UI framework:
+
+* native HTML by default, using a plain `title` tooltip
+* Bootstrap tooltip attributes when `Application::uiFramework('bootstrap')` is selected
+* Bulma tooltip-compatible attributes when `Application::uiFramework('bulma')` is selected
 
 ## Validation behavior
 
