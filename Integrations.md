@@ -2,12 +2,18 @@
 
 Pair supports a broad set of external services without making integrations feel like a separate subsystem bolted onto the framework.
 
+Pair v4 extension packages should register adapters manually through [`PluginInterface`](PluginInterface) and [`AdapterRegistry`](AdapterRegistry). The core does not auto-discover provider packages.
+
 This area is a plus of the framework, but it should be read as a family of equal capabilities:
 
 * storage and file delivery
 * maps, geocoding, and places
 * mail delivery
 * payments
+* AI
+* anti-bot
+* search
+* Supabase bridge workflows
 * messaging and notifications
 
 Use this page as the hub for choosing the right integration page and understanding how these services fit into Pair projects.
@@ -55,11 +61,33 @@ Not every external service needs all three layers. Some integrations are natural
   Concrete SMTP-based mailer.
 * [AmazonSes](AmazonSes)
   AWS SES mail sender implementation.
+* [ResendMailer](ResendMailer)
+  Optional HTTP-only Resend mailer for transactional emails, tags, idempotency, and webhook events.
 
 ### Payments
 
 * [StripeGateway](StripeGateway)
-  Wrapper for common Stripe payment operations.
+  Optional payments gateway for Checkout Sessions, embedded checkout, Customer Portal, PaymentIntents, and webhook verification.
+
+### AI
+
+* [OpenAIClient](OpenAIClient)
+  Optional AI client for Responses API calls, embeddings, and Realtime client secrets.
+
+### Anti-bot
+
+* [CloudflareTurnstile](CloudflareTurnstile)
+  Optional Turnstile helper for browser widgets and server-side token validation on public forms and API writes.
+
+### Search
+
+* [MeilisearchClient](MeilisearchClient)
+  Optional search client for indexing read models, filtered and faceted search, pagination, and vector/hybrid search payloads.
+
+### Supabase bridge workflows
+
+* [SupabaseClient](SupabaseClient)
+  Optional server-side bridge for Supabase Storage, Auth lookup, PostgREST/RPC, and Realtime URL construction without replacing Pair ORM or auth.
 
 ### Messaging and notifications
 
@@ -97,10 +125,20 @@ Across services, the recurring structure is usually:
 
 This keeps Pair controllers thin and isolates provider-specific behavior where it belongs.
 
+For new optional packages, prefer this shape:
+
+* provider SDK dependency stays in the extension package
+* application bootstrap registers the plugin explicitly
+* the plugin publishes one or more adapters through `Application::setAdapter(...)`
+* API examples return explicit `ResponseInterface` objects
+* secrets are read from `.env` and never logged
+
 ## Related pages
 
 * [Home](Home)
 * [API](API)
+* [PluginInterface](PluginInterface)
+* [AdapterRegistry](AdapterRegistry)
 * [Schedule](Schedule)
 * [Request](Request)
 * [ApiResponse](ApiResponse)

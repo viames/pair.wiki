@@ -220,6 +220,8 @@ The help marker follows the active UI framework:
 * Bootstrap tooltip attributes when `Application::uiFramework('bootstrap')` is selected
 * Bulma tooltip-compatible attributes when `Application::uiFramework('bulma')` is selected
 
+The marker and framework classes are produced by the active [`UiRenderer`](UiRenderer), not by comments or layout hints.
+
 ## Validation behavior
 
 The default `validate()` implementation is intentionally simple and very important to understand:

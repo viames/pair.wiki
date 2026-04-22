@@ -2,6 +2,8 @@
 
 `Pair\Helpers\Plugin` manages plugin package lifecycle: download, extract, parse, and install.
 
+This is the legacy package installer surface. Runtime extension packages should use [`PluginInterface`](PluginInterface) and explicit registration instead.
+
 ## When to use
 
 Use `Plugin` when installing/updating module/template packages that follow Pair plugin manifest conventions.
@@ -41,4 +43,4 @@ $ok = $plugin->installPackage('my-module-1.2.0.zip');
 * Invalid manifest structure leads to partial installation.
 * Version compatibility should be checked before activation.
 
-See also: [PluginBase](PluginBase), [Module](Module), [Template](Template).
+See also: [PluginInterface](PluginInterface), [AdapterRegistry](AdapterRegistry), [PluginBase](PluginBase), [Module](Module), [Template](Template).

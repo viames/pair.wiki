@@ -24,15 +24,48 @@ Example:
 use Pair\Web\Controller;
 use Pair\Web\PageResponse;
 
+require_once __DIR__ . '/classes/UsersDefaultPageState.php';
+
 final class UsersController extends Controller {
 
+	/**
+	 * Render the default users page with explicit typed state.
+	 */
 	public function defaultAction(): PageResponse {
 
-		$state = new class ('Users') {
-			public function __construct(public string $title) {}
-		};
+		return $this->page('default', new UsersDefaultPageState('Users'), 'Users');
 
-		return $this->page('default', $state, 'Users');
+	}
+
+}
+```
+
+Minimal page-state class:
+
+```php
+use Pair\Data\ArraySerializableData;
+use Pair\Data\ReadModel;
+
+/**
+ * Typed layout state for the users default page.
+ */
+final readonly class UsersDefaultPageState implements ReadModel {
+
+	use ArraySerializableData;
+
+	/**
+	 * Build the page state.
+	 */
+	public function __construct(public string $title) {}
+
+	/**
+	 * Export the page state for optional JSON reuse.
+	 *
+	 * @return	array<string, mixed>
+	 */
+	public function toArray(): array {
+
+		return ['title' => $this->title];
 
 	}
 
@@ -133,4 +166,73 @@ Explicit v4 controllers usually read ids through request input or route state an
 4. move layout preparation into a typed page-state object
 5. return `PageResponse` or `JsonResponse` explicitly
 
-See also: [View](View), [Upgrade-to-v4](Upgrade-to-v4), [ApiExposable](ApiExposable), [CrudController](CrudController)
+## Pair v4 helper examples
+
+`Pair\Web\Controller` exposes a deliberately small helper surface.
+
+```php
+use Pair\Http\JsonResponse;
+use Pair\Http\ResponseInterface;
+use Pair\Web\Controller;
+use Pair\Web\PageResponse;
+
+require_once __DIR__ . '/classes/OrdersDefaultPageState.php';
+
+/**
+ * Orders controller using explicit Pair v4 responses.
+ */
+final class OrdersController extends Controller {
+
+	/**
+	 * Prepare module dependencies without legacy model/view bootstrapping.
+	 */
+	protected function boot(): void {
+
+		// Put explicit module setup here, for example service construction.
+
+	}
+
+	/**
+	 * Render the orders list with typed query-string input.
+	 */
+	public function defaultAction(): PageResponse {
+
+		$input = $this->input();
+
+		$state = new OrdersDefaultPageState(
+			status: $input->string('status', 'open'),
+			page: max(1, $input->int('page', 1))
+		);
+
+		return $this->page('default', $state, 'Orders');
+
+	}
+
+	/**
+	 * Return JSON without entering the legacy view path.
+	 */
+	public function statusAction(): JsonResponse {
+
+		return $this->json([
+			'ok' => true,
+			'modulePath' => $this->modulePath(),
+		]);
+
+	}
+
+	/**
+	 * Return any explicit response implementation when the action can vary.
+	 */
+	public function pingAction(): ResponseInterface {
+
+		return $this->json(['pong' => true]);
+
+	}
+
+}
+```
+
+Use `modulePath('layouts/default.php')` when a module needs an explicit file inside its own folder.
+Use `page('default', $state, 'Title')` for the standard `layouts/default.php` path.
+
+See also: [Input](Input), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [ResponseInterface](ResponseInterface), [ReadModel](ReadModel), [View](View), [Upgrade-to-v4](Upgrade-to-v4), [ApiExposable](ApiExposable), [CrudController](CrudController)

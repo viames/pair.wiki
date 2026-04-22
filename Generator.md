@@ -29,6 +29,65 @@ Optional flags:
 
 Generated layouts stay mostly HTML and read only from the typed `$state` object.
 
+Generated controller shape:
+
+```php
+use Pair\Web\Controller;
+use Pair\Web\PageResponse;
+
+require_once __DIR__ . '/classes/OrdersDefaultPageState.php';
+
+/**
+ * Generated Pair v4 controller for the orders module.
+ */
+final class OrdersController extends Controller {
+
+	/**
+	 * Return the default module page.
+	 */
+	public function defaultAction(): PageResponse {
+
+		return $this->page('default', new OrdersDefaultPageState('Orders'), 'Orders');
+
+	}
+
+}
+```
+
+Generated page-state shape:
+
+```php
+use Pair\Data\ArraySerializableData;
+use Pair\Data\ReadModel;
+
+/**
+ * Generated typed state for the Orders default layout.
+ */
+final readonly class OrdersDefaultPageState implements ReadModel {
+
+	use ArraySerializableData;
+
+	/**
+	 * Build the page state.
+	 */
+	public function __construct(public string $title) {}
+
+	/**
+	 * Export the page state as an array.
+	 *
+	 * @return	array<string, mixed>
+	 */
+	public function toArray(): array {
+
+		return [
+			'title' => $this->title,
+		];
+
+	}
+
+}
+```
+
 ### `pair make:api <name>`
 
 Creates a minimal API module controller:
@@ -71,6 +130,61 @@ The generated read model:
 * implements `Pair\Data\MapsFromRecord`
 * exports an explicit array shape
 
+Generated read-model shape:
+
+```php
+use Pair\Data\ArraySerializableData;
+use Pair\Data\MapsFromRecord;
+use Pair\Data\ReadModel;
+use Pair\Orm\ActiveRecord;
+
+/**
+ * Generated read model for Order API responses.
+ */
+final readonly class OrderReadModel implements ReadModel, MapsFromRecord {
+
+	use ArraySerializableData;
+
+	/**
+	 * Build the read model.
+	 */
+	public function __construct(
+		public mixed $id,
+		public mixed $customerId,
+		public mixed $totalAmount
+	) {}
+
+	/**
+	 * Build the read model from a persistence record.
+	 */
+	public static function fromRecord(ActiveRecord $record): static {
+
+		return new self(
+			$record->id,
+			$record->customerId,
+			$record->totalAmount
+		);
+
+	}
+
+	/**
+	 * Export the read model as an array.
+	 *
+	 * @return	array<string, mixed>
+	 */
+	public function toArray(): array {
+
+		return [
+			'id' => $this->id,
+			'customerId' => $this->customerId,
+			'totalAmount' => $this->totalAmount,
+		];
+
+	}
+
+}
+```
+
 ## Naming rules
 
 Module and API names are restricted to lowercase letters and numbers because Pair's current module controller resolution expects simple module names.
@@ -92,4 +206,4 @@ If a target file already exists:
 
 This protects manual edits and keeps the generator safe to re-run.
 
-See also: [Controller](Controller), [View](View), [API](API), [CrudController](CrudController), [RequestData](RequestData).
+See also: [Controller](Controller), [Input](Input), [PageResponse](PageResponse), [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [API](API), [CrudController](CrudController), [RequestData](RequestData).

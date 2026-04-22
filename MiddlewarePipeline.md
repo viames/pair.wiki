@@ -36,6 +36,7 @@ $pipeline->add(new \Pair\Api\ThrottleMiddleware(60, 60));
 Builds the middleware chain, executes it, and returns the first explicit value produced by the chain or destination.
 
 This is the main method of the class.
+When [`Observability`](Observability) is enabled, `run()` records an `api.middleware` span with the middleware count.
 
 Example:
 
@@ -141,4 +142,4 @@ You normally do not call it directly, but it explains the FIFO behavior.
 * Side effects executed after the destination already returned a response.
 * Assuming the pipeline reorders middleware automatically. It does not; order is exactly the order you registered.
 
-See also: [Middleware](Middleware), [CorsMiddleware](CorsMiddleware), [ThrottleMiddleware](ThrottleMiddleware), [ApiController](ApiController).
+See also: [Middleware](Middleware), [CorsMiddleware](CorsMiddleware), [ThrottleMiddleware](ThrottleMiddleware), [ApiController](ApiController), [Observability](Observability).

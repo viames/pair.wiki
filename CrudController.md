@@ -121,6 +121,63 @@ $this->crud('users', \App\Orm\User::class, [
 ]);
 ```
 
+Minimal read model:
+
+```php
+namespace App\Api\ReadModels;
+
+use Pair\Data\ArraySerializableData;
+use Pair\Data\MapsFromRecord;
+use Pair\Data\ReadModel;
+use Pair\Orm\ActiveRecord;
+
+/**
+ * Public user payload returned by CrudController.
+ */
+final readonly class UserReadModel implements ReadModel, MapsFromRecord {
+
+	use ArraySerializableData;
+
+	/**
+	 * Build the public user payload.
+	 */
+	public function __construct(
+		public int $id,
+		public string $name,
+		public ?string $email
+	) {}
+
+	/**
+	 * Build the payload from the persistence model.
+	 */
+	public static function fromRecord(ActiveRecord $record): static {
+
+		return new self(
+			(int)$record->id,
+			(string)$record->name,
+			$record->email ? (string)$record->email : null
+		);
+
+	}
+
+	/**
+	 * Export the public user payload.
+	 *
+	 * @return	array<string, mixed>
+	 */
+	public function toArray(): array {
+
+		return [
+			'id' => $this->id,
+			'name' => $this->name,
+			'email' => $this->email,
+		];
+
+	}
+
+}
+```
+
 ### Legacy bridge: `resource`
 
 If a resource config defines a `resource` class and that class exists, `CrudController` still uses it.
@@ -139,6 +196,21 @@ $this->crud('users', \App\Orm\User::class, [
 	],
 ]);
 ```
+
+For collection responses with expensive relations, configure `includePreloader` with a [CrudIncludePreloader](CrudIncludePreloader) implementation:
+
+```php
+$this->crud('users', \App\Orm\User::class, [
+	'readModel' => \App\Api\ReadModels\UserReadModel::class,
+	'includes' => ['group'],
+	'includeReadModels' => [
+		'group' => \App\Api\ReadModels\GroupReadModel::class,
+	],
+	'includePreloader' => \App\Api\Preloaders\UserIncludePreloader::class,
+]);
+```
+
+The preloader runs once for the collection and returns relation objects keyed by parent. `CrudController` then applies the same include transformers as the non-preloaded path, so response shapes stay unchanged.
 
 ## OpenAPI behavior
 
@@ -161,6 +233,7 @@ Common config keys used with `crud()`:
 - `includes`
 - `readModel`
 - `includeReadModels`
+- `includePreloader`
 - `resource`
 
 ## Typed config
@@ -183,6 +256,7 @@ $this->crud('users', \App\Orm\User::class, CrudResourceConfig::fromArray([
 - exposing internal fields in `filterable` or `sortable`
 - forgetting `readModel` and falling back to a migration-only `resource`
 - assuming includes are automatic without declaring them in config
+- using `includePreloader` to serialize data instead of returning relation objects
 - assuming persistence objects are still the intended public contract
 
-See also: [API](API), [ApiController](ApiController), [ApiExposable](ApiExposable), [CrudResourceConfig](CrudResourceConfig), [Upgrade-to-v4](Upgrade-to-v4), [SpecGenerator](SpecGenerator)
+See also: [API](API), [ApiController](ApiController), [ApiExposable](ApiExposable), [ReadModel](ReadModel), [RecordMapper](RecordMapper), [CrudIncludePreloader](CrudIncludePreloader), [CrudResourceConfig](CrudResourceConfig), [Upgrade-to-v4](Upgrade-to-v4), [SpecGenerator](SpecGenerator)

@@ -93,6 +93,86 @@ The raw `ActiveRecord::toArray()` fallback is no longer the normal path. Legacy 
 - typed page state through plain PHP objects
 - upgrade tooling that rewrites the low-risk patterns automatically
 
+### Minimal v4 Example
+
+A Pair v4 web module should keep routing, input, page state, and layout output explicit:
+
+```php
+use Pair\Web\Controller;
+use Pair\Web\PageResponse;
+
+require_once __DIR__ . '/classes/OrdersDefaultPageState.php';
+
+/**
+ * Orders module using the explicit Pair v4 controller path.
+ */
+final class OrdersController extends Controller {
+
+	/**
+	 * Render the order list using immutable request input.
+	 */
+	public function defaultAction(): PageResponse {
+
+		$input = $this->input();
+
+		return $this->page(
+			'default',
+			new OrdersDefaultPageState(
+				status: $input->string('status', 'open'),
+				page: max(1, $input->int('page', 1))
+			),
+			'Orders'
+		);
+
+	}
+
+}
+```
+
+The state object is a plain public contract, not an `ActiveRecord`:
+
+```php
+use Pair\Data\ArraySerializableData;
+use Pair\Data\ReadModel;
+
+/**
+ * Public state exposed to the orders layout.
+ */
+final readonly class OrdersDefaultPageState implements ReadModel {
+
+	use ArraySerializableData;
+
+	/**
+	 * Build the orders page state.
+	 */
+	public function __construct(
+		public string $status,
+		public int $page
+	) {}
+
+	/**
+	 * Export the state for optional JSON/debug reuse.
+	 *
+	 * @return	array<string, mixed>
+	 */
+	public function toArray(): array {
+
+		return [
+			'status' => $this->status,
+			'page' => $this->page,
+		];
+
+	}
+
+}
+```
+
+For JSON APIs, the same idea applies through explicit read models:
+
+```php
+return new \Pair\Http\JsonResponse(OrderReadModel::fromRecord($order), 200);
+```
+
 ### Trade-offs
 
 - Mapping from record to read model is one extra explicit step. This is deliberate. It removes ambiguity, makes contracts reusable, and localizes presentation/API shape decisions.
@@ -117,3 +197,5 @@ Pair v4 does not add more concepts than Pair v3 had in practice. It replaces imp
 - direct PHP layout rendering
 
 The new v4 path adds explicit mapping cost where data leaves persistence, but avoids repeated magic lookups and fallback behavior. Benchmarks are defined in `scripts/benchmark-v4.php` so the common-path overhead stays visible and reviewable.
+
+See also: [Upgrade-to-v4](Upgrade-to-v4), [Controller](Controller), [Input](Input), [ReadModel](ReadModel), [RecordMapper](RecordMapper), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse).

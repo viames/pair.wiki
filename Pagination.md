@@ -65,6 +65,8 @@ Current behavior:
 * switches to Bootstrap-compatible markup when the runtime selects `bootstrap` through `Application::uiFramework(...)`
 * switches to Bulma-compatible markup when the runtime selects `bulma` through `Application::uiFramework(...)`
 
+The markup is delegated to the active [`UiRenderer`](UiRenderer), so custom UI frameworks can share the same pagination API.
+
 Example:
 
 ```php

@@ -21,6 +21,7 @@ Returns merged config (`apiConfig()` + framework defaults) as a legacy-compatibl
 ### `getCrudResourceConfig(): CrudResourceConfig`
 
 Returns the same merged config as a typed `Pair\Api\CrudResourceConfig` value object for internal CRUD consumers.
+The normalized config is cached per model class through [CrudResourceMetadata](CrudResourceMetadata).
 
 ### `isFilterable(string $property): bool`
 ### `isSortable(string $property): bool`
@@ -51,6 +52,11 @@ class Faq extends ActiveRecord {
 
 	public const TABLE_NAME = 'faqs';
 
+	/**
+	 * Return the explicit CRUD API policy and response contract.
+	 *
+	 * @return	array<string, mixed>
+	 */
 	public static function apiConfig(): array
 	{
 		return [
@@ -62,6 +68,7 @@ class Faq extends ActiveRecord {
 			'includeReadModels' => [
 				'author' => \App\Api\ReadModels\AuthorReadModel::class,
 			],
+			'includePreloader' => \App\Api\Preloaders\FaqIncludePreloader::class,
 			'perPage' => 20,
 			'maxPerPage' => 100,
 			'defaultSort' => '-createdAt',
@@ -98,7 +105,13 @@ CrudController + QueryFilter will enforce only declared `searchable`, `sortable`
 ## Typed config normalization
 
 Pair v4 normalizes `apiConfig()` through [CrudResourceConfig](CrudResourceConfig).
-This keeps array configuration source-compatible while centralizing defaults for pagination, validation rules, includes, read models, and legacy resource adapters.
+This keeps array configuration source-compatible while centralizing defaults for pagination, validation rules, includes, include preloaders, read models, and legacy resource adapters.
+
+Pair caches normalized model metadata for the current PHP process. If a test, generator, or long-running command changes model API metadata and keeps running in the same process, call:
+
+```php
+\Pair\Api\CrudResourceMetadata::clear(\App\Models\Faq::class);
+```
 
 ## Common pitfalls
 
@@ -106,4 +119,4 @@ This keeps array configuration source-compatible while centralizing defaults for
 - forgetting to cap `maxPerPage`
 - keeping the output contract implicit instead of defining `readModel`
 
-See also: [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [QueryFilter](QueryFilter), [Upgrade-to-v4](Upgrade-to-v4)
+See also: [CrudController](CrudController), [ReadModel](ReadModel), [RecordMapper](RecordMapper), [CrudResourceConfig](CrudResourceConfig), [CrudResourceMetadata](CrudResourceMetadata), [QueryFilter](QueryFilter), [Upgrade-to-v4](Upgrade-to-v4)

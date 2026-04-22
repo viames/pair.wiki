@@ -74,6 +74,7 @@ In Pair v4 this data-loading and mapping work should move to the controller, whi
 
 `display()` executes `render()` and includes the layout file.
 This is the classic HTML rendering path and should be treated as a compatibility layer in Pair v4.
+When [`Observability`](Observability) is enabled, Pair records `view.render` and `view.layout` spans around this legacy path.
 
 ## Legacy layout variables
 
@@ -97,4 +98,4 @@ This can be useful as a migration step, but the preferred end-state is to stop u
 3. update layouts to read `$state->...` directly
 4. stop instantiating the legacy view and return `PageResponse` explicitly
 
-See also: [Controller](Controller), [Upgrade-to-v4](Upgrade-to-v4), [Pair-v4-Design](Pair-v4-Design)
+See also: [Controller](Controller), [Observability](Observability), [Upgrade-to-v4](Upgrade-to-v4), [Pair-v4-Design](Pair-v4-Design)

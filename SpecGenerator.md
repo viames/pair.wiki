@@ -67,7 +67,7 @@ $json = $spec->toJson();
 ## Notes
 
 * CRUD paths are auto-generated per registered slug.
-* Components include schemas from `SchemaGenerator`.
+* Components include schemas from `SchemaGenerator`, which caches generated schema metadata per generator instance.
 * CRUD resource config is consumed through `CrudResourceConfig`, so OpenAPI defaults match runtime CRUD defaults.
 * Security schemes are added under `components.securitySchemes`.
 

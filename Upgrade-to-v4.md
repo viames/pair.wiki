@@ -58,8 +58,14 @@ use Pair\Web\Controller;
 
 final class UserController extends Controller {
 
+	/**
+	 * Prepare explicit controller dependencies.
+	 */
 	protected function boot(): void {}
 
+	/**
+	 * Render the default user page.
+	 */
 	public function defaultAction(): \Pair\Web\PageResponse {
 
 		$user = new User(7);
@@ -88,6 +94,9 @@ final readonly class UserPageState implements ReadModel, MapsFromRecord {
 		public string $name
 	) {}
 
+	/**
+	 * Build the read model from the persistence record.
+	 */
 	public static function fromRecord(\Pair\Orm\ActiveRecord $record): static {
 
 		return new self(
@@ -97,6 +106,11 @@ final readonly class UserPageState implements ReadModel, MapsFromRecord {
 
 	}
 
+	/**
+	 * Export the public user payload.
+	 *
+	 * @return	array<string, mixed>
+	 */
 	public function toArray(): array {
 
 		return [
@@ -118,6 +132,11 @@ final class User extends \Pair\Orm\ActiveRecord {
 
 	use ApiExposable;
 
+	/**
+	 * Return the explicit CRUD API response contract.
+	 *
+	 * @return	array<string, mixed>
+	 */
 	public static function apiConfig(): array {
 
 		return [
@@ -148,3 +167,5 @@ After the migration:
 - hit one HTML route using the new `PageResponse` path
 - hit one JSON route using the new `readModel` path
 - run `scripts/benchmark-v4.php` to compare common-path costs
+
+See also: [Pair-v4-Design](Pair-v4-Design), [Controller](Controller), [Input](Input), [ReadModel](ReadModel), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [Generator](Generator).

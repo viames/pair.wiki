@@ -10,6 +10,10 @@
 
 It also supports custom routes from `routes.php`.
 
+Route file existence checks are cached for the current PHP process through [`FilesystemMetadata`](FilesystemMetadata). If a long-running command creates or removes route files and then parses routes again in the same process, call `FilesystemMetadata::clear($path)` or `FilesystemMetadata::clear()` before parsing.
+
+When [`Observability`](Observability) is enabled, route parsing records a `router.parse` span with resolved module/action metadata. The raw URL and query string are not added to span attributes.
+
 ## Standard pattern
 
 Default route structure:

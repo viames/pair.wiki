@@ -49,6 +49,7 @@ Default values are centralized in `CrudResourceConfig`:
 * `includes`: `[]`
 * `includeReadModels`: `[]`
 * `includeResources`: `[]`
+* `includePreloader`: `null`
 * `perPage`: `20`
 * `maxPerPage`: `100`
 * `rules`: `['create' => [], 'update' => []]`
@@ -67,6 +68,7 @@ Default values are centralized in `CrudResourceConfig`:
 * `includes(): array`
 * `includeReadModels(): array`
 * `includeResources(): array`
+* `includePreloader(): ?string`
 * `perPage(): int`
 * `maxPerPage(): int`
 * `rules(): array`
@@ -78,7 +80,8 @@ Default values are centralized in `CrudResourceConfig`:
 
 * Comments and docblocks are explanatory only; config behavior is encoded in `CrudResourceConfig`, not in comments.
 * `getApiConfig()` still returns an array for compatibility.
-* `ApiExposable::getCrudResourceConfig()` exposes the typed config for internal framework consumers.
-* `SpecGenerator` and `QueryFilter` consume the typed config internally, even when the original input was an array.
+* `ApiExposable::getCrudResourceConfig()` exposes the typed config for internal framework consumers and uses [CrudResourceMetadata](CrudResourceMetadata) to avoid repeated normalization.
+* `CrudController`, `SpecGenerator`, and `QueryFilter` consume the typed config internally, even when the original input was an array.
+* `includePreloader` points to an optional [CrudIncludePreloader](CrudIncludePreloader) implementation for bulk include loading on collection responses.
 
-See also: [ApiExposable](ApiExposable), [CrudController](CrudController), [QueryFilter](QueryFilter), [SpecGenerator](SpecGenerator).
+See also: [ApiExposable](ApiExposable), [CrudController](CrudController), [CrudIncludePreloader](CrudIncludePreloader), [CrudResourceMetadata](CrudResourceMetadata), [QueryFilter](QueryFilter), [SpecGenerator](SpecGenerator).

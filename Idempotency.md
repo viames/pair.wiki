@@ -4,7 +4,8 @@
 
 Implementation details:
 
-* file-based storage under `TEMP_PATH/idempotency`
+* cache-backed storage through `Pair\Cache\CacheStore`
+* default file-backed storage under `TEMP_PATH/idempotency`
 * key scoped by custom scope string + client idempotency key
 * request hash check (`method + URI + body`)
 * replay of previously stored response
@@ -65,13 +66,29 @@ Stores canonical response for future retries with same key.
 
 ### `clearProcessing(Request $request, string $scope): bool`
 
-Clears lock file, useful in explicit rollback/error flows.
+Clears the processing lock, useful in explicit rollback/error flows.
+
+### `setStore(CacheStore $store): void`
+
+Configures the idempotency cache store for the current PHP process.
+
+```php
+use Pair\Api\Idempotency;
+use Pair\Cache\RedisCacheStore;
+
+Idempotency::setStore(new RedisCacheStore($redis, 'pair:idempotency:'));
+```
+
+### `clearStore(): void`
+
+Resets the configured store so Pair resolves the default file-backed store again.
 
 ## Best practices
 
 * Use stable scope names (`orders:create`, `billing:payInvoice`).
 * Always call `storeResponse(...)` before sending or returning the final success response.
 * Keep TTL aligned with retry windows used by clients/offline queues.
+* Use a shared backend such as Redis when idempotency must work across multiple application nodes.
 
 ## Frequent usage recipes
 
@@ -119,6 +136,6 @@ Idempotency::respondIfDuplicate($this->request, 'payments:create');
 
 * Forgetting `clearProcessing()` in exception paths.
 * Using generic scopes that collide across operations.
-* Storing huge response payloads unnecessarily in idempotency files.
+* Storing huge response payloads unnecessarily in the selected cache backend.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [PWA](PWA).
+See also: [API](API), [Cache](Cache), [Request](Request), [ApiResponse](ApiResponse), [PWA](PWA).

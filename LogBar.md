@@ -1,6 +1,6 @@
 # Pair framework: LogBar
 
-`Pair\Helpers\LogBar` is Pair’s request debug timeline for events, SQL queries, warnings, and errors.
+`Pair\Helpers\LogBar` is Pair’s local request inspector for events, SQL queries, warnings, errors, and request timing.
 
 ## Main methods
 
@@ -16,13 +16,52 @@ Useful counters:
 * `getWarningCount(): int`
 * `getQueryCount(): int`
 
-## Implementation examples
-
-Track custom event:
+The legacy event API remains supported:
 
 ```php
 \Pair\Helpers\LogBar::event('Import started', 'notice');
 ```
+
+The database layer uses a structured query event internally so SQL can be grouped safely by fingerprint.
+
+## Request inspector
+
+The rendered LogBar includes:
+
+* Overview diagnostics for slow requests, DB-bound requests, high query counts, duplicate query fingerprints, slow queries, warnings/errors, and memory pressure
+* Timeline waterfall based on request-relative event start and duration
+* Queries view grouped by normalized SQL fingerprint
+* Events view with the chronological event list
+* Vanilla-JS search and filters for text, event type, queries, warnings/errors, and duplicate query groups
+
+The header shows route/action when available, total request time, DB time and percentage, query count, peak memory, warning/error counts, and the Pair observability correlation ID.
+
+## SQL safety
+
+LogBar is a local debug tool, not a production data export channel.
+
+By default, SQL query previews are normalized and do not render bound values:
+
+```sql
+SELECT * FROM sessions WHERE id = ? LIMIT ?
+```
+
+Set `PAIR_LOGBAR_SHOW_SQL_VALUES=true` only for a controlled local debugging session. Even with that opt-in enabled, values are masked when parameter names or nearby column names suggest sensitive data such as tokens, secrets, passwords, authorization headers, cookies, sessions, SIDs, emails, keys, or hashes.
+
+Pair does not add raw SQL parameters to `db.query` observability spans.
+
+## Configuration
+
+Defaults:
+
+* `PAIR_LOGBAR_SLOW_REQUEST_MS=250`
+* `PAIR_LOGBAR_SLOW_QUERY_MS=20`
+* `PAIR_LOGBAR_QUERY_BUDGET=30`
+* `PAIR_LOGBAR_DUPLICATE_QUERY_BUDGET=3`
+* `PAIR_LOGBAR_MAX_EVENTS=500`
+* `PAIR_LOGBAR_SHOW_SQL_VALUES=false`
+
+## Implementation examples
 
 Track slow operation:
 
@@ -38,7 +77,8 @@ echo \Pair\Helpers\LogBar::getInstance()->render();
 
 ## Notes
 
-* DB layer automatically writes query events to LogBar.
+* DB layer automatically writes safe query events to LogBar.
 * Visibility depends on user permissions and options.
+* AJAX LogBar output remains a compact event list for compatibility and follows the same SQL value hiding defaults.
 
-See also: [Database](Database), [Logger](Logger), [Application](Application).
+See also: [Database](Database), [Logger](Logger), [Application](Application), [Observability](Observability), [Configuration-file](Configuration-file).

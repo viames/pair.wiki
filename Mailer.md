@@ -1,6 +1,6 @@
 # Pair framework: Mailer
 
-`Pair\Helpers\Mailer` is the base abstract mail helper used by concrete providers (SMTP, SES, etc.).
+`Pair\Helpers\Mailer` is the base abstract mail helper used by concrete providers such as SMTP, SES, sendmail, and Resend.
 
 ## Key methods
 
@@ -19,7 +19,7 @@
 
 ## Implementation pattern
 
-Concrete classes like `SmtpMailer`, `AmazonSes`, or `SendMail` implement `send(...)`.
+Concrete classes like `SmtpMailer`, `AmazonSes`, `SendMail`, or `ResendMailer` implement `send(...)`.
 
 ```php
 $mailer = new App\Mail\MyMailer($config);
@@ -29,4 +29,4 @@ $mailer->send([
 ], 'Subject', 'Title', 'Body');
 ```
 
-See also: [SendMail](SendMail), [AmazonSes](AmazonSes), [SmtpMailer](SmtpMailer), [Options](Options).
+See also: [SendMail](SendMail), [AmazonSes](AmazonSes), [SmtpMailer](SmtpMailer), [ResendMailer](ResendMailer), [Options](Options).

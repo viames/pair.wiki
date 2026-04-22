@@ -8,7 +8,9 @@ In addition, it provides a few pragmatic “app-level services” that are used 
 - a **persistent state** stored in browser cookies (useful across redirects);
 - a **toast + modal queue** that survives redirects and is rendered on page load;
 - a collector for **CSS / JS assets** to be printed by the layout template;
-- a lightweight **ActiveRecord object cache** (per request / per process).
+- a lightweight **ActiveRecord object cache** (per request / per process);
+- a process-local [`AdapterRegistry`](AdapterRegistry) for explicitly registered extension adapters;
+- lightweight runtime spans through [`Observability`](Observability) when enabled.
 
 > Pair loads environment variables from `APPLICATION_PATH/.env` through the [`Env`](Env) class.
 
@@ -48,7 +50,7 @@ $app->run();
 1. Forces PHP error reporting to `E_ALL` and enables `display_errors`.
 2. Defines `APPLICATION_PATH` (project root, without trailing slash).
 3. If `.env` is missing and `APPLICATION_PATH/installer/start.php` exists, starts the installer and stops execution.
-4. Loads `.env` via `Env::load()`.
+4. Loads `.env` via `Env::load()`, which caches the normalized environment for the current PHP process.
 5. Defines runtime constants via `defineConstants()`:
    - `PAIR_FOLDER` (Pair folder path relative to `APPLICATION_PATH`)
    - `TEMP_PATH` (temporary directory path)
@@ -59,6 +61,8 @@ $app->run();
 7. Initializes routing via [`Router`](Router) and parses the current route.
 8. If `DB_UTF8=true`, forces `utf8mb4` for database communication.
 9. In web mode (not headless), starts an output buffer (gzip when supported/accepted) and restores queued modals/toasts from cookies.
+
+Pair uses [`FilesystemMetadata`](FilesystemMetadata) during bootstrap to cache module controller file discovery for the current PHP process. If a long-running command or generator creates controller files and then dispatches a request in the same process, clear the related metadata before dispatching.
 
 ---
 
@@ -81,6 +85,7 @@ Runs the current request.
 - Internally, `run()` calls `initializeController()` and then `renderTemplate()`.
 - If the current module matches one of the configured **API modules**, Pair executes the API pipeline and exits without rendering a template.
 - Otherwise Pair initializes the web session when needed, runs the MVC controller, renders the view, and finally renders the selected template unless the app is headless.
+- When observability is enabled, Pair records an `app.run` span for normal web flows and focused spans for API/web controller actions.
 
 ```php
 $app = Application::getInstance();
@@ -110,6 +115,55 @@ Use `bulma` instead when the application layout is based on Bulma.
 
 This affects helpers that already provide framework-aware rendering, such as `Form`, `Pagination`, and `Utilities::showNoDataAlert()`.
 Unsupported values raise an `InvalidArgumentException`.
+Custom UI renderers can be registered through [`UiRenderer`](UiRenderer) before calling this method.
+
+---
+
+### `Application::adapters(): AdapterRegistry`
+
+Returns the process-local adapter registry.
+
+```php
+$payments = $app->adapters()->require('payments', StripeGateway::class);
+```
+
+Adapters are registered manually. Pair does not auto-discover provider packages.
+
+---
+
+### `Application::setAdapter(string $name, object $adapter): static`
+
+Registers or replaces one adapter for a capability.
+
+```php
+use Pair\Core\AdapterKeys;
+
+$app->setAdapter(AdapterKeys::PAYMENTS, $stripeGateway);
+```
+
+---
+
+### `Application::adapter(string $name, ?string $expectedType = null): ?object`
+
+Returns a registered adapter or `null`. When `$expectedType` is provided, Pair verifies the adapter implements that contract.
+
+---
+
+### `Application::hasAdapter(string $name): bool`
+
+Returns whether a capability has a registered adapter.
+
+---
+
+### `Application::registerPlugin(PluginInterface $plugin): static`
+
+Registers one runtime plugin explicitly.
+
+```php
+$app->registerPlugin(new StripePlugin());
+```
+
+Plugins receive the `Application` instance and may register adapters, routes, UI renderers, or runtime configuration. There is no automatic discovery.
 
 ---
 

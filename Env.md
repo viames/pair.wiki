@@ -4,6 +4,7 @@ The `Env` class provides a tiny and predictable way to load **environment variab
 
 - sensible **defaults** (fallback values);
 - automatic **type casting** for booleans and numbers;
+- process-local caching after the first load;
 - a single accessor method to read variables consistently.
 
 This is useful when you want to configure the same Pair application across multiple environments (local, staging, production) without hardcoding values in PHP files.
@@ -67,6 +68,64 @@ Current defaults:
 - `PAIR_SINGLE_SESSION` (bool)
 - `PAIR_AUDIT_ALL` (bool)
 - `PAIR_AUTH_BY_EMAIL` (bool)
+- `PAIR_CACHE_DRIVER` (string)
+- `PAIR_CACHE_PATH` (string)
+- `PAIR_CACHE_PREFIX` (string)
+- `PAIR_CACHE_REDIS_PREFIX` (string)
+- `PAIR_OBSERVABILITY_ENABLED` (bool)
+- `PAIR_OBSERVABILITY_DEBUG_HEADERS` (bool)
+- `PAIR_OBSERVABILITY_TRACE_SAMPLE_RATE` (float)
+- `PAIR_OBSERVABILITY_ERROR_SAMPLE_RATE` (float)
+- `PAIR_OBSERVABILITY_MAX_SPANS` (int)
+- `PAIR_OBSERVABILITY_MAX_EVENTS` (int)
+- `SENTRY_DSN` (string)
+- `SENTRY_ENVIRONMENT` (string)
+- `SENTRY_RELEASE` (string)
+- `SENTRY_TRACES_SAMPLE_RATE` (float)
+- `SENTRY_ERROR_SAMPLE_RATE` (float)
+- `SENTRY_TIMEOUT` (int)
+- `SENTRY_CONNECT_TIMEOUT` (int)
+- `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (string)
+- `OTEL_EXPORTER_OTLP_HEADERS` (string)
+- `OTEL_SERVICE_NAME` (string)
+- `OTEL_SERVICE_VERSION` (string)
+- `OTEL_TIMEOUT` (int)
+- `OTEL_CONNECT_TIMEOUT` (int)
+- `STRIPE_SECRET_KEY` (string)
+- `STRIPE_WEBHOOK_SECRET` (string)
+- `STRIPE_API_VERSION` (string)
+- `OPENAI_API_KEY` (string)
+- `OPENAI_API_BASE_URL` (string)
+- `OPENAI_RESPONSES_MODEL` (string)
+- `OPENAI_EMBEDDINGS_MODEL` (string)
+- `OPENAI_REALTIME_MODEL` (string)
+- `OPENAI_TIMEOUT` (int)
+- `OPENAI_CONNECT_TIMEOUT` (int)
+- `OPENAI_STORE_RESPONSES` (bool)
+- `RESEND_API_KEY` (string)
+- `RESEND_API_BASE_URL` (string)
+- `RESEND_FROM_ADDRESS` (string)
+- `RESEND_FROM_NAME` (string)
+- `RESEND_WEBHOOK_SECRET` (string)
+- `RESEND_TIMEOUT` (int)
+- `RESEND_CONNECT_TIMEOUT` (int)
+- `CLOUDFLARE_TURNSTILE_SITE_KEY` (string)
+- `CLOUDFLARE_TURNSTILE_SECRET_KEY` (string)
+- `CLOUDFLARE_TURNSTILE_VERIFY_URL` (string)
+- `CLOUDFLARE_TURNSTILE_RESPONSE_FIELD` (string)
+- `CLOUDFLARE_TURNSTILE_TIMEOUT` (int)
+- `CLOUDFLARE_TURNSTILE_CONNECT_TIMEOUT` (int)
+- `MEILISEARCH_HOST` (string)
+- `MEILISEARCH_API_KEY` (string)
+- `MEILISEARCH_DEFAULT_INDEX` (string)
+- `MEILISEARCH_TIMEOUT` (int)
+- `MEILISEARCH_CONNECT_TIMEOUT` (int)
+- `MEILISEARCH_SEARCH_LIMIT` (int)
+- `SUPABASE_URL` (string)
+- `SUPABASE_ANON_KEY` (string)
+- `SUPABASE_SERVICE_ROLE_KEY` (string)
+- `SUPABASE_TIMEOUT` (int)
+- `SUPABASE_CONNECT_TIMEOUT` (int)
 - `UTC_DATE` (bool)
 
 > Defaults are intentionally conservative: they make the app run even when `.env` is missing.
@@ -104,6 +163,7 @@ if (Env::get('APP_DEBUG')) {
 ### `Env::fileExists(): bool`
 
 Returns `true` if the `.env` file exists at `Env::FILE`.
+The filesystem check is cached for the current PHP process through [`FilesystemMetadata`](FilesystemMetadata); call `Env::clearCache()` before checking again after creating, deleting, or replacing the `.env` file in the same process.
 
 **Typical usage:**
 
@@ -146,16 +206,33 @@ $foo = Env::get('SOME_UNKNOWN_KEY'); // null
 
 ---
 
-### `Env::load(): void`
+### `Env::clearCache(): void`
+
+Clears the process-local cache used by `Env::fileExists()` and `Env::load()`.
+
+Use this in tests, installers, long-running CLI commands, or deployment scripts that change `.env` and need the same PHP process to inspect the filesystem again.
+
+```php
+use Pair\Core\Env;
+
+Env::clearCache();
+Env::load();
+```
+
+---
+
+### `Env::load(bool $force = false): void`
 
 Loads the `.env` file into `$_ENV`.
 
 Behavior:
 
-1. If `.env` does **not** exist:
+1. If environment values were already loaded and `$force` is `false`:
+   - returns immediately without re-reading `.env`
+2. If `.env` does **not** exist:
    - loads every entry from `Env::DEFAULTS` into `$_ENV`
    - returns immediately
-2. If `.env` exists:
+3. If `.env` exists:
    - reads the file line by line
    - ignores:
      - empty lines
@@ -169,6 +246,14 @@ Behavior:
      - numeric floats -> `(float)`
      - everything else stays as string
    - assigns the final value into `$_ENV[$key]`
+
+Pass `true` to force cache invalidation before loading:
+
+```php
+use Pair\Core\Env;
+
+Env::load(true);
+```
 
 #### Example: type casting
 
@@ -212,7 +297,8 @@ echo Env::get('APP_DEBUG'); // false
 ## Suggested best practices
 
 - Keep secrets (API keys, tokens, DSNs) in `.env` and **out of Git**.
-- Call `Env::load()` once during bootstrap (do not reload repeatedly).
+- Call `Env::load()` once during bootstrap; repeated calls are now cheap and return cached state.
+- Use `Env::load(true)` or `Env::clearCache()` only when the same PHP process intentionally changes `.env`.
 - Use `Env::get()` instead of reading `$_ENV` directly, so defaults always apply.
 - Prefer boolean and numeric values in `.env` when you want type-safe reads.
 

@@ -120,6 +120,8 @@ $app->uiFramework('bulma');
 
 Manual `classForControls(...)`, per-control `class(...)`, and `classForLabels(...)` still work and remain additive.
 
+Framework-specific output is delegated to the active [`UiRenderer`](UiRenderer), so projects can register a custom renderer without changing `Form`.
+
 ### `classForControls(string $class): Form`
 
 Adds a class that is injected on each rendered control.
@@ -590,6 +592,7 @@ These helpers are less central than `printControl()`, `printLabel()`, `values()`
 ## Related pages
 
 * [FormControl](FormControl)
+* [UiRenderer](UiRenderer)
 * [Text](Text)
 * [Select](Select)
 * [Checkbox](Checkbox)

@@ -72,6 +72,10 @@ Supported result options:
 
 Current implementation detail: `load()` normalizes booleans, `null`, and `DateTime` values in bound parameters before execution.
 
+When [`Observability`](Observability) is enabled, database helpers emit `db.query` spans with safe metadata such as SQL operation, result mode, row count, and exception class. Pair does not put raw SQL parameters into span attributes.
+
+Database helpers also write query events to [`LogBar`](LogBar). LogBar renders normalized SQL with placeholders by default and groups query events by fingerprint. Bound values are hidden unless `PAIR_LOGBAR_SHOW_SQL_VALUES=true`, and sensitive values remain masked even with that opt-in enabled.
+
 Example:
 
 ```php
@@ -323,7 +327,7 @@ These methods are not the first ones most modules call, but they are useful when
 ## Important implementation notes
 
 * Database errors are converted into `PairException` or `CriticalException` depending on the failure.
-* Query execution is logged through `LogBar`.
+* Query execution is logged through `LogBar` with normalized SQL by default.
 * `load()` supports richer parameter normalization than `run()`.
 * `iterateDictionary()` is the safest option for large result sets.
 * `insertObject()` returns a boolean, while `updateObject()` returns the affected-row count.

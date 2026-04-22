@@ -25,6 +25,7 @@ return new TextResponse('challenge-token');
 ## Notes
 
 * `send()` sets the `Content-Type` header and the HTTP status code, then prints the text body.
+* When `APP_DEBUG=true` and observability debug headers are enabled, `send()` also emits Pair correlation and trace timing headers.
 * `TextResponse` implements `Pair\Http\ResponseInterface`, so it works with the same runtime dispatch path as `JsonResponse` and `PageResponse`.
 
-See also: [API](API), [ApiController](ApiController), [Controller](Controller), [ApiErrorResponse](ApiErrorResponse).
+See also: [API](API), [ApiController](ApiController), [Controller](Controller), [ResponseInterface](ResponseInterface), [ApiErrorResponse](ApiErrorResponse), [Observability](Observability), [EmptyResponse](EmptyResponse).

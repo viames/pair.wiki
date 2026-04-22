@@ -17,7 +17,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 Application::getInstance()->run();
 ```
 
-This is the preferred default for the stable Pair v3 line.
+This remains the minimal bootstrap for Pair v4 applications too; the explicit v4 changes happen inside controllers, responses, and read models.
 
 ## Common customizations in `index.php`
 
@@ -99,6 +99,7 @@ $app->run();
 * `Application::run()` internally calls `initializeController()` and then `renderTemplate()`.
 * Environment variables are loaded from `APPLICATION_PATH/.env`.
 * API modules and headless execution skip template rendering.
+* Pair v4 actions can return explicit `ResponseInterface` objects such as `PageResponse`, `JsonResponse`, `TextResponse`, and `EmptyResponse`.
 * Keep `index.php` small. Most project-specific behavior belongs in classes, not in bootstrap code.
 
-See also: [Application](Application), [Router](Router), [API](API), [User](User).
+See also: [Application](Application), [Router](Router), [Controller](Controller), [ResponseInterface](ResponseInterface), [API](API), [User](User).

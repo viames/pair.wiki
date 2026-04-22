@@ -11,8 +11,11 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 * [JsonResponse](JsonResponse) for explicit JSON responses
 * [ApiErrorResponse](ApiErrorResponse) for explicit API error responses
 * [TextResponse](TextResponse) for explicit plain-text responses
+* [HttpCache](HttpCache) for explicit ETag, Last-Modified, Cache-Control, and 304 responses
+* [Observability](Observability) for API controller, middleware, response correlation, and timing spans
 * [CrudController](CrudController) for automatic REST resources
 * [CrudResourceConfig](CrudResourceConfig) for typed CRUD config defaults and array compatibility
+* [ReadModel](ReadModel), [RecordMapper](RecordMapper), and [Payload](Payload) for explicit Pair v4 output contracts
 
 ## Core classes
 
@@ -23,8 +26,14 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 * `Pair\Api\RequestData`
 * `Pair\Api\ApiResponse`
 * `Pair\Api\ApiErrorResponse`
+* `Pair\Data\ReadModel`
+* `Pair\Data\MapsFromRecord`
+* `Pair\Data\RecordMapper`
+* `Pair\Data\Payload`
 * `Pair\Http\JsonResponse`
 * `Pair\Http\TextResponse`
+* `Pair\Http\EmptyResponse`
+* `Pair\Http\HttpCache`
 * `Pair\Http\ResponseInterface`
 * `Pair\Api\Middleware` + `Pair\Api\MiddlewarePipeline`
 * `Pair\Api\CorsMiddleware`
@@ -32,6 +41,7 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 * `Pair\Api\Idempotency`
 * `Pair\Api\Resource`
 * `Pair\Api\QueryFilter`
+* `Pair\Core\Observability`
 * `Pair\Api\PasskeyController`
 * `Pair\Services\PasskeyAuth`
 * `Pair\Models\UserPasskey`
@@ -47,12 +57,18 @@ use Pair\Api\ApiController as BaseApiController;
 
 class ApiController extends BaseApiController {
 
+    /**
+     * Initialize API request state and middleware.
+     */
     protected function _init(): void
     {
         // Always keep the base initialization: request + pipeline + default middleware.
         parent::_init();
     }
 
+    /**
+     * Return a minimal health-check response.
+     */
     public function healthAction(): \Pair\Http\ResponseInterface
     {
         // Returns an explicit JSON response.
@@ -64,6 +80,8 @@ class ApiController extends BaseApiController {
 
 `parent::_init()` now initializes the request object, the middleware pipeline, and the default throttle middleware when `PAIR_API_RATE_LIMIT_ENABLED=true`.
 
+When observability is enabled, Pair records `api.controller` and `api.middleware` spans around the API dispatch path. Explicit responses can also expose debug-only correlation and timing headers when `APP_DEBUG=true`.
+
 ## Automatic CRUD with `CrudController`
 
 `CrudController` can register ActiveRecord models and expose REST-style endpoints automatically.
@@ -74,16 +92,22 @@ class ApiController extends BaseApiController {
 namespace App\Modules\Api;
 
 use Pair\Api\CrudController as BaseCrudController;
+use App\Api\ReadModels\FaqReadModel;
 use App\Models\Faq;
 
 class ApiController extends BaseCrudController {
 
+    /**
+     * Register API resources for this module.
+     */
     protected function _init(): void
     {
         parent::_init();
 
-        // Registers one REST resource handled by CrudController.
-        $this->crud('faqs', Faq::class);
+        // Registers one REST resource with an explicit Pair v4 response contract.
+        $this->crud('faqs', Faq::class, [
+            'readModel' => FaqReadModel::class,
+        ]);
     }
 
 }
@@ -96,6 +120,61 @@ Generated endpoints (for `faqs`):
 * `POST /api/faqs`
 * `PUT /api/faqs/{id}` (also `PATCH`)
 * `DELETE /api/faqs/{id}`
+
+The `readModel` entry is the preferred Pair v4 response contract. It keeps public JSON output independent from the persistence model and is also used by OpenAPI generation.
+
+Minimal read-model shape:
+
+```php
+use Pair\Data\ArraySerializableData;
+use Pair\Data\MapsFromRecord;
+use Pair\Data\ReadModel;
+use Pair\Orm\ActiveRecord;
+
+/**
+ * Public FAQ payload used by CrudController responses.
+ */
+final readonly class FaqReadModel implements ReadModel, MapsFromRecord {
+
+    use ArraySerializableData;
+
+    /**
+     * Build the FAQ payload.
+     */
+    public function __construct(
+        public int $id,
+        public string $question,
+        public bool $published
+    ) {}
+
+    /**
+     * Build the FAQ payload from persistence.
+     */
+    public static function fromRecord(ActiveRecord $record): static
+    {
+        return new self(
+            (int)$record->id,
+            (string)$record->question,
+            (bool)$record->published
+        );
+    }
+
+    /**
+     * Export the public FAQ payload.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'question' => $this->question,
+            'published' => $this->published,
+        ];
+    }
+
+}
+```
 
 ## Request and response helpers
 
@@ -171,6 +250,24 @@ return ApiResponse::paginatedResponse($rows, $page, $perPage, $total);
 
 The migrated CRUD v4 path already uses explicit response objects for `GET /api/{slug}`, `GET /api/{slug}/{id}`, `POST /api/{slug}`, `PUT|PATCH /api/{slug}/{id}`, and `DELETE /api/{slug}/{id}` success flows. CRUD media-type, body-shape, missing-id, not-found, conflict, method, and validation failures now also bubble as explicit `ApiErrorResponse` objects on the migrated v4 path.
 
+Read endpoints can opt into HTTP cache validators explicitly:
+
+```php
+use Pair\Http\HttpCache;
+
+$payload = ['id' => 7, 'name' => 'Alice'];
+
+return HttpCache::json(
+	$payload,
+	200,
+	HttpCache::etag($payload),
+	'2026-04-21 10:30:00 UTC',
+	HttpCache::cacheControl(300, 'public')
+);
+```
+
+If the request validators match, `HttpCache::json()` returns `304 Not Modified` through `EmptyResponse`. Keep this explicit per endpoint or per resource policy; do not apply public caching to user-specific or tenant-specific data unless the representation is safe for every recipient.
+
 If you are documenting or implementing a concrete endpoint, keep the method details in the dedicated pages above and use this page as the entry point.
 
 ## Rate limiting
@@ -220,6 +317,9 @@ if (response.status === 429) {
 `ApiController` includes a middleware pipeline.
 
 ```php
+/**
+ * Register middleware for this API controller.
+ */
 protected function _init(): void
 {
     parent::_init();
@@ -232,6 +332,9 @@ protected function _init(): void
 During normal API requests, Pair executes the controller middleware pipeline automatically before the action method runs.
 
 ```php
+/**
+ * Return the current authenticated user payload.
+ */
 public function meAction(): \Pair\Http\ResponseInterface
 {
     // Require an authenticated user after middleware checks.
@@ -248,6 +351,9 @@ Important: the default stack currently mounts the throttle first inside `parent:
 If you need a specific order, override `registerDefaultMiddleware()`.
 
 ```php
+/**
+ * Register middleware in a custom order.
+ */
 protected function registerDefaultMiddleware(): void
 {
     $this->middleware(new \Pair\Api\CorsMiddleware());
@@ -258,6 +364,9 @@ protected function registerDefaultMiddleware(): void
 If you need a second stricter limiter for a specific controller, add another `ThrottleMiddleware` after `parent::_init()`.
 
 ```php
+/**
+ * Add a stricter limiter for this controller.
+ */
 protected function _init(): void
 {
     parent::_init();
@@ -327,6 +436,9 @@ Frontend integration is usually done with `PairPasskey.js`.
 ### Authenticated JSON endpoint with validation
 
 ```php
+/**
+ * Create an authenticated order from a validated JSON payload.
+ */
 public function createOrderAction(): \Pair\Http\ResponseInterface
 {
     $user = $this->requireAuthOrResponse();
@@ -369,6 +481,9 @@ public function createOrderAction(): \Pair\Http\ResponseInterface
 ### Idempotent create endpoint
 
 ```php
+/**
+ * Create a payment with an idempotency guard.
+ */
 public function createPaymentAction(): \Pair\Http\ResponseInterface
 {
     $user = $this->requireAuthOrResponse();

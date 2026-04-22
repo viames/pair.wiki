@@ -24,6 +24,22 @@ Builds create-request schema:
 
 Builds update schema from create schema, with all fields optional.
 
+### `clearCache(?string $modelClass = null): void`
+
+Clears generated schema metadata cached by this `SchemaGenerator` instance.
+
+Invalidate one class:
+
+```php
+$g->clearCache(\App\Orm\Order::class);
+```
+
+Invalidate every cached schema in the generator instance:
+
+```php
+$g->clearCache();
+```
+
 ## Type mapping behavior
 
 Maps MySQL column types to OpenAPI types/formats (integer, number/float, string/date-time, boolean, object, binary).
@@ -59,6 +75,8 @@ $updateSchema = $g->generateUpdateSchema(App\Models\Faq::class, [
 
 * Uses `Database::describeTable()` and model `getBinds()`.
 * Uses `TABLE_KEY` to identify key fields.
+* Caches generated full/create/update schemas per generator instance.
+* Use `clearCache()` in long-running schema export commands that modify model, read-model, or table metadata before generating again.
 
 ## Frequent usage recipes
 
@@ -92,5 +110,6 @@ $update = $g->generateUpdateSchema(\App\Orm\Order::class, [
 * Assuming generated schema enforces all business logic constraints.
 * Using stale DB metadata in environments with unapplied migrations.
 * Forgetting nullable/default semantics when adding custom schema overrides.
+* Reusing the same generator after changing metadata without clearing its cache.
 
 See also: [SpecGenerator](SpecGenerator), [Database](Database), [ActiveRecord](ActiveRecord).

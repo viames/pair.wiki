@@ -24,6 +24,8 @@ Current behavior:
 
 Important implementation detail: `parse()` prints the result directly, it does not return a string.
 
+When [`Observability`](Observability) is enabled, `parse()` records a `template.render` span with the rendered template filename.
+
 ## Built-in placeholders
 
 Mapped from `Application` properties:
@@ -132,4 +134,4 @@ Because `TemplateRenderer` only exposes one public method, most of the useful de
 * Unknown placeholders are removed, not preserved for a second pass.
 * Repeating the same widget placeholder twice in one template currently replaces only the first occurrence.
 
-See also: [Widget](Widget), [Application](Application), [View](View), [Template](Template).
+See also: [Widget](Widget), [Application](Application), [Observability](Observability), [View](View), [Template](Template).
