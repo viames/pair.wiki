@@ -17,6 +17,11 @@ For legacy Pair v3-style modules, also read [Model](Model) and [View](View).
 
 For project bootstrap and environment setup, read [Configuration file](Configuration-file), [htaccess](htaccess), and [Env](Env).
 
+Pair v4 uses two official extension/package terms:
+
+* **Installable Packages** are ZIP/manifest packages for modules, templates, providers, or custom package records, handled by [InstallablePackage](InstallablePackage) and [InstallablePackageRecord](InstallablePackageRecord).
+* **Runtime Extensions** are explicit bootstrap registrations for adapters, services, UI renderers, routes, or integration configuration, handled through [RuntimeExtensionInterface](RuntimeExtensionInterface) and [AdapterRegistry](AdapterRegistry).
+
 ## Development and tests
 
 Pair includes a lightweight PHPUnit suite for framework-level checks.
@@ -57,7 +62,7 @@ Read [User](User) -> [Session](Session) -> [Acl](Acl) -> [Rule](Rule) -> [OAuth2
 
 ### 5) External services and integrations
 
-Start from [Integrations](Integrations), then move to the specific service area you actually need:
+Start from [Integrations](Integrations), then move to the specific service area you actually need. Optional third-party support should use Runtime Extensions and manually registered adapters:
 
 * storage -> [AmazonS3](AmazonS3)
 * maps and geocoding -> [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress)
@@ -76,7 +81,7 @@ Start from [Integrations](Integrations), then move to the specific service area 
 * Data and ORM -> [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [ArraySerializableData](ArraySerializableData), [RecordMapper](RecordMapper), [Payload](Payload), [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection), [JoinClause](JoinClause), [QueryGrammar](QueryGrammar)
 * API stack -> [API](API), [ApiController](ApiController), [Request](Request), [RequestData](RequestData), [ApiResponse](ApiResponse), [ApiErrorResponse](ApiErrorResponse), [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [Middleware](Middleware), [RateLimiter](RateLimiter)
 * Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js), [PwaConfig](PwaConfig), [PwaManifest](PwaManifest)
-* Integrations -> [Integrations](Integrations), [PluginInterface](PluginInterface), [AdapterRegistry](AdapterRegistry), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [AmazonSes](AmazonSes), [ResendMailer](ResendMailer), [StripeGateway](StripeGateway), [OpenAIClient](OpenAIClient), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient), [SupabaseClient](SupabaseClient), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient)
+* Integrations and Runtime Extensions -> [Integrations](Integrations), [RuntimeExtensionInterface](RuntimeExtensionInterface), [AdapterRegistry](AdapterRegistry), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [AmazonSes](AmazonSes), [ResendMailer](ResendMailer), [StripeGateway](StripeGateway), [OpenAIClient](OpenAIClient), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient), [SupabaseClient](SupabaseClient), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient)
 * Security and operations -> [User](User), [Session](Session), [Acl](Acl), [PasskeyAuth](PasskeyAuth), [Schedule](Schedule), [Log](Log), [ErrorLog](ErrorLog), [Observability](Observability), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter)
 * Misc helpers -> [Translator](Translator), [Locale](Locale), [Language](Language), [Country](Country), [DateRange](DateRange), [Markdown](Markdown)
 
@@ -90,7 +95,7 @@ Push, notifications, and passkeys: [PushDispatcher](PushDispatcher), [Subscripti
 
 UI and visual helpers: [UiRenderer](UiRenderer), [SweetAlert](SweetAlert), [IziToast](IziToast), [ChartJs](ChartJs), [ChartJsDataset](ChartJsDataset), [Markdown](Markdown), [AppTrait](AppTrait).
 
-Plugins, templates, and maintenance: [PluginInterface](PluginInterface), [AdapterRegistry](AdapterRegistry), [Plugin](Plugin), [PluginBase](PluginBase), [Module](Module), [Template](Template), [Migration](Migration), [InsightHub](InsightHub), [OAuth2Client](OAuth2Client), [Observability](Observability), [ObservabilityEvent](ObservabilityEvent), [ObservabilityEventAdapter](ObservabilityEventAdapter), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter).
+Installable Packages, templates, and maintenance: [InstallablePackage](InstallablePackage), [InstallablePackageRecord](InstallablePackageRecord), [Module](Module), [Template](Template), [Migration](Migration), [InsightHub](InsightHub), [OAuth2Client](OAuth2Client), [Observability](Observability), [ObservabilityEvent](ObservabilityEvent), [ObservabilityEventAdapter](ObservabilityEventAdapter), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter).
 
 Service integrations: [Integrations](Integrations), [AmazonS3](AmazonS3), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [AmazonSes](AmazonSes), [ResendMailer](ResendMailer), [StripeGateway](StripeGateway), [OpenAIClient](OpenAIClient), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient), [SearchIndexableReadModel](SearchIndexableReadModel), [SupabaseClient](SupabaseClient), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient).
 

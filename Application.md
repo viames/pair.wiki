@@ -9,7 +9,7 @@ In addition, it provides a few pragmatic “app-level services” that are used 
 - a **toast + modal queue** that survives redirects and is rendered on page load;
 - a collector for **CSS / JS assets** to be printed by the layout template;
 - a lightweight **ActiveRecord object cache** (per request / per process);
-- a process-local [`AdapterRegistry`](AdapterRegistry) for explicitly registered extension adapters;
+- a process-local [`AdapterRegistry`](AdapterRegistry) for explicitly registered extension adapters, commonly published by Runtime Extensions;
 - lightweight runtime spans through [`Observability`](Observability) when enabled.
 
 > Pair loads environment variables from `APPLICATION_PATH/.env` through the [`Env`](Env) class.
@@ -155,15 +155,15 @@ Returns whether a capability has a registered adapter.
 
 ---
 
-### `Application::registerPlugin(PluginInterface $plugin): static`
+### `Application::registerRuntimeExtension(RuntimeExtensionInterface $extension): static`
 
-Registers one runtime plugin explicitly.
+Registers one Runtime Extension explicitly.
 
 ```php
-$app->registerPlugin(new StripePlugin());
+$app->registerRuntimeExtension(new StripeExtension());
 ```
 
-Plugins receive the `Application` instance and may register adapters, routes, UI renderers, or runtime configuration. There is no automatic discovery.
+Runtime Extensions receive the `Application` instance and may register adapters, routes, UI renderers, or runtime configuration. There is no automatic discovery.
 
 ---
 

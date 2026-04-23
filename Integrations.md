@@ -2,7 +2,9 @@
 
 Pair supports a broad set of external services without making integrations feel like a separate subsystem bolted onto the framework.
 
-Pair v4 extension packages should register adapters manually through [`PluginInterface`](PluginInterface) and [`AdapterRegistry`](AdapterRegistry). The core does not auto-discover provider packages.
+Pair v4 extension packages should use **Runtime Extensions**: explicit registrations through [`RuntimeExtensionInterface`](RuntimeExtensionInterface) and [`AdapterRegistry`](AdapterRegistry). The core does not auto-discover provider packages.
+
+This is separate from **Installable Packages**, the ZIP/manifest package mechanism used for module, template, provider, and custom package installation through [`InstallablePackage`](InstallablePackage) and [`InstallablePackageRecord`](InstallablePackageRecord).
 
 This area is a plus of the framework, but it should be read as a family of equal capabilities:
 
@@ -128,8 +130,8 @@ This keeps Pair controllers thin and isolates provider-specific behavior where i
 For new optional packages, prefer this shape:
 
 * provider SDK dependency stays in the extension package
-* application bootstrap registers the plugin explicitly
-* the plugin publishes one or more adapters through `Application::setAdapter(...)`
+* application bootstrap registers the Runtime Extension explicitly
+* the Runtime Extension publishes one or more adapters through `Application::setAdapter(...)`
 * API examples return explicit `ResponseInterface` objects
 * secrets are read from `.env` and never logged
 
@@ -137,7 +139,7 @@ For new optional packages, prefer this shape:
 
 * [Home](Home)
 * [API](API)
-* [PluginInterface](PluginInterface)
+* [RuntimeExtensionInterface](RuntimeExtensionInterface)
 * [AdapterRegistry](AdapterRegistry)
 * [Schedule](Schedule)
 * [Request](Request)

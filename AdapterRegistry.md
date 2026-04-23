@@ -4,6 +4,8 @@
 
 It is intentionally small. It is not a dependency injection container and it does not discover services automatically.
 
+It is the adapter store commonly used by **Runtime Extensions**. Runtime Extensions are explicit bootstrap registrations through [`RuntimeExtensionInterface`](RuntimeExtensionInterface), while **Installable Packages** are ZIP/manifest packages handled by [`InstallablePackage`](InstallablePackage) and [`InstallablePackageRecord`](InstallablePackageRecord).
+
 ## Typical usage
 
 ```php
@@ -65,9 +67,9 @@ Removes every registered adapter.
 
 ## Design constraints
 
-- Adapters are registered manually from application bootstrap or a `PluginInterface`.
+- Adapters are registered manually from application bootstrap or a Runtime Extension implementing `RuntimeExtensionInterface`.
 - There is no automatic package discovery.
 - Provider SDKs remain optional and should live in extension packages.
 - Type checks are explicit through the optional `$expectedType` argument.
 
-See also: [Application](Application), [PluginInterface](PluginInterface), [UiRenderer](UiRenderer), [Observability](Observability), [Cache](Cache).
+See also: [Application](Application), [RuntimeExtensionInterface](RuntimeExtensionInterface), [UiRenderer](UiRenderer), [Observability](Observability), [Cache](Cache).

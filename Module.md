@@ -1,12 +1,12 @@
 # Pair framework: Module
 
-`Pair\Models\Module` represents an installable module plugin.
+`Pair\Models\Module` represents an installable module package record.
 
 ## Main methods
 
-* `getBaseFolder(): string`
-* `getPlugin(): Plugin`
-* `storeByPlugin(SimpleXMLElement $options): bool`
+* `getPackageBaseFolder(): string`
+* `getInstallablePackage(): InstallablePackage`
+* `storeFromPackageManifest(SimpleXMLElement $options): bool`
 
 Lifecycle hooks:
 
@@ -19,14 +19,14 @@ Lifecycle hooks:
 $module = \Pair\Models\Module::findById($id);
 
 if ($module && $module->isCompatibleWithApp()) {
-    $plugin = $module->getPlugin();
-    // use plugin metadata or install/update helpers
+    $package = $module->getInstallablePackage();
+    // use package metadata or download helpers
 }
 ```
 
 ## Notes
 
-* Extends `PluginBase`, so it inherits compatibility checks.
-* Integrates with plugin manifest options when storing.
+* Extends `InstallablePackageRecord`, so it inherits compatibility checks.
+* Integrates with package manifest options when storing.
 
-See also: [Plugin](Plugin), [PluginBase](PluginBase), [Template](Template).
+See also: [InstallablePackage](InstallablePackage), [InstallablePackageRecord](InstallablePackageRecord), [Template](Template).

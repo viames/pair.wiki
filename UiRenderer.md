@@ -32,7 +32,7 @@ UiTheme::registerRenderer(new TailwindRenderer());
 Application::getInstance()->uiFramework('tailwind');
 ```
 
-Renderers can be registered directly in bootstrap code or by a manual [`PluginInterface`](PluginInterface).
+Renderers can be registered directly in bootstrap code or by a manual [`RuntimeExtensionInterface`](RuntimeExtensionInterface).
 
 ## What renderers own
 

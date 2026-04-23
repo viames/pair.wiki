@@ -1,22 +1,22 @@
 # Pair framework: Template
 
-`Pair\Models\Template` manages installed application templates/themes as plugins.
+`Pair\Models\Template` manages installed application templates/themes as package records.
 
 ## Main methods
 
 * `getDefault(): ?Template`
-* `getPluginByName(string $name): ?Template`
+* `getByName(string $name): ?Template`
 * `getPath()`
-* `getBaseFolder(): string`
+* `getPackageBaseFolder(): string`
 * `getStyleFile(string $styleName): string`
-* `getPlugin(): Plugin`
-* `pluginExists(string $name): bool`
+* `getInstallablePackage(): InstallablePackage`
+* `packageRecordExists(string $name): bool`
 * `setBase(string $templateName): void`
-* `storeByPlugin(SimpleXMLElement $options): bool`
+* `storeFromPackageManifest(SimpleXMLElement $options): bool`
 
 Lifecycle hook:
 
-* `beforeDelete()` removes template plugin folder.
+* `beforeDelete()` removes the template package folder.
 
 ## Implementation example
 
@@ -33,4 +33,4 @@ Switch base template for derived template:
 $template->setBase('default');
 ```
 
-See also: [TemplateRenderer](TemplateRenderer), [Plugin](Plugin), [Application](Application).
+See also: [TemplateRenderer](TemplateRenderer), [InstallablePackage](InstallablePackage), [Application](Application).

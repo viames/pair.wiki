@@ -1,0 +1,50 @@
+# Pair framework: RuntimeExtensionInterface
+
+`Pair\Core\RuntimeExtensionInterface` is the minimal runtime contract for Pair v4 extension packages.
+
+The official name for this extension style is **Runtime Extension**.
+
+It is separate from **Installable Packages**, the ZIP/manifest package installer classes `Pair\Packages\InstallablePackage` and `Pair\Packages\InstallablePackageRecord`.
+
+## Contract
+
+```php
+namespace Pair\Core;
+
+interface RuntimeExtensionInterface {
+    public function register(Application $app): void;
+}
+```
+
+## Manual registration
+
+Runtime Extensions are registered explicitly from application bootstrap:
+
+```php
+use Pair\Core\Application;
+
+$app = Application::getInstance();
+$app->registerRuntimeExtension(new StripeExtension());
+```
+
+There is no automatic discovery, no mandatory manifest, and no dependency injection container.
+
+## Example extension
+
+```php
+use Pair\Core\AdapterKeys;
+use Pair\Core\Application;
+use Pair\Core\RuntimeExtensionInterface;
+
+final class StripeExtension implements RuntimeExtensionInterface {
+
+    public function register(Application $app): void {
+        $app->setAdapter(AdapterKeys::PAYMENTS, new StripeGateway());
+    }
+
+}
+```
+
+Runtime Extensions may register adapters, routes, UI renderers, or runtime configuration. Required behavior must live in code and configuration, not in comments or docblocks.
+
+See also: [Application](Application), [AdapterRegistry](AdapterRegistry), [InstallablePackage](InstallablePackage), [InstallablePackageRecord](InstallablePackageRecord), [UiRenderer](UiRenderer).

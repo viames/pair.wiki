@@ -326,7 +326,7 @@ These methods are not the first ones most modules call, but they are useful when
 
 ## Important implementation notes
 
-* Database errors are converted into `PairException` or `CriticalException` depending on the failure.
+* Database errors are converted into `PairException` or `CriticalException` depending on the failure. Duplicate keys map to `DUPLICATE_ENTRY`, foreign key violations map to `FOREIGN_KEY_CONSTRAINT`, and missing databases/tables or lost MySQL connections escalate as critical errors. Generic `HY000` query errors stay recoverable unless the MySQL driver code identifies a critical infrastructure failure.
 * Query execution is logged through `LogBar` with normalized SQL by default.
 * `load()` supports richer parameter normalization than `run()`.
 * `iterateDictionary()` is the safest option for large result sets.

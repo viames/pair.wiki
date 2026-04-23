@@ -19,6 +19,8 @@ Application::getInstance()->run();
 
 This remains the minimal bootstrap for Pair v4 applications too; the explicit v4 changes happen inside controllers, responses, and read models.
 
+Pair v4 bootstrap code may also register **Runtime Extensions** explicitly. Runtime Extensions use `RuntimeExtensionInterface` and `AdapterRegistry` for optional adapters, services, UI renderers, routes, or integration configuration. They are separate from **Installable Packages**, the ZIP/manifest packages used for modules, templates, providers, and custom package records.
+
 ## Common customizations in `index.php`
 
 ### Register guest actions explicitly
@@ -46,6 +48,20 @@ If your app extends `Pair\Models\User`, register it before `run()`:
 
 ```php
 $app->setUserClass(\App\Models\User::class);
+```
+
+### Register runtime extensions and adapters
+
+Use `registerRuntimeExtension(...)` when an optional integration packages its setup behind `RuntimeExtensionInterface`:
+
+```php
+$app->registerRuntimeExtension(new StripeExtension());
+```
+
+Use `setAdapter(...)` directly when the bootstrap owns the adapter instance:
+
+```php
+$app->setAdapter(\Pair\Core\AdapterKeys::PAYMENTS, $stripeGateway);
 ```
 
 ### Headless mode for CLI or background scripts
@@ -87,6 +103,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $app = Application::getInstance();
 
 $app->setUserClass(\App\Models\User::class);
+$app->registerRuntimeExtension(new StripeExtension());
 $app->guestModule('public', ['status', 'ping']);
 $app->guestModule('oauth2', ['login', 'callback']);
 $app->setApiModules(['api', 'v1']);
@@ -102,4 +119,4 @@ $app->run();
 * Pair v4 actions can return explicit `ResponseInterface` objects such as `PageResponse`, `JsonResponse`, `TextResponse`, and `EmptyResponse`.
 * Keep `index.php` small. Most project-specific behavior belongs in classes, not in bootstrap code.
 
-See also: [Application](Application), [Router](Router), [Controller](Controller), [ResponseInterface](ResponseInterface), [API](API), [User](User).
+See also: [Application](Application), [RuntimeExtensionInterface](RuntimeExtensionInterface), [AdapterRegistry](AdapterRegistry), [Router](Router), [Controller](Controller), [ResponseInterface](ResponseInterface), [API](API), [User](User).
