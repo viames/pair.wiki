@@ -117,6 +117,23 @@ OPENAI_TIMEOUT=30
 OPENAI_CONNECT_TIMEOUT=5
 OPENAI_STORE_RESPONSES=false
 
+# gemini (optional)
+GEMINI_API_KEY=
+GEMINI_API_BASE_URL="https://generativelanguage.googleapis.com/v1beta"
+GEMINI_GENERATION_MODEL=gemini-2.5-flash
+GEMINI_EMBEDDINGS_MODEL=gemini-embedding-2
+GEMINI_TIMEOUT=30
+GEMINI_CONNECT_TIMEOUT=5
+
+# claude (optional)
+CLAUDE_API_KEY=
+CLAUDE_API_BASE_URL="https://api.anthropic.com/v1"
+CLAUDE_MESSAGES_MODEL=claude-sonnet-4-5
+CLAUDE_API_VERSION=2023-06-01
+CLAUDE_MAX_TOKENS=1024
+CLAUDE_TIMEOUT=30
+CLAUDE_CONNECT_TIMEOUT=5
+
 # resend (optional)
 RESEND_API_KEY=
 RESEND_API_BASE_URL="https://api.resend.com"
@@ -400,6 +417,36 @@ Notes:
 * `OPENAI_API_KEY` is required only when using [`OpenAIClient`](OpenAIClient) outbound calls
 * `OPENAI_STORE_RESPONSES=false` keeps Responses API calls privacy-first by default
 * `OPENAI_RESPONSES_MODEL`, `OPENAI_EMBEDDINGS_MODEL`, and `OPENAI_REALTIME_MODEL` can be changed per application or per request
+
+### Gemini
+
+* `GEMINI_API_KEY`
+* `GEMINI_API_BASE_URL`
+* `GEMINI_GENERATION_MODEL`
+* `GEMINI_EMBEDDINGS_MODEL`
+* `GEMINI_TIMEOUT`
+* `GEMINI_CONNECT_TIMEOUT`
+
+Notes:
+
+* `GEMINI_API_KEY` is required only when using [`GeminiClient`](GeminiClient) outbound calls
+* `GEMINI_GENERATION_MODEL` and `GEMINI_EMBEDDINGS_MODEL` can be changed per application or per request
+
+### Claude
+
+* `CLAUDE_API_KEY`
+* `CLAUDE_API_BASE_URL`
+* `CLAUDE_MESSAGES_MODEL`
+* `CLAUDE_API_VERSION`
+* `CLAUDE_MAX_TOKENS`
+* `CLAUDE_TIMEOUT`
+* `CLAUDE_CONNECT_TIMEOUT`
+
+Notes:
+
+* `CLAUDE_API_KEY` is required only when using [`ClaudeClient`](ClaudeClient) outbound calls
+* `CLAUDE_API_VERSION` configures the required Anthropic API version header
+* `CLAUDE_MAX_TOKENS` is the default output cap when callers omit `max_tokens`
 
 ### Resend
 

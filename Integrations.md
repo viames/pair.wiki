@@ -75,6 +75,10 @@ Not every external service needs all three layers. Some integrations are natural
 
 * [OpenAIClient](OpenAIClient)
   Optional AI client for Responses API calls, embeddings, and Realtime client secrets.
+* [GeminiClient](GeminiClient)
+  Optional AI client for Gemini native `generateContent` calls, chat-style transcripts, and embeddings.
+* [ClaudeClient](ClaudeClient)
+  Optional AI client for Claude Messages API calls and chat-style transcripts.
 
 ### Anti-bot
 
