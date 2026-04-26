@@ -215,13 +215,13 @@ if ($s3->exists($key)) {
 }
 ```
 
-### Integrate with `Upload`
+### Integrate with `UploadedFile`
 
 ```php
-use Pair\Helpers\Upload;
+use Pair\Http\UploadedFile;
 
-$upload = new Upload('attachment');
-$upload->saveS3('tickets/42/attachment.pdf', $s3);
+$upload = UploadedFile::fromGlobals('attachment');
+$upload->putToS3('tickets/42/attachment.pdf', $s3);
 ```
 
 ### Cleanup old prefix
@@ -291,7 +291,7 @@ try {
 
 ## Related pages
 
-* [Upload](Upload)
+* [UploadedFile](UploadedFile)
 * [File](File)
 * [AmazonSes](AmazonSes)
 * [Configuration-file](Configuration-file)

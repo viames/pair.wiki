@@ -52,6 +52,7 @@ The upgrader skips `.git`, `node_modules`, `vendor`, and `tests` folders so it u
 - `ActiveRecord::html()` usage
 - `reload()` flows
 - Runtime Extension classes whose class name still ends with `Plugin`; rename the class and file manually when autoloading permits it
+- legacy `Pair\Helpers\Upload` usage; migrate manually to `Pair\Http\UploadedFile`
 
 These cases need manual migration because they depend on application-specific state and layout intent.
 The upgrader is conservative on purpose: it rewrites only low-risk patterns and reports the rest explicitly.
@@ -165,6 +166,7 @@ final class User extends \Pair\Orm\ActiveRecord {
 4. refine the generated `*PageState` skeleton classes by replacing `mixed` with concrete application types
 5. update layouts to read from the typed `$state` object
 6. update API resources from legacy `resource` adapters to `readModel` classes
+7. replace `Pair\Helpers\Upload` with `Pair\Http\UploadedFile::fromGlobals($fieldName)`, then use `moveTo(...)` for local storage or `putToS3(...)` for S3 storage
 
 ### Validation
 
@@ -175,4 +177,4 @@ After the migration:
 - hit one JSON route using the new `readModel` path
 - run `scripts/benchmark-v4.php` to compare common-path costs
 
-See also: [Pair-v4-Design](Pair-v4-Design), [Controller](Controller), [Input](Input), [ReadModel](ReadModel), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [Generator](Generator).
+See also: [Pair-v4-Design](Pair-v4-Design), [Controller](Controller), [Input](Input), [UploadedFile](UploadedFile), [ReadModel](ReadModel), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [Generator](Generator).

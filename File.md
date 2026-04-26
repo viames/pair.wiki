@@ -1,6 +1,6 @@
 # Pair framework: File
 
-`Pair\Html\FormControls\File` renders file upload inputs and provides MIME-category helpers.
+`Pair\Html\FormControls\File` renders file upload inputs and uses the shared `Pair\Http\FileMediaType` MIME-category registry.
 
 ## Methods
 
@@ -13,12 +13,13 @@
 
 ## MIME categories
 
-Built-in categories in `File::MIME_TYPES`:
+Built-in categories from `Pair\Http\FileMediaType`:
 
 * `audio`
 * `binary`
 * `csv`
 * `document`
+* `flash`
 * `image`
 * `pdf`
 * `presentation`
@@ -63,4 +64,4 @@ $category = \Pair\Html\FormControls\File::mimeCategory('application/pdf');
 
 The `accept` attribute helps UX but does not replace server-side upload validation.
 
-See also: [FormControl](FormControl), [Upload](Upload), [Image](Image).
+See also: [FormControl](FormControl), [UploadedFile](UploadedFile), [FileMediaType](FileMediaType), [Image](Image).

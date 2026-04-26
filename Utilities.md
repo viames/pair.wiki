@@ -57,4 +57,4 @@ Utilities::jsonResponse(['saved' => true], 201);
 * JSON helpers are commonly used by API and AJAX exception flows.
 * `showNoDataAlert()` follows the UI framework selected through `Application::uiFramework()`: native `<div role="alert">` by default, Bootstrap alerts when `bootstrap` is selected, and Bulma notifications when `bulma` is selected.
 
-See also: [ApiResponse](ApiResponse), [Request](Request), [Upload](Upload).
+See also: [ApiResponse](ApiResponse), [Request](Request), [UploadedFile](UploadedFile).

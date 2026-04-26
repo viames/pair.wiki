@@ -46,7 +46,7 @@ Start from [Generator](Generator) when creating new Pair v4 files.
 
 ### 1) Bootstrap and request lifecycle
 
-Read [index.php](index) -> [Application](Application) -> [Router](Router) -> [Controller](Controller) -> [Input](Input) -> [PageResponse](PageResponse) -> [ResponseInterface](ResponseInterface).
+Read [index.php](index) -> [Application](Application) -> [Router](Router) -> [Controller](Controller) -> [Input](Input) -> [UploadedFile](UploadedFile) -> [PageResponse](PageResponse) -> [ResponseInterface](ResponseInterface).
 
 ### 2) Build a classic CRUD module
 
@@ -76,8 +76,8 @@ Start from [Integrations](Integrations), then move to the specific service area 
 ## Navigation tree
 
 * Pair framework
-* Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Input](Input), [ResponseInterface](ResponseInterface), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [TextResponse](TextResponse), [EmptyResponse](EmptyResponse), [Model](Model), [View](View), [Generator](Generator)
-* Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [UiRenderer](UiRenderer), [TemplateRenderer](TemplateRenderer), [Classes folder](Classes-folder)
+* Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Input](Input), [UploadedFile](UploadedFile), [FileMediaType](FileMediaType), [ResponseInterface](ResponseInterface), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [TextResponse](TextResponse), [EmptyResponse](EmptyResponse), [Model](Model), [View](View), [Generator](Generator)
+* Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [File](File), [UiRenderer](UiRenderer), [TemplateRenderer](TemplateRenderer), [Classes folder](Classes-folder)
 * Data and ORM -> [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [ArraySerializableData](ArraySerializableData), [RecordMapper](RecordMapper), [Payload](Payload), [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection), [JoinClause](JoinClause), [QueryGrammar](QueryGrammar)
 * API stack -> [API](API), [ApiController](ApiController), [Request](Request), [RequestData](RequestData), [ApiResponse](ApiResponse), [ApiErrorResponse](ApiErrorResponse), [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [Middleware](Middleware), [RateLimiter](RateLimiter)
 * Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js), [PwaConfig](PwaConfig), [PwaManifest](PwaManifest)
@@ -87,7 +87,7 @@ Start from [Integrations](Integrations), then move to the specific service area 
 
 ## Topic hubs
 
-Pair v4 explicit contracts: [Input](Input), [ResponseInterface](ResponseInterface), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [RecordMapper](RecordMapper), [Payload](Payload).
+Pair v4 explicit contracts: [Input](Input), [UploadedFile](UploadedFile), [FileMediaType](FileMediaType), [ResponseInterface](ResponseInterface), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [RecordMapper](RecordMapper), [Payload](Payload).
 
 API hardening and consistency: [Middleware](Middleware), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [Idempotency](Idempotency), [QueryFilter](QueryFilter), [Resource](Resource).
 
