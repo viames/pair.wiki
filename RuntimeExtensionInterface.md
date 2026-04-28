@@ -12,6 +12,9 @@ It is separate from **Installable Packages**, the ZIP/manifest package installer
 namespace Pair\Core;
 
 interface RuntimeExtensionInterface {
+    /**
+     * Register runtime services, adapters, routes, renderers, or configuration.
+     */
     public function register(Application $app): void;
 }
 ```
@@ -38,8 +41,31 @@ use Pair\Core\RuntimeExtensionInterface;
 
 final class StripeExtension implements RuntimeExtensionInterface {
 
+    /**
+     * Register Stripe as the application payments adapter.
+     */
     public function register(Application $app): void {
         $app->setAdapter(AdapterKeys::PAYMENTS, new StripeGateway());
+    }
+
+}
+```
+
+## AI adapter example
+
+```php
+use Pair\Core\AdapterKeys;
+use Pair\Core\Application;
+use Pair\Core\RuntimeExtensionInterface;
+use Pair\Services\GeminiClient;
+
+final class GeminiExtension implements RuntimeExtensionInterface {
+
+    /**
+     * Register Gemini as the application AI adapter.
+     */
+    public function register(Application $app): void {
+        $app->setAdapter(AdapterKeys::AI, new GeminiClient());
     }
 
 }

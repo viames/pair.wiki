@@ -34,7 +34,9 @@ Returns whether a MIME type or extension belongs to a specific category. Use thi
 * `video`
 * `zip`
 
-## Example
+## Examples
+
+### Category lookup
 
 ```php
 use Pair\Http\FileMediaType;
@@ -46,6 +48,20 @@ $acceptValues = FileMediaType::categoryTypes('image');
 
 if (FileMediaType::matchesCategory('text/plain', 'csv')) {
     // Accept CSV files detected by servers as text/plain.
+}
+```
+
+### Upload category validation
+
+```php
+use Pair\Http\FileMediaType;
+use Pair\Http\UploadedFile;
+
+$upload = UploadedFile::fromGlobals('attachment');
+$mediaType = $upload->mediaType();
+
+if (!is_string($mediaType) || !FileMediaType::matchesCategory($mediaType, 'document')) {
+    throw new \RuntimeException('Attachment must be a document.');
 }
 ```
 

@@ -23,21 +23,33 @@ Use it when creating installable domain models that are tied to package manifest
 ```php
 final class CustomModule extends \Pair\Packages\InstallablePackageRecord {
 
+    /**
+     * Return the folder where this module package installs its files.
+     */
     public function getPackageBaseFolder(): string
     {
-        return APP_PATH . '/modules/custom';
+        return APPLICATION_PATH . '/modules/custom';
     }
 
+    /**
+     * Build the installer object for this package record.
+     */
     public function getInstallablePackage(): \Pair\Packages\InstallablePackage
     {
         return new \Pair\Packages\InstallablePackage();
     }
 
+    /**
+     * Check whether a package record with this name already exists.
+     */
     public static function packageRecordExists(string $name): bool
     {
         return false;
     }
 
+    /**
+     * Store package-specific values read from manifest options.
+     */
     public function storeFromPackageManifest(\SimpleXMLElement $options): bool
     {
         return $this->store();
@@ -51,7 +63,7 @@ final class CustomModule extends \Pair\Packages\InstallablePackageRecord {
 $module = \Pair\Models\Module::find($id);
 
 if ($module && !$module->isCompatibleWithApp()) {
-    throw new RuntimeException('Package is not compatible with this app version');
+    throw new \RuntimeException('Package is not compatible with this app version');
 }
 ```
 

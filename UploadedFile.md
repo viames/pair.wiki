@@ -88,4 +88,16 @@ if ('image' !== $upload->mediaCategory()) {
 }
 ```
 
+Upload error handling:
+
+```php
+$upload = UploadedFile::fromGlobals('avatar');
+
+if (!$upload->isOk()) {
+    throw new \RuntimeException($upload->errorMessage() ?? 'Upload failed.');
+}
+
+$checksum = $upload->checksum('sha256');
+```
+
 See also: [FileMediaType](FileMediaType), [AmazonS3](AmazonS3), [File](File), [Form](Form).

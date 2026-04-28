@@ -25,7 +25,7 @@ Use `InstallablePackage` when installing or downloading module, template, provid
 $package = new \Pair\Packages\InstallablePackage();
 
 if (!$package->installArchive('my-module.zip')) {
-    throw new RuntimeException('Package installation failed');
+    throw new \RuntimeException('Package installation failed');
 }
 ```
 
@@ -38,6 +38,23 @@ $package->version = '1.2.0';
 $package->downloadArchive();
 
 $ok = $package->installArchive('my-module-1.2.0.zip');
+```
+
+### Manifest generation
+
+```php
+$package = new \Pair\Packages\InstallablePackage(
+    'Module',
+    'customer-portal',
+    '1.2.0',
+    '2026-04-23',
+    '4.0',
+    APPLICATION_PATH . '/modules/customer-portal'
+);
+
+if (!$package->writeManifestFile()) {
+    throw new \RuntimeException('Package manifest could not be written.');
+}
 ```
 
 ## Common pitfalls

@@ -34,7 +34,7 @@ The rendered LogBar includes:
 * Events view with the chronological event list
 * Vanilla-JS search and filters for text, event type, queries, warnings/errors, and duplicate query groups
 
-The header shows route/action when available, total request time, DB time and percentage, query count, peak memory, warning/error counts, and the Pair observability correlation ID.
+The header separates runtime context from performance metrics. The title area shows route/action when available, application environment, active UI framework, the current Bootstrap or Bulma breakpoint when one of those UI frameworks is selected, and a copyable Pair observability correlation ID. The metric row shows total request time, DB time and percentage, query count, peak memory, and warning/error counts.
 
 ## SQL safety
 
