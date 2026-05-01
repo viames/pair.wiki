@@ -42,6 +42,8 @@ Not every external service needs all three layers. Some integrations are natural
 
 ### Maps, geocoding, and places
 
+* [OpenStreetMap](OpenStreetMap)
+  Browser-side helper and bundled asset for dependency-free marker maps using OpenStreetMap tiles.
 * [GoogleMaps](GoogleMaps)
   Browser-side helper for loading Pair's Google Maps assets and frontend integration.
 * [GoogleMapsClient](GoogleMapsClient)
