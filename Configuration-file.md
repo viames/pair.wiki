@@ -466,6 +466,7 @@ Notes:
 
 ### Cloudflare Turnstile
 
+* `PAIR_HUMAN_CHALLENGE_PROVIDER`
 * `CLOUDFLARE_TURNSTILE_SITE_KEY`
 * `CLOUDFLARE_TURNSTILE_SECRET_KEY`
 * `CLOUDFLARE_TURNSTILE_VERIFY_URL`
@@ -475,10 +476,26 @@ Notes:
 
 Notes:
 
+* `PAIR_HUMAN_CHALLENGE_PROVIDER` can be `auto`, `turnstile`, `recaptcha`, `captcha`, or `none`
 * `CLOUDFLARE_TURNSTILE_SITE_KEY` is used by [`CloudflareTurnstile`](CloudflareTurnstile) to render browser widgets
 * `CLOUDFLARE_TURNSTILE_SECRET_KEY` is required only for server-side token validation
 * `CLOUDFLARE_TURNSTILE_RESPONSE_FIELD` defaults to the standard Turnstile field posted by implicit widgets
 * Turnstile works independently from Cloudflare CDN usage
+
+### Google reCAPTCHA
+
+* `GOOGLE_RECAPTCHA_SITE_KEY`
+* `GOOGLE_RECAPTCHA_SECRET_KEY`
+* `GOOGLE_RECAPTCHA_VERIFY_URL`
+* `GOOGLE_RECAPTCHA_RESPONSE_FIELD`
+* `GOOGLE_RECAPTCHA_TIMEOUT`
+* `GOOGLE_RECAPTCHA_CONNECT_TIMEOUT`
+
+Notes:
+
+* `GOOGLE_RECAPTCHA_SITE_KEY` is used by [`HumanChallenge`](HumanChallenge) to render CAPTCHA widgets when `PAIR_HUMAN_CHALLENGE_PROVIDER=recaptcha` or `captcha`
+* `GOOGLE_RECAPTCHA_SECRET_KEY` is required only for server-side token validation
+* `GOOGLE_RECAPTCHA_RESPONSE_FIELD` defaults to the standard `g-recaptcha-response` field posted by reCAPTCHA widgets
 
 ### Meilisearch
 

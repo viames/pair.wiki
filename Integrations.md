@@ -84,8 +84,12 @@ Not every external service needs all three layers. Some integrations are natural
 
 ### Anti-bot
 
+* [HumanChallenge](HumanChallenge)
+  Provider-neutral anti-bot helper for Pair forms. It can select Cloudflare Turnstile or Google reCAPTCHA from configuration and exposes one rendering and validation API.
 * [CloudflareTurnstile](CloudflareTurnstile)
   Optional Turnstile helper for browser widgets and server-side token validation on public forms and API writes.
+* [GoogleRecaptcha](HumanChallenge)
+  Optional Google reCAPTCHA helper used by HumanChallenge when the CAPTCHA provider is selected.
 
 ### Search
 
