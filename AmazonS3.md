@@ -24,7 +24,7 @@ The service validates dependencies at runtime and throws `PairException` with `E
 ## Constructor
 
 ```php
-new AmazonS3(string $key, string $secret, string $region, string $bucket)
+new AmazonS3(string $key, string $secret, string $region, string $bucket, array $options = [])
 ```
 
 Parameters:
@@ -33,6 +33,7 @@ Parameters:
 * `secret`: AWS secret access key
 * `region`: bucket region (for example `eu-west-1`)
 * `bucket`: bucket name
+* `options`: optional AWS SDK client options for S3-compatible providers
 
 ## Configuration pattern
 
@@ -46,6 +47,8 @@ AWS_S3_KEY=
 AWS_S3_SECRET=
 AWS_S3_REGION=eu-west-1
 AWS_S3_BUCKET=my-app-bucket
+AWS_S3_ENDPOINT=
+AWS_S3_PATH_STYLE=true
 ```
 
 ```php
@@ -56,9 +59,22 @@ $s3 = new AmazonS3(
     (string)Env::get('AWS_S3_KEY'),
     (string)Env::get('AWS_S3_SECRET'),
     (string)Env::get('AWS_S3_REGION'),
-    (string)Env::get('AWS_S3_BUCKET')
+    (string)Env::get('AWS_S3_BUCKET'),
+    [
+        'endpoint' => (string)Env::get('AWS_S3_ENDPOINT'),
+        'use_path_style_endpoint' => (bool)Env::get('AWS_S3_PATH_STYLE'),
+    ]
 );
 ```
+
+Supported option keys:
+
+* `endpoint`: custom endpoint for S3-compatible providers
+* `use_path_style_endpoint`: enables path-style bucket addressing
+* `bucket_endpoint`: tells the AWS SDK that the endpoint already includes the bucket
+* `signature_version`: overrides AWS SDK signature version
+
+These options make providers such as Aruba Object Storage usable without replacing the Pair service wrapper.
 
 ## API reference
 

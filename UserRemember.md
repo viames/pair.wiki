@@ -9,7 +9,8 @@
 Behavior:
 
 * deletes stale remember-me rows older than 1 month
-* joins `users_remembers` and `users`
+* hashes the plain cookie token before lookup and still accepts legacy plain-token rows during migration
+* joins `user_remembers` and `users`
 * returns matching user model or `null`
 
 ## Implementation example

@@ -16,6 +16,7 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 * [CrudController](CrudController) for automatic REST resources
 * [CrudResourceConfig](CrudResourceConfig) for typed CRUD config defaults and array compatibility
 * [ReadModel](ReadModel), [RecordMapper](RecordMapper), and [Payload](Payload) for explicit Pair v4 output contracts
+* [Mobile iOS stack](Mobile-iOS-stack) and [Mobile Android stack](Mobile-Android-stack) for native clients built around Pair API contracts
 
 ## Core classes
 

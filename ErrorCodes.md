@@ -25,6 +25,6 @@ This keeps error-handling behavior deterministic across framework layers.
 * avoid magic numbers in throws/replies
 * keep application-specific codes separate from framework-level constants
 
-Integration-specific constants include errors such as `STRIPE_ERROR`, `GOOGLE_MAPS_ERROR`, `WHATSAPP_ERROR`, `OPENAI_ERROR`, `GEMINI_ERROR`, `CLAUDE_ERROR`, `RESEND_ERROR`, `CLOUDFLARE_TURNSTILE_ERROR`, `MEILISEARCH_ERROR`, `SENTRY_ERROR`, `OPENTELEMETRY_ERROR`, and `SUPABASE_ERROR`.
+Integration-specific constants include errors such as `STRIPE_ERROR`, `GOOGLE_MAPS_ERROR`, `WHATSAPP_ERROR`, `OPENAI_ERROR`, `GEMINI_ERROR`, `CLAUDE_ERROR`, `RESEND_ERROR`, `SOCIAL_AUTH_ERROR`, `CLOUDFLARE_TURNSTILE_ERROR`, `GOOGLE_RECAPTCHA_ERROR`, `HUMAN_CHALLENGE_ERROR`, `MEILISEARCH_ERROR`, `SENTRY_ERROR`, `OPENTELEMETRY_ERROR`, and `SUPABASE_ERROR`.
 
 See also: [PairException](PairException), [CriticalException](CriticalException), [AppException](AppException), [ApiException](ApiException).

@@ -4,13 +4,14 @@ The `Application` class is the **core singleton** of Pair. It is responsible for
 
 In addition, it provides a few pragmatic “app-level services” that are used everywhere in Pair applications:
 
-- a small **in-memory state** (for the current request);
-- a **persistent state** stored in browser cookies (useful across redirects);
-- a **toast + modal queue** that survives redirects and is rendered on page load;
-- a collector for **CSS / JS assets** to be printed by the layout template;
-- a lightweight **ActiveRecord object cache** (per request / per process);
-- a process-local [`AdapterRegistry`](AdapterRegistry) for explicitly registered extension adapters, commonly published by Runtime Extensions;
-- lightweight runtime spans through [`Observability`](Observability) when enabled.
+- a small **in-memory state** (for the current request)
+- a **persistent state** stored in browser cookies (useful across redirects)
+- a **toast + modal queue** that survives redirects and is rendered on page load
+- a collector for **CSS / JS assets** to be printed by the layout template
+- a lightweight **ActiveRecord object cache** (per request / per process)
+- app-scoped native PHP session cookie configuration
+- a process-local [`AdapterRegistry`](AdapterRegistry) for explicitly registered extension adapters, commonly published by Runtime Extensions
+- lightweight runtime spans through [`Observability`](Observability) when enabled
 
 > Pair loads environment variables from `APPLICATION_PATH/.env` through the [`Env`](Env) class.
 
@@ -60,7 +61,15 @@ $app->run();
 6. Registers Pair error/exception handlers via [`Logger`](Logger).
 7. Initializes routing via [`Router`](Router) and parses the current route.
 8. If `DB_UTF8=true`, forces `utf8mb4` for database communication.
-9. In web mode (not headless), starts an output buffer (gzip when supported/accepted) and restores queued modals/toasts from cookies.
+9. In web mode (not headless), starts an output buffer and restores queued modals/toasts from cookies.
+
+Origin gzip uses `PAIR_ORIGIN_GZIP`:
+
+* `auto` starts `ob_gzhandler` only when the client accepts gzip and Pair does not detect an edge compression layer such as Cloudflare
+* `on` starts `ob_gzhandler` whenever PHP can safely do so
+* `off` keeps the normal output buffer
+
+Pair also skips `ob_gzhandler` when PHP `zlib.output_compression` is already enabled.
 
 Pair uses [`FilesystemMetadata`](FilesystemMetadata) during bootstrap to cache module controller file discovery for the current PHP process. If a long-running command or generator creates controller files and then dispatches a request in the same process, clear the related metadata before dispatching.
 
@@ -232,6 +241,39 @@ Enable/disable **headless mode**. When enabled, Pair avoids producing HTML outpu
 Application::getInstance()
     ->headless()
     ->run();
+```
+
+---
+
+### `Application::configureNativeSessionCookie(): void`
+
+Configures PHP's native session cookie before `session_start()`.
+
+Pair v4 uses an app-specific session cookie name instead of the shared `PHPSESSID` default. The name is derived from `APP_NAME` through `getCookiePrefix()` and ends with `Session`.
+
+```php
+Application::configureNativeSessionCookie();
+session_start();
+```
+
+The cookie path is derived from `URL_PATH`, so multiple local Pair apps on the same host do not compete for the same native PHP session.
+
+### `Application::getSessionCookieName(): string`
+
+Returns the native PHP session cookie name for the current app.
+
+```php
+$cookieName = Application::getSessionCookieName();
+```
+
+### `Application::getSessionCookieParams(int $expires): array`
+
+Returns cookie parameters for the native PHP session cookie.
+
+Pair uses `SameSite=Lax`, `HttpOnly=true`, and sets `secure=true` when the request is effectively HTTPS, including common reverse-proxy headers.
+
+```php
+$params = Application::getSessionCookieParams(0);
 ```
 
 ---
@@ -549,6 +591,7 @@ Boot/runtime:
 
 * `getInstance(): Application`
 * `run(): void`
+* `configureNativeSessionCookie(): void`
 * `initializeController(): void`
 * `renderTemplate(): void`
 * `headless(bool $on = true): static`

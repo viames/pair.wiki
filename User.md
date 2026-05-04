@@ -126,18 +126,18 @@ These methods implement the persistent login flow.
 `createRememberMe()`:
 
 * generates a random token
-* stores only the hashed token in `users_remembers`
+* stores only the hashed token in `user_remembers`
 * writes a versioned cookie payload
-* keeps only one active remember-me token per user
+* keeps other active remember-me tokens for the same user so remembered browsers/devices do not compete with each other
 
 `loginByRememberMe()`:
 
 * is used automatically by `Application` during unauthenticated web requests
 * validates the cookie, loads the related user, creates a fresh session, rotates the remember-me token, and sets the current application user
 
-`renewRememberMe()` rotates the cookie and DB token pair.
+`renewRememberMe()` rotates only the cookie and DB token pair represented by the current browser cookie.
 
-`unsetRememberMe()` removes both cookie and server-side token.
+`unsetRememberMe()` removes the current browser cookie and only the matching server-side token. Without a current remember-me cookie, Pair leaves other remembered devices untouched.
 
 Example after a successful login:
 
@@ -250,5 +250,6 @@ These are useful when you need application-specific audit, telemetry, or side ef
 * `PAIR_SINGLE_SESSION=true` deletes the user's other sessions after a successful login.
 * The current implementation treats users with more than 9 faults as locked for login purposes.
 * Remember-me cookies store a versioned payload, while the DB keeps only a deterministic hash of the token.
+* Remember-me records are device-scoped: login, renewal, and logout for one browser do not revoke other remembered browsers unless the application adds an explicit account-level revocation flow.
 
-See also: [Session](Session), [Rule](Rule), [Locale](Locale), [UserRemember](UserRemember), [OAuth2Token](OAuth2Token), [PasskeyAuth](PasskeyAuth).
+See also: [Session](Session), [Rule](Rule), [Locale](Locale), [UserRemember](UserRemember), [OAuth2Token](OAuth2Token), [SocialAuth](SocialAuth), [PasskeyAuth](PasskeyAuth).

@@ -31,12 +31,13 @@ The upgrader skips `.git`, `node_modules`, `vendor`, and `tests` folders so it u
 
 ### What the Upgrader Rewrites Automatically
 
-- controller imports from `Pair\Core\Controller` to `Pair\Web\Controller` only when the controller already returns an explicit `PageResponse`, `JsonResponse`, or `ResponseInterface`
+- controller imports from `Pair\Core\Controller` to `Pair\Web\Controller`, including aliased imports, only when the controller already returns an explicit `PageResponse`, `JsonResponse`, or `ResponseInterface`
 - legacy `_init()` hooks to `boot()` in controllers already migrated to the new response-oriented base
-- legacy controller `lang()` calls to an explicit `translate()` helper when the controller is already safe to migrate to `Pair\Web\Controller`
+- legacy controller `lang()` calls to an explicit `translate()` helper when the controller is already safe to switch to `Pair\Web\Controller`
 - `ApiExposable::apiConfig()` blocks that still lack both `readModel` and `resource`
 - common `ApiResponse::respond($object->toArray())` and `Utilities::jsonResponse($object->toArray())` patterns by wrapping them through `Pair\Data\Payload`
-- readonly `*PageState` skeleton classes inside `modules/*/classes/` for legacy `View` files that assign layout variables through `assign()`
+- readonly `*PageState` skeleton classes inside `modules/*/classes/` for legacy `View` files that assign layout variables through `assign()`, including the imports required by the generated code
+- dedicated warnings for legacy `View::assignState()` usage so existing typed state wiring is moved into the controller without generating redundant skeletons
 - old Runtime Plugin API references to Runtime Extension names, including `PluginInterface`, `RuntimePluginInterface`, `registerPlugin()`, and `registerRuntimePlugin()`
 - old installable plugin API references to Installable Package names, including `Plugin`, `PluginBase`, `InstallablePlugin`, `installPackage()`, `downloadPackage()`, `createManifestFile()`, `getManifestByFile()`, `getPlugin()`, `pluginExists()`, and `storeByPlugin()`
 - installable package manifests from `<plugin>` nodes to `<package>` nodes
@@ -57,12 +58,51 @@ The upgrader skips `.git`, `node_modules`, `vendor`, and `tests` folders so it u
 These cases need manual migration because they depend on application-specific state and layout intent.
 The upgrader is conservative on purpose: it rewrites only low-risk patterns and reports the rest explicitly.
 
+The framework now also emits deprecation notices in non-production environments when a module still extends `Pair\Core\Controller` or `Pair\Core\View`, so the remaining runtime legacy path stays visible during the migration.
+
+Pair v4 native PHP sessions now use an app-scoped cookie name derived from `APP_NAME` and a cookie path derived from the current `URL_PATH`, instead of the shared `PHPSESSID` default. This avoids local multi-application collisions on the same host. Existing browser sessions created with `PHPSESSID` are not reused after the upgrade, so users may need to log in once.
+
+Pair v4 remember-me tokens are now device-scoped. Creating or renewing a remember-me cookie no longer deletes the user's other remember-me records, and logout removes only the token represented by the current browser cookie. Applications that previously relied on login from one browser to revoke remembered access from all other browsers should add an explicit account-level revocation flow.
+
+Pair v4 also ships reusable native mobile stacks for apps that use Pair APIs. `mobile/ios/PairMobileKit` standardizes cookie-free URLSession transport, Bearer auth with `remember_me=true`, migratable Keychain storage, startup session bootstrap, and remote image caching. `mobile/android/PairMobileAndroid` provides the Android-native equivalent through OkHttp, Kotlin coroutines, Kotlin serialization, migratable private preferences, startup session bootstrap, and shared HTTP image loading. See [Mobile iOS stack](Mobile-iOS-stack) and [Mobile Android stack](Mobile-Android-stack) before wiring a native app directly to custom auth code.
+
+### Documentation Style
+
+Code examples in Pair v4 documentation should prefer imported class names over fully qualified type paths.
+
+Use this style:
+
+```php
+use Pair\Web\PageResponse;
+
+/**
+ * Render the default page.
+ */
+public function defaultAction(): PageResponse {
+	// ...
+}
+```
+
+Avoid this style:
+
+```php
+/**
+ * Render the default page.
+ */
+public function defaultAction(): \Pair\Web\PageResponse {
+	// ...
+}
+```
+
+Fully qualified names should only be used when they improve clarity or when the surrounding code intentionally has no import section.
+
 ### Target Pair v4 Shape
 
 #### Web controller
 
 ```php
 use Pair\Web\Controller;
+use Pair\Web\PageResponse;
 
 final class UserController extends Controller {
 
@@ -74,7 +114,7 @@ final class UserController extends Controller {
 	/**
 	 * Render the default user page.
 	 */
-	public function defaultAction(): \Pair\Web\PageResponse {
+	public function defaultAction(): PageResponse {
 
 		$user = new User(7);
 		$state = UserPageState::fromRecord($user);
@@ -92,20 +132,24 @@ final class UserController extends Controller {
 use Pair\Data\ArraySerializableData;
 use Pair\Data\MapsFromRecord;
 use Pair\Data\ReadModel;
+use Pair\Orm\ActiveRecord;
 
 final readonly class UserPageState implements ReadModel, MapsFromRecord {
 
 	use ArraySerializableData;
 
+	/**
+	 * Create the read model from explicit public fields.
+	 */
 	public function __construct(
 		public int $id,
 		public string $name
 	) {}
 
 	/**
-	 * Build the read model from the persistence record.
+	 * Map an ORM record to the public read model.
 	 */
-	public static function fromRecord(\Pair\Orm\ActiveRecord $record): static {
+	public static function fromRecord(ActiveRecord $record): static {
 
 		return new self(
 			(int)$record->id,
@@ -115,9 +159,7 @@ final readonly class UserPageState implements ReadModel, MapsFromRecord {
 	}
 
 	/**
-	 * Export the public user payload.
-	 *
-	 * @return	array<string, mixed>
+	 * Export the read model for JSON responses.
 	 */
 	public function toArray(): array {
 
@@ -135,15 +177,14 @@ final readonly class UserPageState implements ReadModel, MapsFromRecord {
 
 ```php
 use Pair\Api\ApiExposable;
+use Pair\Orm\ActiveRecord;
 
-final class User extends \Pair\Orm\ActiveRecord {
+final class User extends ActiveRecord {
 
 	use ApiExposable;
 
 	/**
-	 * Return the explicit CRUD API response contract.
-	 *
-	 * @return	array<string, mixed>
+	 * Return the explicit CRUD API contract.
 	 */
 	public static function apiConfig(): array {
 
@@ -177,4 +218,4 @@ After the migration:
 - hit one JSON route using the new `readModel` path
 - run `scripts/benchmark-v4.php` to compare common-path costs
 
-See also: [Pair-v4-Design](Pair-v4-Design), [Controller](Controller), [Input](Input), [UploadedFile](UploadedFile), [ReadModel](ReadModel), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [Generator](Generator).
+See also: [Pair-v4-Design](Pair-v4-Design), [Controller](Controller), [Input](Input), [UploadedFile](UploadedFile), [ReadModel](ReadModel), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [Generator](Generator), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack).

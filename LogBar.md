@@ -60,6 +60,10 @@ Defaults:
 * `PAIR_LOGBAR_DUPLICATE_QUERY_BUDGET=3`
 * `PAIR_LOGBAR_MAX_EVENTS=500`
 * `PAIR_LOGBAR_SHOW_SQL_VALUES=false`
+* `PAIR_LOGBAR_CSS_PATH=`
+* `PAIR_LOGBAR_JS_PATH=`
+
+`PAIR_LOGBAR_CSS_PATH` and `PAIR_LOGBAR_JS_PATH` are optional public asset path overrides for projects that copy Pair assets into a custom directory.
 
 ## Implementation examples
 

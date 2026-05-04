@@ -30,10 +30,28 @@ PAIR_API_RATE_LIMIT_MAX_ATTEMPTS=60
 PAIR_API_RATE_LIMIT_DECAY_SECONDS=60
 PAIR_API_RATE_LIMIT_REDIS_PREFIX="pair:rate_limit:"
 PAIR_TRUSTED_PROXIES=
+PAIR_SOCIAL_AUTH_PROVIDERS=
+PAIR_SOCIAL_AUTH_TIMEOUT=15
+PAIR_SOCIAL_AUTH_CONNECT_TIMEOUT=5
+PAIR_SOCIAL_GOOGLE_CLIENT_ID=
+PAIR_SOCIAL_GOOGLE_CLIENT_SECRET=
+PAIR_SOCIAL_APPLE_CLIENT_ID=
+PAIR_SOCIAL_APPLE_CLIENT_SECRET=
+PAIR_SOCIAL_APPLE_TEAM_ID=
+PAIR_SOCIAL_APPLE_KEY_ID=
+PAIR_SOCIAL_APPLE_CLIENT_SECRET_TTL=
+PAIR_SOCIAL_APPLE_PRIVATE_KEY=
+PAIR_SOCIAL_APPLE_PRIVATE_KEY_PATH=
+PAIR_SOCIAL_MICROSOFT_CLIENT_ID=
+PAIR_SOCIAL_MICROSOFT_CLIENT_SECRET=
+PAIR_SOCIAL_WHATSAPP_CLIENT_ID=
+PAIR_SOCIAL_WHATSAPP_CLIENT_SECRET=
+PAIR_SOCIAL_WHATSAPP_CONFIG_ID=
 PAIR_CACHE_DRIVER=file
 PAIR_CACHE_PATH=
 PAIR_CACHE_PREFIX=pair
 PAIR_CACHE_REDIS_PREFIX="pair:cache:"
+PAIR_ORIGIN_GZIP=auto
 PAIR_OBSERVABILITY_ENABLED=false
 PAIR_OBSERVABILITY_DEBUG_HEADERS=true
 PAIR_OBSERVABILITY_TRACE_SAMPLE_RATE=1.0
@@ -200,10 +218,14 @@ PUSH_VAPID_SUBJECT=
 * `PAIR_API_RATE_LIMIT_DECAY_SECONDS`
 * `PAIR_API_RATE_LIMIT_REDIS_PREFIX`
 * `PAIR_TRUSTED_PROXIES`
+* `PAIR_SOCIAL_AUTH_PROVIDERS`
+* `PAIR_SOCIAL_AUTH_TIMEOUT`
+* `PAIR_SOCIAL_AUTH_CONNECT_TIMEOUT`
 * `PAIR_CACHE_DRIVER`
 * `PAIR_CACHE_PATH`
 * `PAIR_CACHE_PREFIX`
 * `PAIR_CACHE_REDIS_PREFIX`
+* `PAIR_ORIGIN_GZIP`
 * `PAIR_OBSERVABILITY_ENABLED`
 * `PAIR_OBSERVABILITY_DEBUG_HEADERS`
 * `PAIR_OBSERVABILITY_TRACE_SAMPLE_RATE`
@@ -211,6 +233,45 @@ PUSH_VAPID_SUBJECT=
 * `PAIR_OBSERVABILITY_MAX_SPANS`
 * `PAIR_OBSERVABILITY_MAX_EVENTS`
 * `UTC_DATE`
+
+### Origin compression
+
+* `PAIR_ORIGIN_GZIP`
+
+Notes:
+
+* `PAIR_ORIGIN_GZIP=auto` enables origin gzip only when the request accepts gzip and Pair does not detect an edge compression layer such as Cloudflare
+* `PAIR_ORIGIN_GZIP=on` forces Pair to use `ob_gzhandler` when PHP can safely do so
+* `PAIR_ORIGIN_GZIP=off` disables Pair's origin output compression buffer
+* Pair never starts `ob_gzhandler` when PHP `zlib.output_compression` is already enabled
+
+### Social authentication
+
+* `PAIR_SOCIAL_AUTH_PROVIDERS`
+* `PAIR_SOCIAL_AUTH_TIMEOUT`
+* `PAIR_SOCIAL_AUTH_CONNECT_TIMEOUT`
+* `PAIR_SOCIAL_GOOGLE_CLIENT_ID`
+* `PAIR_SOCIAL_GOOGLE_CLIENT_SECRET`
+* `PAIR_SOCIAL_APPLE_CLIENT_ID`
+* `PAIR_SOCIAL_APPLE_CLIENT_SECRET`
+* `PAIR_SOCIAL_APPLE_TEAM_ID`
+* `PAIR_SOCIAL_APPLE_KEY_ID`
+* `PAIR_SOCIAL_APPLE_CLIENT_SECRET_TTL`
+* `PAIR_SOCIAL_APPLE_PRIVATE_KEY`
+* `PAIR_SOCIAL_APPLE_PRIVATE_KEY_PATH`
+* `PAIR_SOCIAL_MICROSOFT_CLIENT_ID`
+* `PAIR_SOCIAL_MICROSOFT_CLIENT_SECRET`
+* `PAIR_SOCIAL_WHATSAPP_CLIENT_ID`
+* `PAIR_SOCIAL_WHATSAPP_CLIENT_SECRET`
+* `PAIR_SOCIAL_WHATSAPP_CONFIG_ID`
+
+Notes:
+
+* `PAIR_SOCIAL_AUTH_PROVIDERS` accepts comma-separated or space-separated provider keys such as `google,apple,microsoft,whatsapp`
+* `PAIR_SOCIAL_AUTH_TIMEOUT` and `PAIR_SOCIAL_AUTH_CONNECT_TIMEOUT` control outbound OAuth/OIDC calls made by [`SocialAuth`](SocialAuth)
+* built-in provider defaults can be overridden with `PAIR_SOCIAL_<PROVIDER>_LABEL`, `ICON`, `AUTHORIZE_URL`, `TOKEN_URL`, `PROFILE_URL`, `SCOPES`, `PROFILE_QUERY`, and `AUTHORIZE_PARAMS`
+* Apple can use `PAIR_SOCIAL_APPLE_CLIENT_SECRET` directly or generate it from team/key/private-key settings; `PAIR_SOCIAL_APPLE_CLIENT_SECRET_TTL` caps the generated JWT lifetime
+* `PAIR_SOCIAL_WHATSAPP_CONFIG_ID` is added to WhatsApp authorization parameters when configured
 
 ### Cache
 
@@ -293,6 +354,8 @@ REDIS_TIMEOUT=1
 * `PAIR_LOGBAR_DUPLICATE_QUERY_BUDGET`
 * `PAIR_LOGBAR_MAX_EVENTS`
 * `PAIR_LOGBAR_SHOW_SQL_VALUES`
+* `PAIR_LOGBAR_CSS_PATH`
+* `PAIR_LOGBAR_JS_PATH`
 * `PAIR_LOGGER_DISABLED`
 * `PAIR_LOGGER_EMAIL_RECIPIENTS`
 * `PAIR_LOGGER_EMAIL_THRESHOLD`
@@ -314,6 +377,7 @@ Notes:
 * `PAIR_LOGBAR_SLOW_REQUEST_MS`, `PAIR_LOGBAR_SLOW_QUERY_MS`, `PAIR_LOGBAR_QUERY_BUDGET`, and `PAIR_LOGBAR_DUPLICATE_QUERY_BUDGET` tune local LogBar diagnostics
 * `PAIR_LOGBAR_MAX_EVENTS` caps retained LogBar entries for one request
 * `PAIR_LOGBAR_SHOW_SQL_VALUES=false` keeps SQL bound values hidden by default; sensitive values are still masked when the flag is enabled
+* `PAIR_LOGBAR_CSS_PATH` and `PAIR_LOGBAR_JS_PATH` let applications override copied LogBar asset paths when the public asset layout differs from Pair defaults
 * `TELEGRAM_API_BASE_URL` can target the official cloud endpoint or a local Bot API server
 * `TELEGRAM_WEBHOOK_SECRET_TOKEN` is the shared secret Telegram sends in `X-Telegram-Bot-Api-Secret-Token`
 
@@ -532,4 +596,4 @@ Notes:
 * Keep observability exporter credentials server-side only and avoid sending request bodies or secrets in telemetry attributes.
 * Tune API limits by traffic class and verify `429` handling in clients.
 
-See also: [Env](Env), [API](API), [RateLimiter](RateLimiter), [ThrottleMiddleware](ThrottleMiddleware), [Request](Request), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient).
+See also: [Env](Env), [API](API), [RateLimiter](RateLimiter), [ThrottleMiddleware](ThrottleMiddleware), [Request](Request), [SocialAuth](SocialAuth), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient).

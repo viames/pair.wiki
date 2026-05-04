@@ -9,6 +9,7 @@ This is separate from **Installable Packages**, the ZIP/manifest package mechani
 This area is a plus of the framework, but it should be read as a family of equal capabilities:
 
 * storage and file delivery
+* social authentication
 * maps, geocoding, and places
 * mail delivery
 * payments
@@ -39,6 +40,11 @@ Not every external service needs all three layers. Some integrations are natural
 
 * [AmazonS3](AmazonS3)
   Server-side wrapper for S3-compatible object storage operations.
+
+### Social authentication
+
+* [SocialAuth](SocialAuth)
+  OAuth/OIDC helper for Google, Apple, Microsoft, WhatsApp, and custom provider sign-in flows.
 
 ### Maps, geocoding, and places
 
@@ -149,6 +155,7 @@ For new optional packages, prefer this shape:
 
 * [Home](Home)
 * [API](API)
+* [SocialAuth](SocialAuth)
 * [RuntimeExtensionInterface](RuntimeExtensionInterface)
 * [AdapterRegistry](AdapterRegistry)
 * [Schedule](Schedule)
