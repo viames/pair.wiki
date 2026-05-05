@@ -9,13 +9,13 @@ This makes it especially useful for settings screens, feature flags, and modern 
 `Toggle` defines:
 
 * `suppressLabel(bool $suppress = true): self`
+* `value(bool $value): static`
 * `render(): string`
 
-The rest comes from [FormControl](FormControl):
+Most other configuration methods come from [FormControl](FormControl):
 
 * `label()`
 * `labelClass()`
-* `value()`
 * `required()`
 * `disabled()`
 * `readonly()`
@@ -47,7 +47,7 @@ If you need an icon-only or visually minimal switch, call `suppressLabel()`.
 $darkMode = (new \Pair\Html\FormControls\Toggle('darkMode'))
     // Hide the inline text while keeping the switch markup.
     ->suppressLabel(true)
-    ->value(0)
+    ->value(false)
     ->data('setting', 'dark-mode');
 ```
 
@@ -55,7 +55,8 @@ $darkMode = (new \Pair\Html\FormControls\Toggle('darkMode'))
 
 `render()`:
 
-* computes the checked state from the current truthy/falsy `value`
+* computes the checked state from the current boolean `value`
+* always renders the submitted checkbox value as `"1"`
 * wraps the whole control in `<label class="toggle">`
 * prints the checkbox input with `value="1"`
 * prints the visual track span
@@ -67,7 +68,7 @@ Example:
 $enabled = (new \Pair\Html\FormControls\Toggle('enabled'))
     // A toggle is a good fit for boolean settings with immediate meaning.
     ->label('Enabled')
-    ->value(1);
+    ->value(true);
 
 echo $enabled->render();
 ```
@@ -82,6 +83,18 @@ $notifications = (new \Pair\Html\FormControls\Toggle('notifications'))
     ->value($user->notifications)
     ->class('js-notification-toggle');
 ```
+
+## Value contract
+
+`Toggle::value(...)` accepts only booleans:
+
+* `->value(true)` marks the switch as checked
+* `->value(false)` leaves it unchecked
+* `->value(1)`, `->value(0)`, `->value('1')`, and other non-boolean values throw `TypeError`
+
+This differs intentionally from the base [FormControl](FormControl) contract. A toggle's PHP-side value describes checked state, not the submitted HTML value. The rendered input still submits `value="1"` when checked.
+
+When `Form::fill(...)` or `Form::values(...)` populates a toggle from persisted data, Pair casts stored `0` and `1` values to booleans before calling `Toggle::value(...)`.
 
 ## Validation behavior
 
@@ -102,7 +115,7 @@ This is an important difference from `Checkbox`, whose `validate()` always retur
 $enabled = (new \Pair\Html\FormControls\Toggle('enabled'))
     // Keep the switch synchronized with the current persisted value.
     ->label('Enabled')
-    ->value($record->enabled);
+    ->value((bool)$record->enabled);
 ```
 
 ### 2. Settings toggle with frontend hooks
@@ -110,7 +123,7 @@ $enabled = (new \Pair\Html\FormControls\Toggle('enabled'))
 ```php
 $autoReply = (new \Pair\Html\FormControls\Toggle('autoReply'))
     ->label('Automatic reply')
-    ->value($account->autoReply)
+    ->value((bool)$account->autoReply)
     // data-* attributes can drive conditional panels or AJAX saves.
     ->data('target', '#auto-reply-settings');
 ```
@@ -119,7 +132,7 @@ $autoReply = (new \Pair\Html\FormControls\Toggle('autoReply'))
 
 ```php
 $darkMode = (new \Pair\Html\FormControls\Toggle('darkMode'))
-    ->value($preferences->darkMode)
+    ->value((bool)$preferences->darkMode)
     // Suppress the text when another visual label already exists nearby.
     ->suppressLabel();
 ```
@@ -132,7 +145,7 @@ $betaFeature = (new \Pair\Html\FormControls\Toggle('betaFeature'))
     ->id('beta-feature')
     ->label('Enable beta feature')
     ->description('This setting unlocks experimental UI paths.')
-    ->value($user->betaFeature);
+    ->value((bool)$user->betaFeature);
 ```
 
 ## Secondary methods worth knowing
@@ -148,6 +161,7 @@ $betaFeature = (new \Pair\Html\FormControls\Toggle('betaFeature'))
 
 * `Toggle` requires frontend CSS for classes such as `toggle` and `track` to look like a real switch.
 * It is visually similar to `Checkbox`, but validation behavior is different because `Toggle` uses the base validator.
+* Use boolean values when configuring the toggle directly; use `Form::fill(...)` or `Form::values(...)` when binding persisted `0/1` state from records.
 * If your design already provides a separate external label, `suppressLabel()` keeps the markup cleaner.
 
 See also: [Checkbox](Checkbox), [FormControl](FormControl), [Button](Button).

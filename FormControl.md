@@ -421,6 +421,7 @@ $button = (new \Pair\Html\FormControls\Button('save'))
 * `class('a b')` is treated as one class string; use `class(['a', 'b'])` when you want two separate classes.
 * `title(...)` is accepted by the current implementation on every control, even though an internal unsupported list exists.
 * `value(...)` stores a string in the base class; format dates explicitly before passing them in.
+* `Toggle` overrides `value(...)` and accepts only booleans because its PHP API represents checked state, while the rendered checkbox value remains `"1"`.
 * `validate()` only covers generic checks. Domain rules, cross-field checks, and permission-sensitive validation still belong in the model/controller/request layer.
 * `__get()` throws `AppException` with `ErrorCodes::PROPERTY_NOT_FOUND` when you ask for a missing property.
 

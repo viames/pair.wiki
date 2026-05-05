@@ -374,6 +374,8 @@ For generic objects, Pair uses `get_object_vars(...)`, so it reads the object's 
 
 ## Binding values from ActiveRecord
 
+When `fill(...)` or `values(...)` targets a `Toggle`, Pair casts persisted values such as `0` and `1` to booleans before calling the control. Direct `Toggle::value(...)` calls should still pass only `true` or `false`.
+
 ### `values(ActiveRecord $object): void`
 
 Maps object properties to controls with the same name.
@@ -522,7 +524,7 @@ $form->hidden('id');
 $form->text('firstName')->label('First name')->required()->maxLength(120);
 $form->email('email')->label('Email')->required();
 $form->password('password')->label('Password')->minLength(8);
-$form->toggle('active')->label('Active')->value('1');
+$form->toggle('active')->label('Active')->value(true);
 $form->select('role')->options([
     // Associative arrays map cleanly to Pair select options.
     'admin' => 'Admin',
