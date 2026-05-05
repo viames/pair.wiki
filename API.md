@@ -18,6 +18,16 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 * [ReadModel](ReadModel), [RecordMapper](RecordMapper), and [Payload](Payload) for explicit Pair v4 output contracts
 * [Mobile iOS stack](Mobile-iOS-stack) and [Mobile Android stack](Mobile-Android-stack) for native clients built around Pair API contracts
 
+## JSON response conventions
+
+New Pair v4 JSON endpoints should keep response shapes predictable:
+
+* successful responses use a `data` / `meta` envelope;
+* HTTP error responses use Problem Details for HTTP APIs with `application/problem+json`;
+* legacy top-level `error`, `message`, and `data` payloads are migration bridges, not a pattern for new endpoints.
+
+For web-module actions that extend `Pair\Web\Controller`, use `dataResponse()` and `problemResponse()` instead of hand-writing envelopes. Use `JsonResponse` directly only when an endpoint intentionally needs a custom shape.
+
 ## Core classes
 
 * `Pair\Api\ApiController`

@@ -5,10 +5,10 @@ The `Logger` class is a **singleton** implementing the PSR-3 `LoggerInterface`.
 It provides a unified way to:
 
 - log messages to **LogBar** (runtime log viewer);
-- persist **warnings and errors** into the database (`ErrorLog`);
+- persist **warnings and errors** into the database (`LogEvent`) through a structured log-event writer;
 - send **email** and **Telegram** notifications for severe events;
 - register custom **error / exception / shutdown** handlers;
-- optionally forward errors to **Sentry** and **Insight Hub** (Bugsnag).
+- optionally forward errors to **Sentry** and **OpenTelemetry-compatible observability adapters**.
 
 The logger is designed to be safe in production and helpful in development, while keeping the integration small and predictable.
 
@@ -61,9 +61,12 @@ Every call ends up in LogBar:
 
 If the level is **WARNING or worse** (`<= Logger::WARNING`), the logger also:
 
-1. optionally snapshots the request into the DB (`ErrorLog`);
-2. optionally sends email notifications (if configured);
-3. optionally sends Telegram notifications (if configured).
+1. forwards a structured `ObservabilityEvent` when an event-aware adapter is installed;
+2. snapshots the request and log event into the DB (`LogEvent`);
+3. optionally sends email notifications (if configured);
+4. optionally sends Telegram notifications (if configured).
+
+The database row includes the rendered message and sanitized context, plus release, environment, trace, request, user-agent, exception, and grouping metadata.
 
 ---
 
@@ -231,6 +234,20 @@ $logger->error(
 ```
 
 This is done safely: non-scalar values are ignored.
+
+### Structured context
+
+For warning/error records, the logger also stores sanitized context in `LogEvent` and promotes selected values to first-class columns.
+
+Useful standard keys:
+
+- `eventName`: stable event name such as `order.export.failed`.
+- `correlationId`: request or job correlation ID.
+- `exception`: a `Throwable` instance, or exception details prepared by the caller.
+
+`appVersion` and `environment` are read from the Pair runtime (`APP_VERSION` and `Application::getEnvironment()`). Trace ID is read from an incoming W3C `traceparent` server value when available, otherwise Pair derives a trace-compatible ID from the correlation ID.
+
+Request arrays and context payloads are sanitized by `LogEventSanitizer` before being stored. Sensitive keys such as `authorization`, `cookie`, `password`, `secret`, `token`, and API keys are redacted.
 
 ### Manual severity (string or numeric)
 
@@ -424,17 +441,18 @@ Non-scalar values are ignored.
 
 ---
 
-### `private function snapshot(string $description, ?int $level = null): void`
+### `private function snapshot(string $description, ?int $level = null, array $context = []): void`
 
-Stores a snapshot into the database (via `ErrorLog`), including:
+Stores a structured snapshot into the database by delegating to `DatabaseLogWriter`, including:
 
-- level, user id, router path
-- `$_GET`, `$_POST`, `$_FILES` (cookies intentionally not stored)
-- the first 255 characters of the description
-- referer (with `BASE_HREF` removed when possible)
-- queued application notifications (user messages)
+- level;
+- event name, app version, and environment;
+- correlation ID, trace ID, and fingerprint;
+- user id, router path, request method, referer, client IP, and user agent;
+- sanitized request payload, context, selected `$_SERVER` values, and queued application notifications inside context data;
+- exception class, file, line, and trace when a `Throwable` is available;
 
-The snapshot is performed only when the DB is connected and the error is not a DB connection error.
+Cookies are intentionally not stored. The snapshot is performed only when the DB is connected and the error is not a known DB connection/query failure, so logging does not recursively amplify database outages.
 
 ---
 
@@ -466,7 +484,8 @@ Transport-specific builders. Each one instantiates the corresponding transport o
 ## Notes
 
 - You can pass an `errorCode` in `$context` (as `['errorCode' => ...]`) to help categorise errors or avoid specific pipelines.
-- DB snapshot is skipped for known DB connection failures to prevent recursion during outages.
+- DB snapshot is skipped for known DB connection and query failures to prevent recursion during outages.
+- New `LogEvent` payloads are stored as JSON. The model still reads legacy PHP-serialized payloads.
 - Sentry integration requires `sentry/sdk`. Insight Hub integration requires `bugsnag/bugsnag`.
 
-See also: [Log](Log), [LogBar](LogBar), [ErrorLog](ErrorLog), [Env](Env), [Application](Application).
+See also: [Log](Log), [LogBar](LogBar), [LogEvent](LogEvent), [ErrorLog](ErrorLog), [DatabaseLogWriter](DatabaseLogWriter), [LogEventSanitizer](LogEventSanitizer), [LogEventFingerprint](LogEventFingerprint), [Observability](Observability), [Env](Env), [Application](Application).

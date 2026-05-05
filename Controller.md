@@ -168,7 +168,16 @@ Explicit v4 controllers usually read ids through request input or route state an
 
 ## Pair v4 helper examples
 
-`Pair\Web\Controller` exposes a deliberately small helper surface.
+`Pair\Web\Controller` exposes a deliberately small helper surface:
+
+* `input()` returns immutable request input.
+* `page()` builds a `PageResponse` for module layouts.
+* `json()` builds a raw `JsonResponse` when the payload shape is intentionally custom.
+* `dataResponse()` builds the standard `data` / `meta` JSON envelope for successful Pair v4 web actions.
+* `problemResponse()` builds an RFC 9457 Problem Details response with `application/problem+json`.
+* `pairJsonDataResponse()` preserves the legacy `Utilities::pairJsonData()` payload shape while moving the action to explicit response returns.
+
+For new JSON endpoints, prefer `dataResponse()` for success and `problemResponse()` for errors. Keep `json()` for intentionally custom payloads and `pairJsonDataResponse()` only as a migration bridge for existing clients that still expect top-level `error`, `message`, and `data`.
 
 ```php
 use Pair\Http\JsonResponse;
@@ -213,6 +222,37 @@ final class OrdersController extends Controller {
 	 */
 	public function statusAction(): JsonResponse {
 
+		return $this->dataResponse([
+			'modulePath' => $this->modulePath(),
+		], 'Status loaded.');
+
+	}
+
+	/**
+	 * Return a standard problem details response.
+	 */
+	public function validateAction(): JsonResponse {
+
+		return $this->problemResponse(
+			'urn:pair:problem:invalid-request',
+			'Invalid request',
+			422,
+			'The submitted request is missing a required field.',
+			'INVALID_REQUEST',
+			[
+				'errors' => [
+					'email' => 'Email is required.',
+				],
+			]
+		);
+
+	}
+
+	/**
+	 * Return a custom JSON payload when no envelope is wanted.
+	 */
+	public function rawStatusAction(): JsonResponse {
+
 		return $this->json([
 			'ok' => true,
 			'modulePath' => $this->modulePath(),
@@ -234,5 +274,38 @@ final class OrdersController extends Controller {
 
 Use `modulePath('layouts/default.php')` when a module needs an explicit file inside its own folder.
 Use `page('default', $state, 'Title')` for the standard `layouts/default.php` path.
+
+## Standard JSON response shapes
+
+Successful Pair v4 web actions should return a JSON envelope with domain data in `data` and non-domain metadata in `meta`:
+
+```json
+{
+	"data": {
+		"updatedRows": 12
+	},
+	"meta": {
+		"message": "Operation completed."
+	}
+}
+```
+
+`dataResponse($data, $message, $meta, $httpCode)` builds this shape and automatically keeps Ajax diagnostics such as `logBar` under `meta`.
+
+Errors should use Problem Details for HTTP APIs:
+
+```json
+{
+	"type": "urn:pair:problem:invalid-request",
+	"title": "Invalid request",
+	"status": 422,
+	"detail": "The submitted request is missing a required field.",
+	"code": "INVALID_REQUEST"
+}
+```
+
+`problemResponse($type, $title, $httpCode, $detail, $code, $extensions)` builds this shape and sends `Content-Type: application/problem+json`. The optional `code` member is a Pair application extension for machine-readable local error codes.
+
+Do not introduce new `Utilities::pairJsonData()` or `Utilities::jsonError()` calls in Pair v4 controllers. When migrating old endpoints, `pairJsonDataResponse()` is available only to preserve a public legacy payload until the caller can be updated.
 
 See also: [Input](Input), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [ResponseInterface](ResponseInterface), [ReadModel](ReadModel), [View](View), [Upgrade-to-v4](Upgrade-to-v4), [ApiExposable](ApiExposable), [CrudController](CrudController)

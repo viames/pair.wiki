@@ -46,5 +46,6 @@ final class BillingSyncService {
 
 * Logging only plain strings without context makes diagnostics harder.
 * Logging sensitive data (tokens, passwords, full card data) must be avoided.
+* Warning and error records are persisted as structured `LogEvent` rows with sanitized context and trace metadata.
 
-See also: [LogTrait](LogTrait), [LogBar](LogBar), [ElkLogger](ElkLogger), [ErrorLog](ErrorLog).
+See also: [Logger](Logger), [LogTrait](LogTrait), [LogBar](LogBar), [LogEvent](LogEvent), [ErrorLog](ErrorLog), [DatabaseLogWriter](DatabaseLogWriter).

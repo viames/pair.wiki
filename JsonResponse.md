@@ -76,11 +76,48 @@ return new JsonResponse(new HealthReadModel(true, '4.0-alpha'), 200);
 
 ## Behavior
 
-* `send()` emits `Content-Type: application/json` and then any additional headers.
+* `send()` emits `Content-Type: application/json` and then any additional headers. Passing a `Content-Type` header replaces the default, which is how Problem Details responses use `application/problem+json`.
 * Empty payloads keep the historical promotion to HTTP `204`.
 * `send()` does not terminate execution by itself; the v4 dispatcher sends the response and then finishes the request.
 * When `APP_DEBUG=true` and observability debug headers are enabled, `send()` also emits Pair correlation and trace timing headers.
 * Legacy `ApiResponse::respond()`, `error()`, `success()`, and `paginated()` still terminate after sending to preserve their old contract.
+
+## Standard envelopes
+
+For Pair v4 web controllers, prefer the helper methods on [`Pair\Web\Controller`](Controller) when the endpoint should follow the shared JSON conventions:
+
+```php
+return $this->dataResponse([
+	'updatedRows' => 12,
+], 'Operation completed.');
+```
+
+This emits successful responses with domain data under `data` and non-domain metadata under `meta`:
+
+```json
+{
+	"data": {
+		"updatedRows": 12
+	},
+	"meta": {
+		"message": "Operation completed."
+	}
+}
+```
+
+For HTTP errors, use Problem Details:
+
+```php
+return $this->problemResponse(
+	'urn:pair:problem:invalid-request',
+	'Invalid request',
+	422,
+	'The submitted request is missing a required field.',
+	'INVALID_REQUEST'
+);
+```
+
+This returns `application/problem+json` with the RFC 9457 base members plus optional Pair extension members such as `code` or `errors`.
 
 ## Scalar Payloads
 

@@ -112,6 +112,8 @@ Observability::recordLogEvent('error', 'Report export failed', [
 
 The logger attaches the current correlation ID to warning/error context before forwarding events.
 
+The same warning/error pipeline also persists a `LogEvent` row. The row stores the correlation ID and, when available, the W3C `traceparent` trace ID. If an incoming trace ID is not available, Pair derives a trace-compatible identifier from the correlation ID so database records can still be grouped with request-level diagnostics.
+
 ---
 
 ## Runtime spans
@@ -173,4 +175,4 @@ Recommended production defaults:
 * keep debug headers disabled outside `APP_DEBUG=true`
 * avoid high-cardinality custom attributes such as raw URLs, emails, tokens, request bodies, and SQL parameters
 
-See also: [Application](Application), [API](API), [Cache](Cache), [Database](Database), [LogBar](LogBar), [JsonResponse](JsonResponse), [TextResponse](TextResponse), [EmptyResponse](EmptyResponse), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter).
+See also: [Application](Application), [API](API), [Cache](Cache), [Database](Database), [Logger](Logger), [LogEvent](LogEvent), [ErrorLog](ErrorLog), [DatabaseLogWriter](DatabaseLogWriter), [LogBar](LogBar), [JsonResponse](JsonResponse), [TextResponse](TextResponse), [EmptyResponse](EmptyResponse), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter).

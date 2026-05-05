@@ -1,31 +1,7 @@
 # Pair framework: ErrorLog
 
-`Pair\Models\ErrorLog` stores application errors with normalized metadata.
+`Pair\Models\ErrorLog` is a backward-compatible alias of [LogEvent](LogEvent).
 
-## Main methods
+New framework code should use `Pair\Models\LogEvent` and the `log_events` table. The alias exists so older Pair applications that type-hint or instantiate `ErrorLog` keep working after the table rename.
 
-* `getLevelDescription(): string`
-
-Lifecycle hooks:
-
-* `_init()` model definition
-* `afterPopulate()` post-hydration normalization
-* `beforePrepareData()` pre-serialization shaping
-
-## Implementation example
-
-```php
-$error = new \Pair\Models\ErrorLog();
-$error->level = 3;
-$error->message = 'Payment provider timeout';
-$error->context = json_encode(['orderId' => 119]);
-$error->store();
-
-echo $error->getLevelDescription();
-```
-
-## Notes
-
-* Useful for backend diagnostics and operational dashboards.
-
-See also: [Log](Log), [LogBar](LogBar), [Audit](Audit).
+See also: [LogEvent](LogEvent), [Logger](Logger), [DatabaseLogWriter](DatabaseLogWriter).
