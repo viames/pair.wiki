@@ -43,7 +43,7 @@ Because the headers are applied before the decision is returned, clients receive
 
 The middleware builds the key from the most stable identity available:
 
-1. `sid` query parameter
+1. `sid` query parameter or `X-Pair-Session` header
 2. bearer token
 3. authenticated user
 4. client IP (`Request::ip()`)
@@ -138,6 +138,7 @@ Most of the throttling behavior is delegated to `RateLimiter`, but these impleme
 * the middleware resolves the key privately through `resolveKey(...)`
 * successful requests still receive the rate-limit headers
 * authenticated users use `user:<id>` keys instead of hashed ids
+* API sessions can be keyed from either the legacy `sid` query parameter or the safer `X-Pair-Session` header
 
 ## Notes and caveats
 
@@ -146,4 +147,4 @@ Most of the throttling behavior is delegated to `RateLimiter`, but these impleme
 * `Request::ip()` is proxy-aware only when trusted proxies are configured correctly.
 * If you add another throttle manually, remember the default one may already be active.
 
-See also: [RateLimiter](RateLimiter), [Middleware](Middleware), [MiddlewarePipeline](MiddlewarePipeline), [Request](Request), [CorsMiddleware](CorsMiddleware).
+See also: [RateLimiter](RateLimiter), [AuthAttemptLimiter](AuthAttemptLimiter), [Middleware](Middleware), [MiddlewarePipeline](MiddlewarePipeline), [Request](Request), [CorsMiddleware](CorsMiddleware).

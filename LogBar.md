@@ -34,7 +34,9 @@ The rendered LogBar includes:
 * Events view with the chronological event list
 * Vanilla-JS search and filters for text, event type, queries, warnings/errors, and duplicate query groups
 
-The header separates runtime context from performance metrics. The title area shows route/action when available, application environment, active UI framework, the current Bootstrap or Bulma breakpoint when one of those UI frameworks is selected, and a copyable Pair observability correlation ID. The metric row shows total request time, DB time and percentage, query count, peak memory, and warning/error counts.
+The header separates runtime context from performance metrics. The title area shows route/action when available, application environment, active UI framework, the current framework breakpoint when the selected UI renderer exposes breakpoint support, and a copyable Pair observability correlation ID. The metric row shows total request time, DB time and percentage, query count, peak memory, and warning/error counts.
+
+LogBar chrome is delegated through [UiTheme](UiTheme). Custom renderers can implement [UiLogBarRenderer](UiLogBarRenderer) to provide framework-specific shell classes and breakpoint support.
 
 ## SQL safety
 
@@ -85,4 +87,4 @@ echo \Pair\Helpers\LogBar::getInstance()->render();
 * Visibility depends on user permissions and options.
 * AJAX LogBar output remains a compact event list for compatibility and follows the same SQL value hiding defaults.
 
-See also: [Database](Database), [Logger](Logger), [Application](Application), [Observability](Observability), [Configuration-file](Configuration-file).
+See also: [Database](Database), [Logger](Logger), [Application](Application), [UiTheme](UiTheme), [UiLogBarRenderer](UiLogBarRenderer), [Observability](Observability), [Configuration-file](Configuration-file).

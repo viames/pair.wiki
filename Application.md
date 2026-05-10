@@ -125,6 +125,7 @@ Use `bulma` instead when the application layout is based on Bulma.
 This affects helpers that already provide framework-aware rendering, such as `Form`, `Pagination`, and `Utilities::showNoDataAlert()`.
 Unsupported values raise an `InvalidArgumentException`.
 Custom UI renderers can be registered through [`UiRenderer`](UiRenderer) before calling this method.
+Use `UiTheme::registerRendererClass(...)` for class-based lazy registration when the custom renderer has no constructor arguments.
 
 ---
 
@@ -725,6 +726,16 @@ Defines which module names are treated as API endpoints. Default is `['api']`.
 ```php
 $app->setApiModules(['api', 'webhooks']);
 ```
+
+During API bootstrap Pair now resolves authentication in this order:
+
+1. legacy route/query `sid` or the safer `X-Pair-Session` header
+2. Bearer access tokens backed by [`ApiToken`](ApiToken)
+3. legacy [`OAuth2Token`](OAuth2Token) bearer validation
+
+Mobile auth operations under `auth/login`, `auth/register`, and `auth/refresh` are bearer-token flows and do not create PHP session cookies. `auth/logout` still destroys the current web session when one is present and also lets [ApiController](ApiController) revoke the current `ApiToken`.
+
+Invalid random Bearer-token attempts are rate-limited by client IP through [RateLimiter](RateLimiter) when `PAIR_API_RATE_LIMIT_ENABLED=true`, so the old fixed sleep is no longer used.
 
 ### `Application::guestModule(string $moduleName, array $allowedActions = []): void`
 

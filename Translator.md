@@ -90,7 +90,7 @@ This means:
 
 ## Main translation method
 
-### `Translator::do(string $key, string|array|null $vars = null, bool $warning = true, string|Callable|null $default = null): string`
+### `Translator::do(string $key, string|\Stringable|int|float|array|null $vars = null, bool $warning = true, string|Callable|null $default = null): string`
 
 This is the main method of the class and the one you will use most often.
 
@@ -127,6 +127,42 @@ The current implementation behaves like this:
 * if `$warning` is `true` and the key is still missing, the result is `[KEY]`
 * if `$warning` is `false`, the raw key is returned without brackets
 
+### Placeholder variables
+
+The `$vars` argument accepts either one placeholder value or an array of values for multiple placeholders.
+
+Supported single values are:
+
+* `string`
+* `Stringable`
+* `int`
+* `float`
+
+Pair normalizes single values to the array shape expected by `vsprintf()`.
+This means numeric values can be passed directly when a translation string contains `%s` placeholders.
+
+```php
+use Pair\Helpers\Translator;
+
+// Produces a string such as "ActiveRecord class errors: 3".
+$message = Translator::do('ACTIVE_RECORD_CLASS_ERRORS', 3);
+
+// Produces a string such as "Score: 2.5".
+$score = Translator::do('SCORE_LABEL', 2.5);
+```
+
+Use an array when the translation contains more than one placeholder:
+
+```php
+use Pair\Helpers\Translator;
+
+// Binds both placeholder values in order.
+$summary = Translator::do('ORDER_SUMMARY', [$orderNumber, $total]);
+```
+
+`bool` is intentionally not part of the accepted scalar contract.
+Convert boolean state to an explicit label, number, or translation key before calling `Translator::do()`.
+
 Example with a callable fallback:
 
 ```php
@@ -142,6 +178,21 @@ $label = Translator::do(
         return ucwords(strtolower(str_replace('_', ' ', $key)));
     }
 );
+```
+
+### `Translator::safeDo(string $key, string|\Stringable|int|float|array|null $vars = null, ?string $default = null): string`
+
+Returns a translated string through the normal translator when runtime locale loading is safe.
+In CLI tests and early bootstrap paths where the database-backed locale cannot be initialized, it formats the fallback string directly.
+
+This method accepts the same placeholder value types as `Translator::do()`.
+Fallback formatting uses `vsprintf()` when possible and returns the unformatted fallback if the placeholder count is invalid.
+
+```php
+use Pair\Helpers\Translator;
+
+// Safe in CLI or early bootstrap paths before database configuration exists.
+$message = Translator::safeDo('ACTIVE_RECORD_CLASS_ERRORS', 3, 'ActiveRecord class errors: %s');
 ```
 
 ## Utility helpers
@@ -222,6 +273,8 @@ These methods are not called as often as `do()`, but they explain the translator
 
 * `Translator` applies the active locale to PHP through `setlocale(...)`.
 * Placeholder binding uses `vsprintf()`, so translation strings should use `%s`-style placeholders.
+* Single string, `Stringable`, integer, and float values are normalized before formatting.
+* Boolean placeholder state should be converted explicitly before translation.
 * Invalid placeholder counts are logged as warnings instead of crashing the request.
 * Controllers usually set the module automatically; in scripts or widgets you may need to call `setModuleName()` yourself.
 * In the current implementation, default-locale files are merged into the main string set after current-locale files, so fallback keys are often returned silently once loaded.

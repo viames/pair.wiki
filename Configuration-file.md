@@ -25,6 +25,11 @@ OAUTH2_TOKEN_LIFETIME=3600
 PAIR_SINGLE_SESSION=true
 PAIR_AUTH_BY_EMAIL=true
 PAIR_AUDIT_ALL=true
+PAIR_AUTH_RATE_LIMIT_ENABLED=true
+PAIR_AUTH_RATE_LIMIT_MAX_ATTEMPTS=10
+PAIR_AUTH_RATE_LIMIT_DECAY_SECONDS=900
+PAIR_MOBILE_ACCESS_TOKEN_LIFETIME=900
+PAIR_MOBILE_REFRESH_TOKEN_LIFETIME=2592000
 PAIR_API_RATE_LIMIT_ENABLED=true
 PAIR_API_RATE_LIMIT_MAX_ATTEMPTS=60
 PAIR_API_RATE_LIMIT_DECAY_SECONDS=60
@@ -213,6 +218,11 @@ PUSH_VAPID_SUBJECT=
 * `PAIR_SINGLE_SESSION`
 * `PAIR_AUTH_BY_EMAIL`
 * `PAIR_AUDIT_ALL`
+* `PAIR_AUTH_RATE_LIMIT_ENABLED`
+* `PAIR_AUTH_RATE_LIMIT_MAX_ATTEMPTS`
+* `PAIR_AUTH_RATE_LIMIT_DECAY_SECONDS`
+* `PAIR_MOBILE_ACCESS_TOKEN_LIFETIME`
+* `PAIR_MOBILE_REFRESH_TOKEN_LIFETIME`
 * `PAIR_API_RATE_LIMIT_ENABLED`
 * `PAIR_API_RATE_LIMIT_MAX_ATTEMPTS`
 * `PAIR_API_RATE_LIMIT_DECAY_SECONDS`
@@ -334,6 +344,33 @@ REDIS_PASSWORD=
 REDIS_DB=0
 REDIS_TIMEOUT=1
 ```
+
+### Authentication attempt limiting
+
+Password login attempts are rate limited by both normalized identifier and client IP. This protects existing and non-existing identifiers with the same generic login error.
+
+```ini
+PAIR_AUTH_RATE_LIMIT_ENABLED=true
+PAIR_AUTH_RATE_LIMIT_MAX_ATTEMPTS=10
+PAIR_AUTH_RATE_LIMIT_DECAY_SECONDS=900
+```
+
+See [AuthAttemptLimiter](AuthAttemptLimiter) for the framework class that applies these settings in web and token login flows.
+
+### Mobile bearer sessions
+
+Pair native mobile auth uses short-lived access tokens and optional rotating refresh tokens stored as hashes in `api_tokens`.
+
+```ini
+PAIR_MOBILE_ACCESS_TOKEN_LIFETIME=900
+PAIR_MOBILE_REFRESH_TOKEN_LIFETIME=2592000
+```
+
+Notes:
+
+* `PAIR_MOBILE_ACCESS_TOKEN_LIFETIME` controls the access-token lifetime returned as `expires_in`
+* `PAIR_MOBILE_REFRESH_TOKEN_LIFETIME` controls how long a refresh token can rotate the session
+* invalid or non-positive values fall back to Pair defaults
 
 ### Crypto
 

@@ -6,6 +6,7 @@
 * auth helpers for session and bearer-token flows
 * a middleware pipeline
 * default rate limiting when enabled by env
+* built-in mobile auth endpoints backed by [ApiToken](ApiToken)
 * a ready-to-use `whatsappWebhookAction()` endpoint for Meta webhooks
 
 ## When to use
@@ -37,7 +38,7 @@ By default, the throttle reads:
 
 ## Main methods (deep dive)
 
-### 1) Auth context: `getUser()`, `requireAuthOrResponse()`, `requireAuth()`, `setBearerToken()`, `requireBearerOrResponse()`, `requireBearer()`, `setSession()`
+### 1) Auth context: `getUser()`, `requireAuthOrResponse()`, `requireAuth()`, `setBearerToken()`, `setApiToken()`, `requireBearerOrResponse()`, `requireBearer()`, `setSession()`
 
 `getUser()` reads the current authenticated user from `Application::getInstance()->currentUser` and returns `null` if there is no loaded user.
 
@@ -79,6 +80,8 @@ public function tokenInfoAction(): \Pair\Http\ResponseInterface
 ```
 
 If you need the same check in an explicit response flow, `requireBearerOrResponse()` returns either the bearer token string or an `ApiErrorResponse`.
+
+`setApiToken()` is called by the runtime when the Bearer token matches an `api_tokens` row. Application code normally does not call it directly.
 
 ### 2) JSON request helpers: `getJsonBody()` and `requireJsonPost()`
 
@@ -186,7 +189,64 @@ public function healthAction(): \Pair\Http\ResponseInterface
 }
 ```
 
-### 4) Built-in WhatsApp webhook: `whatsappWebhookAction()` and `handleWhatsAppWebhook()`
+### 4) Built-in mobile auth: `authAction()`
+
+`ApiController` includes a default mobile auth endpoint for native clients:
+
+* `POST /api/auth/login`
+* `POST /api/auth/register`
+* `POST /api/auth/refresh`
+* `GET /api/auth/me`
+* `POST /api/auth/logout` or `DELETE /api/auth/logout`
+
+Login verifies credentials with `User::doTokenLogin()` without creating a PHP session. Successful login and registration issue short-lived access tokens plus optional refresh tokens through [`ApiToken`](ApiToken). Refresh rotates the refresh token atomically. Logout accepts `POST` or `DELETE`, revokes the current token row, and can also revoke a row by `refresh_token` when the JSON body includes it.
+
+Applications should override these hooks instead of copying the auth action:
+
+```php
+use Pair\Api\ApiErrorResponse;
+use Pair\Api\ApiController as BaseApiController;
+use Pair\Models\User;
+
+class ApiController extends BaseApiController {
+
+	/**
+	 * Return the public mobile user payload.
+	 */
+	protected function mobileAuthUserSnapshot(User $user): array {
+
+		return [
+			'id' => (int)$user->id,
+			'email' => $user->email,
+			'name' => $user->fullName(),
+		];
+
+	}
+
+	/**
+	 * Return optional tenant or city context for native startup.
+	 */
+	protected function mobileAuthContext(User $user): ?array {
+
+		return ['tenant' => 'demo'];
+
+	}
+
+	/**
+	 * Create a user for mobile registration after app-specific validation.
+	 */
+	protected function mobileAuthRegisterUser(array $body): User|ApiErrorResponse {
+
+		return $this->errorResponse('NOT_IMPLEMENTED');
+
+	}
+
+}
+```
+
+The default registration hook returns `NOT_IMPLEMENTED` because signup fields, privacy consent, and tenant bootstrap are application-specific. See [Mobile auth app setup](Mobile-auth-app-setup) for the application migration, registration override, OpenAPI, and revocation guidance.
+
+### 5) Built-in WhatsApp webhook: `whatsappWebhookAction()` and `handleWhatsAppWebhook()`
 
 `ApiController` now includes a ready-to-use unauthenticated Meta webhook endpoint at:
 
@@ -228,7 +288,7 @@ class ApiController extends \Pair\Api\CrudController {
 
 If you do not override the hook, Pair still acknowledges the webhook with `200 OK`.
 
-### 5) `__call(mixed $name, mixed $arguments): mixed`
+### 6) `__call(mixed $name, mixed $arguments): mixed`
 
 If an API action is missing, `ApiController` now returns an explicit `ApiErrorResponse` with `NOT_FOUND` instead of falling back to MVC behavior.
 
@@ -261,6 +321,7 @@ class ApiController extends BaseApiController {
 ## Secondary methods (short reference)
 
 * `setBearerToken(string $bearerToken)` stores the bearer token resolved by the Pair API bootstrap.
+* `setApiToken(ApiToken $apiToken)` stores the mobile/API token row resolved by bearer bootstrap.
 * `setSession(Session $session)` stores the current session object for SID-based API auth flows.
 * `getUser(): ?User` returns the loaded current user or `null`.
 * `getJsonBody(): mixed` is a small convenience wrapper around `$this->request->json()`.
@@ -272,6 +333,7 @@ class ApiController extends BaseApiController {
 * Using `requireJsonPost()` for `PUT` or `PATCH`; it is intentionally `POST`-only.
 * Mixing HTML redirects or views inside API actions.
 * Calling `requireBearer()` before the runtime has populated the bearer token.
+* Reimplementing mobile login, refresh, or logout in every app instead of overriding the dedicated mobile auth hooks.
 * Enabling the WhatsApp endpoint without setting `WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN` and `WHATSAPP_CLOUD_APP_SECRET`.
 
-See also: [API](API), [Request](Request), [ApiResponse](ApiResponse), [TextResponse](TextResponse), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [WhatsAppCloudClient](WhatsAppCloudClient).
+See also: [API](API), [Request](Request), [AuthorizationHeader](AuthorizationHeader), [ApiResponse](ApiResponse), [ApiToken](ApiToken), [AuthAttemptLimiter](AuthAttemptLimiter), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack), [TextResponse](TextResponse), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [WhatsAppCloudClient](WhatsAppCloudClient).

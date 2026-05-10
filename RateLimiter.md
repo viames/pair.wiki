@@ -7,6 +7,8 @@ It currently uses:
 * Redis as the primary backend when available
 * file-based storage as an automatic fallback
 
+[AuthAttemptLimiter](AuthAttemptLimiter) uses this same storage engine for login attempts, while [ThrottleMiddleware](ThrottleMiddleware) uses it for API request limits.
+
 Its public API is intentionally small, and `attempt()` is the main method you should understand first.
 
 ## Storage strategy
@@ -214,4 +216,4 @@ That small surface is deliberate and keeps most integrations straightforward.
 * Assuming client IP is trustworthy behind proxies without proper `PAIR_TRUSTED_PROXIES` configuration.
 * Writing your own non-atomic `tooManyAttempts()` + `hit()` sequence when `attempt()` already solves that problem.
 
-See also: [ThrottleMiddleware](ThrottleMiddleware), [Middleware](Middleware), [Request](Request), [API](API).
+See also: [ThrottleMiddleware](ThrottleMiddleware), [AuthAttemptLimiter](AuthAttemptLimiter), [Middleware](Middleware), [Request](Request), [API](API).

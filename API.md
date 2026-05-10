@@ -8,6 +8,7 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 * [Request](Request) for payload parsing, validation and transport metadata
 * [RequestData](RequestData) for explicit custom endpoint request objects
 * [ApiResponse](ApiResponse) for JSON success/error responses, registry-based error helpers, and explicit response builders
+* [AuthorizationHeader](AuthorizationHeader) for shared Basic and Bearer Authorization parsing
 * [JsonResponse](JsonResponse) for explicit JSON responses
 * [ApiErrorResponse](ApiErrorResponse) for explicit API error responses
 * [TextResponse](TextResponse) for explicit plain-text responses
@@ -16,6 +17,7 @@ This page is the overview. Use the dedicated pages when you need full method-lev
 * [CrudController](CrudController) for automatic REST resources
 * [CrudResourceConfig](CrudResourceConfig) for typed CRUD config defaults and array compatibility
 * [ReadModel](ReadModel), [RecordMapper](RecordMapper), and [Payload](Payload) for explicit Pair v4 output contracts
+* [ApiToken](ApiToken) for short-lived mobile/API bearer sessions with rotating refresh tokens
 * [Mobile iOS stack](Mobile-iOS-stack) and [Mobile Android stack](Mobile-Android-stack) for native clients built around Pair API contracts
 
 ## JSON response conventions
@@ -37,6 +39,8 @@ For web-module actions that extend `Pair\Web\Controller`, use `dataResponse()` a
 * `Pair\Api\RequestData`
 * `Pair\Api\ApiResponse`
 * `Pair\Api\ApiErrorResponse`
+* `Pair\Models\ApiToken`
+* `Pair\Http\AuthorizationHeader`
 * `Pair\Data\ReadModel`
 * `Pair\Data\MapsFromRecord`
 * `Pair\Data\RecordMapper`
@@ -49,6 +53,7 @@ For web-module actions that extend `Pair\Web\Controller`, use `dataResponse()` a
 * `Pair\Api\Middleware` + `Pair\Api\MiddlewarePipeline`
 * `Pair\Api\CorsMiddleware`
 * `Pair\Api\ThrottleMiddleware` + `Pair\Api\RateLimiter` + `Pair\Api\RateLimitResult`
+* `Pair\Core\AuthAttemptLimiter`
 * `Pair\Api\Idempotency`
 * `Pair\Api\Resource`
 * `Pair\Api\QueryFilter`
@@ -92,6 +97,8 @@ class ApiController extends BaseApiController {
 `parent::_init()` now initializes the request object, the middleware pipeline, and the default throttle middleware when `PAIR_API_RATE_LIMIT_ENABLED=true`.
 
 When observability is enabled, Pair records `api.controller` and `api.middleware` spans around the API dispatch path. Explicit responses can also expose debug-only correlation and timing headers when `APP_DEBUG=true`.
+
+`ApiController` also includes a default mobile auth action at `/api/auth/*`. It issues short-lived access tokens and optional rotating refresh tokens through `Pair\Models\ApiToken`, with `/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/me`, and `/auth/logout` operations. These flows are separate from PHP sessions, browser cookies, and web remember-me records. Use [Mobile auth app setup](Mobile-auth-app-setup) when enabling it in an application, and `SpecGenerator::addMobileAuthPaths()` when publishing the auth contract in OpenAPI.
 
 ## Automatic CRUD with `CrudController`
 
@@ -291,7 +298,8 @@ Current behavior:
 * File storage in `TEMP_PATH/rate_limits/` is used automatically as fallback.
 * Limits are evaluated with an atomic sliding window.
 * Clients receive `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `Retry-After` (when blocked).
-* Keys are resolved by identity in this order: `sid`, bearer token, authenticated user, then client IP.
+* Keys are resolved by identity in this order: `sid` or `X-Pair-Session`, bearer token, authenticated user, then client IP.
+* Invalid bearer-token attempts are rate limited by client IP before returning `401`, so Pair no longer blocks PHP workers with an artificial sleep.
 
 Example `.env`:
 

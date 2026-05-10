@@ -3,6 +3,7 @@
 `Pair\Models\User` is Pair's central authentication model. It extends [ActiveRecord](ActiveRecord) and coordinates:
 
 * local login with password verification
+* session-free login for native mobile/API bearer sessions
 * login by external factor (`doLoginById()`), useful for Passkey or SSO flows
 * ACL checks against modules and actions
 * session creation and logout
@@ -22,10 +23,13 @@ This is the main entry point for local username or email login.
 Current behavior:
 
 * loads the user by `username` or `email` depending on `PAIR_AUTH_BY_EMAIL`
+* rate limits password attempts by normalized identifier and client IP
 * rejects disabled users and users with more than 9 failed attempts
 * verifies the password with `checkPassword()`
 * creates a `Session`, updates `lastLogin`, resets `faults`, clears `pwReset`, and writes audit logs
 * returns an object with `error`, `message`, `userId`, and `sessionId`
+
+The rate limiter is controlled by `PAIR_AUTH_RATE_LIMIT_ENABLED`, `PAIR_AUTH_RATE_LIMIT_MAX_ATTEMPTS`, and `PAIR_AUTH_RATE_LIMIT_DECAY_SECONDS`. Blocked attempts still return the generic authentication failure message, so the response does not reveal whether the identifier exists.
 
 Typical controller usage:
 
@@ -54,7 +58,36 @@ if (!empty($_POST['remember'])) {
 $this->redirect('dashboard');
 ```
 
-### 2) `doLoginById(int $userId, string $timezone): stdClass`
+### 2) `doTokenLogin(string $username, string $password): stdClass`
+
+Use this for mobile/API login flows that must verify local credentials without creating a PHP session or mutating browser remember-me state.
+
+Current behavior:
+
+* loads the user by `username` or `email` depending on `PAIR_AUTH_BY_EMAIL`
+* uses the same [AuthAttemptLimiter](AuthAttemptLimiter) as `doLogin()`
+* rejects disabled users and users with more than 9 failed attempts
+* verifies the password with `checkPassword()`
+* updates `lastLogin`, resets `faults`, clears `pwReset`, and writes audit logs
+* does not create a `Session`, set cookies, revoke browser remember-me records, or close other web sessions
+
+The built-in [`ApiController::authAction()`](ApiController) uses this method before issuing an [`ApiToken`](ApiToken). Both token login and normal web login are limited by normalized identifier and client IP.
+
+```php
+use App\Models\User;
+use Pair\Models\ApiToken;
+
+$result = User::doTokenLogin($email, $password);
+
+if ($result->error) {
+	return null;
+}
+
+$user = new User((int)$result->userId);
+$issued = ApiToken::issueForUser($user);
+```
+
+### 3) `doLoginById(int $userId, string $timezone): stdClass`
 
 Use this when the identity has already been verified by another factor, for example Passkey/WebAuthn, OAuth callback handling, or a trusted SSO flow.
 
@@ -78,7 +111,7 @@ return ApiResponse::jsonResponse([
 ]);
 ```
 
-### 3) `doLogout(string $sid): bool`
+### 4) `doLogout(string $sid): bool`
 
 This closes the session, removes persistent state cookies, unsets remember-me data, resets `Application::currentUser`, and writes the logout audit entry.
 
@@ -92,7 +125,7 @@ if ($ok) {
 }
 ```
 
-### 4) `canAccess(string $module, ?string $action = null): bool`
+### 5) `canAccess(string $module, ?string $action = null): bool`
 
 This is the main ACL check used by Pair.
 
@@ -119,7 +152,7 @@ if ($user->canAccess('reports/export')) {
 }
 ```
 
-### 5) Remember-me lifecycle: `createRememberMe()`, `loginByRememberMe()`, `renewRememberMe()`, `unsetRememberMe()`
+### 6) Remember-me lifecycle: `createRememberMe()`, `loginByRememberMe()`, `renewRememberMe()`, `unsetRememberMe()`
 
 These methods implement the persistent login flow.
 
@@ -158,7 +191,7 @@ if (\App\Models\User::loginByRememberMe()) {
 }
 ```
 
-### 6) Landing helpers: `landing()` and `redirectToDefault()`
+### 7) Landing helpers: `landing()` and `redirectToDefault()`
 
 `landing()` returns the default module/action for the user's ACL group. `redirectToDefault()` turns that into a browser redirect.
 
@@ -174,7 +207,7 @@ if ($landing) {
 $user->redirectToDefault();
 ```
 
-### 7) Password reset and password helpers
+### 8) Password reset and password helpers
 
 The main reset path is:
 
@@ -200,7 +233,9 @@ The low-level helpers are also useful:
 * `checkPassword($plain, $hash)` verifies a local password
 * `getHashedPasswordWithSalt($plain)` builds the stored hash
 
-### 8) Impersonation: `impersonate()`, `impersonateStop()`, `isSuper()`
+New password hashes use Argon2id when the PHP runtime supports it, with bcrypt as the compatibility fallback. Successful web and token logins rehash older verified passwords in place when the stored algorithm is outdated.
+
+### 9) Impersonation: `impersonate()`, `impersonateStop()`, `isSuper()`
 
 `impersonate()` swaps the active session user while remembering the former user ID. `impersonateStop()` restores the original user. `isSuper()` also checks the former user during impersonation so elevated access is preserved correctly.
 
@@ -252,4 +287,4 @@ These are useful when you need application-specific audit, telemetry, or side ef
 * Remember-me cookies store a versioned payload, while the DB keeps only a deterministic hash of the token.
 * Remember-me records are device-scoped: login, renewal, and logout for one browser do not revoke other remembered browsers unless the application adds an explicit account-level revocation flow.
 
-See also: [Session](Session), [Rule](Rule), [Locale](Locale), [UserRemember](UserRemember), [OAuth2Token](OAuth2Token), [SocialAuth](SocialAuth), [PasskeyAuth](PasskeyAuth).
+See also: [Session](Session), [AuthAttemptLimiter](AuthAttemptLimiter), [Rule](Rule), [Locale](Locale), [UserRemember](UserRemember), [OAuth2Token](OAuth2Token), [SocialAuth](SocialAuth), [PasskeyAuth](PasskeyAuth).

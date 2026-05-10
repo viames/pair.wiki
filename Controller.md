@@ -158,6 +158,18 @@ Loads an `ActiveRecord` from the first route parameter (`Router::get(0)`).
 This helper is still useful during migration, but it also signals that the controller still depends on the legacy base class.
 Explicit v4 controllers usually read ids through request input or route state and then query explicitly.
 
+### `lang(string $key, string|\Stringable|int|float|array|null $vars = null): string`
+
+Proxy to `Translator::do()` for legacy controller messages, especially old Ajax response paths.
+
+The `$vars` argument accepts a single `string`, `Stringable`, `int`, or `float`, or an array when the translation has multiple placeholders.
+Boolean state should be converted before translation.
+
+```php
+// Formats a translated message with a numeric placeholder value.
+$message = $this->lang('ACTIVE_RECORD_CLASS_ERRORS', 3);
+```
+
 ## Recommended Pair v4 migration shape
 
 1. replace `Pair\Core\Controller` with `Pair\Web\Controller`

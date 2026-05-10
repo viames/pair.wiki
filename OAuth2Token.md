@@ -2,6 +2,8 @@
 
 `Pair\Models\OAuth2Token` manages bearer token parsing and validation for OAuth2-like flows.
 
+Authorization parsing is shared with [Request](Request) through [AuthorizationHeader](AuthorizationHeader), so Basic and Bearer schemes are parsed consistently across API middleware and OAuth bootstrap code.
+
 ## Constants
 
 * `LIFETIME = 3600` (default seconds)
@@ -51,4 +53,4 @@ Basic client credentials:
 $creds = \Pair\Models\OAuth2Token::basicCredentials();
 ```
 
-See also: [API](API), [Request](Request), [User](User), [Session](Session).
+See also: [API](API), [Request](Request), [AuthorizationHeader](AuthorizationHeader), [User](User), [Session](Session).

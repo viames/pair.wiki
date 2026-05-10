@@ -9,7 +9,7 @@ It covers:
 * query parameter access
 * lightweight validation rules
 * request-object mapping through `RequestData`
-* bearer token and idempotency-key extraction
+* bearer token, API session, and idempotency-key extraction
 * trusted-proxy-aware client IP resolution
 
 ## Main methods (deep dive)
@@ -133,9 +133,13 @@ if ($payload instanceof \Pair\Api\ApiErrorResponse) {
 // $payload is now a CreateOrderRequest instance.
 ```
 
-### 4) Auth and delivery helpers: `bearerToken()`, `idempotencyKey()`, `isReplayRequest()`
+### 4) Auth and delivery helpers: `bearerToken()`, `sessionIdentifier()`, `idempotencyKey()`, `isReplayRequest()`
 
-`bearerToken()` extracts `Authorization: Bearer ...` when present.
+`bearerToken()` extracts `Authorization: Bearer ...` when present. The scheme is parsed case-insensitively and uses the same Authorization fallback keys as the OAuth bootstrap code.
+
+`sessionIdentifier()` returns the legacy `sid` query parameter when present, otherwise it reads the `X-Pair-Session` header. New clients should prefer `X-Pair-Session` when they still need session-based API calls, because it avoids putting session IDs in URLs.
+
+Authorization parsing is delegated to [AuthorizationHeader](AuthorizationHeader), so API request code and OAuth bootstrap code share the same Basic and Bearer parsing behavior.
 
 `idempotencyKey()` supports both:
 
@@ -146,6 +150,7 @@ if ($payload instanceof \Pair\Api\ApiErrorResponse) {
 
 ```php
 $token = $this->request->bearerToken();
+$sessionId = $this->request->sessionIdentifier();
 $key = $this->request->idempotencyKey();
 
 if (!$token) {
@@ -199,4 +204,4 @@ $limiterKey = 'throttle:login:' . $ip;
 * Putting endpoint normalization in comments instead of in a `RequestData::fromArray()` implementation.
 * Trusting forwarded headers without configuring `PAIR_TRUSTED_PROXIES`.
 
-See also: [API](API), [RequestData](RequestData), [ApiResponse](ApiResponse), [Idempotency](Idempotency), [ThrottleMiddleware](ThrottleMiddleware).
+See also: [API](API), [RequestData](RequestData), [AuthorizationHeader](AuthorizationHeader), [ApiResponse](ApiResponse), [Idempotency](Idempotency), [ThrottleMiddleware](ThrottleMiddleware).

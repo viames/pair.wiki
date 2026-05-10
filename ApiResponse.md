@@ -83,7 +83,24 @@ return ApiResponse::jsonResponse(['saved' => true], 201);
 
 `JsonResponse` can also carry scalar JSON values for replay or bridge cases, although arrays, objects, read models, and `null` remain the normal API shapes.
 
-### 2.3) `ApiResponse::successResponse(?string $message = null): JsonResponse`
+### 2.3) `ApiResponse::localizedMessage(string $key, string|\Stringable|int|float|array|null $vars = null, ?string $default = null): string`
+
+Use `localizedMessage()` when API infrastructure needs a translated message but must remain safe in CLI tests or early bootstrap paths before the runtime translator can load database-backed locale data.
+
+It delegates to `Translator::safeDo()` when available and falls back to Pair's built-in English messages or the supplied default.
+The placeholder argument accepts the same value types as `Translator::do()`: a single `string`, `Stringable`, `int`, or `float`, or an array for multiple placeholders.
+
+```php
+use Pair\Api\ApiResponse;
+
+$message = ApiResponse::localizedMessage(
+    'ACTIVE_RECORD_CLASS_ERRORS',
+    3,
+    'ActiveRecord class errors: %s'
+);
+```
+
+### 2.4) `ApiResponse::successResponse(?string $message = null): JsonResponse`
 
 Use `successResponse()` for lightweight acknowledgements that should still travel through the explicit v4 response path.
 
@@ -136,6 +153,7 @@ Use `registerErrors()` to add application-specific error codes or override built
 ApiResponse::registerErrors([
     'ORDER_ALREADY_SHIPPED' => [
         'httpCode' => 409,
+        'messageKey' => 'ORDER_ALREADY_SHIPPED',
         'message' => 'Order already shipped',
     ],
 ]);
@@ -157,6 +175,8 @@ ApiResponse::registerErrors([
 ## Secondary behavior
 
 * `ApiResponse::ERRORS` is the built-in error-code dictionary.
+* Error definitions can include `messageKey` for localization and `message` as the safe fallback.
+* Mobile refresh failures use `AUTH_REFRESH_TOKEN_MISSING` and `AUTH_REFRESH_TOKEN_INVALID`.
 * Custom registered errors take precedence over built-in ones if keys collide.
 * `ApiResponse::error()` builds an explicit [ApiErrorResponse](ApiErrorResponse) internally before sending it, then preserves the legacy terminate-after-send behavior.
 * `respond()`, `success()`, and `paginated()` delegate to their explicit response builders before sending, then preserve the legacy terminate-after-send behavior.

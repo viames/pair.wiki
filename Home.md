@@ -58,11 +58,11 @@ Read [API](API) -> [ApiController](ApiController) -> [Request](Request) -> [Requ
 
 ### 4) Authentication, session, and ACL
 
-Read [User](User) -> [Session](Session) -> [SocialAuth](SocialAuth) -> [Acl](Acl) -> [Rule](Rule) -> [OAuth2Token](OAuth2Token).
+Read [User](User) -> [Session](Session) -> [ApiToken](ApiToken) -> [AuthAttemptLimiter](AuthAttemptLimiter) -> [SocialAuth](SocialAuth) -> [Acl](Acl) -> [Rule](Rule) -> [OAuth2Token](OAuth2Token).
 
 ### 5) Native mobile API clients
 
-Read [Mobile iOS stack](Mobile-iOS-stack) and [Mobile Android stack](Mobile-Android-stack) before wiring native apps directly to Pair authentication endpoints.
+Read [Mobile auth app setup](Mobile-auth-app-setup), [Mobile iOS stack](Mobile-iOS-stack), and [Mobile Android stack](Mobile-Android-stack) before wiring native apps directly to Pair authentication endpoints.
 
 ### 6) External services and integrations
 
@@ -82,26 +82,26 @@ Start from [Integrations](Integrations), then move to the specific service area 
 
 * Pair framework
 * Core runtime and MVC -> [Application](Application), [Router](Router), [Controller](Controller), [Input](Input), [UploadedFile](UploadedFile), [FileMediaType](FileMediaType), [ResponseInterface](ResponseInterface), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [TextResponse](TextResponse), [EmptyResponse](EmptyResponse), [Model](Model), [View](View), [Generator](Generator)
-* Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [File](File), [UiRenderer](UiRenderer), [TemplateRenderer](TemplateRenderer), [Classes folder](Classes-folder)
+* Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [File](File), [UiRenderer](UiRenderer), [UiTheme](UiTheme), [UiLogBarRenderer](UiLogBarRenderer), [TemplateRenderer](TemplateRenderer), [Classes folder](Classes-folder)
 * Data and ORM -> [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [ArraySerializableData](ArraySerializableData), [RecordMapper](RecordMapper), [Payload](Payload), [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection), [JoinClause](JoinClause), [QueryGrammar](QueryGrammar)
-* API stack -> [API](API), [ApiController](ApiController), [Request](Request), [RequestData](RequestData), [ApiResponse](ApiResponse), [ApiErrorResponse](ApiErrorResponse), [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [Middleware](Middleware), [RateLimiter](RateLimiter)
+* API stack -> [API](API), [ApiController](ApiController), [Request](Request), [RequestData](RequestData), [AuthorizationHeader](AuthorizationHeader), [ApiResponse](ApiResponse), [ApiErrorResponse](ApiErrorResponse), [ApiToken](ApiToken), [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [Middleware](Middleware), [RateLimiter](RateLimiter)
 * Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js), [PwaConfig](PwaConfig), [PwaManifest](PwaManifest)
 * Integrations and Runtime Extensions -> [Integrations](Integrations), [RuntimeExtensionInterface](RuntimeExtensionInterface), [AdapterRegistry](AdapterRegistry), [AmazonS3](AmazonS3), [SocialAuth](SocialAuth), [OpenStreetMap](OpenStreetMap), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [SendMail](SendMail), [SmtpMailer](SmtpMailer), [AmazonSes](AmazonSes), [ResendMailer](ResendMailer), [StripeGateway](StripeGateway), [OpenAIClient](OpenAIClient), [GeminiClient](GeminiClient), [ClaudeClient](ClaudeClient), [HumanChallenge](HumanChallenge), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient), [SupabaseClient](SupabaseClient), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient)
-* Security and operations -> [User](User), [Session](Session), [Acl](Acl), [PasskeyAuth](PasskeyAuth), [Schedule](Schedule), [Log](Log), [Logger](Logger), [LogEvent](LogEvent), [ErrorLog](ErrorLog), [DatabaseLogWriter](DatabaseLogWriter), [LogEventSanitizer](LogEventSanitizer), [LogEventFingerprint](LogEventFingerprint), [Observability](Observability), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter)
-* Native mobile stacks -> [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack)
+* Security and operations -> [User](User), [Session](Session), [ApiToken](ApiToken), [AuthAttemptLimiter](AuthAttemptLimiter), [Acl](Acl), [PasskeyAuth](PasskeyAuth), [Schedule](Schedule), [Log](Log), [Logger](Logger), [LogEvent](LogEvent), [ErrorLog](ErrorLog), [DatabaseLogWriter](DatabaseLogWriter), [LogEventSanitizer](LogEventSanitizer), [LogEventFingerprint](LogEventFingerprint), [Observability](Observability), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter)
+* Native mobile stacks -> [Mobile auth app setup](Mobile-auth-app-setup), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack)
 * Misc helpers -> [Translator](Translator), [Locale](Locale), [Language](Language), [Country](Country), [DateRange](DateRange), [Markdown](Markdown)
 
 ## Topic hubs
 
 Pair v4 explicit contracts: [Input](Input), [UploadedFile](UploadedFile), [FileMediaType](FileMediaType), [ResponseInterface](ResponseInterface), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [RecordMapper](RecordMapper), [Payload](Payload).
 
-API hardening and consistency: [Middleware](Middleware), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [Idempotency](Idempotency), [QueryFilter](QueryFilter), [Resource](Resource).
+API hardening and consistency: [Middleware](Middleware), [ThrottleMiddleware](ThrottleMiddleware), [RateLimiter](RateLimiter), [AuthorizationHeader](AuthorizationHeader), [Idempotency](Idempotency), [QueryFilter](QueryFilter), [Resource](Resource).
 
-Authentication, mobile, and passkeys: [User](User), [Session](Session), [UserRemember](UserRemember), [SocialAuth](SocialAuth), [OAuth2Token](OAuth2Token), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack), [PasskeyAuth](PasskeyAuth), [PasskeyController](PasskeyController).
+Authentication, mobile, and passkeys: [User](User), [Session](Session), [ApiToken](ApiToken), [AuthAttemptLimiter](AuthAttemptLimiter), [UserRemember](UserRemember), [SocialAuth](SocialAuth), [OAuth2Token](OAuth2Token), [Mobile auth app setup](Mobile-auth-app-setup), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack), [PasskeyAuth](PasskeyAuth), [PasskeyController](PasskeyController).
 
 Push, notifications, and passkeys: [PushDispatcher](PushDispatcher), [SubscriptionRepository](SubscriptionRepository), [PushSubscription](PushSubscription), [WebPushSender](WebPushSender), [OneSignalNotification](OneSignalNotification), [PasskeyAuth](PasskeyAuth), [PasskeyController](PasskeyController).
 
-UI and visual helpers: [UiRenderer](UiRenderer), [SweetAlert](SweetAlert), [IziToast](IziToast), [ChartJs](ChartJs), [ChartJsDataset](ChartJsDataset), [Markdown](Markdown), [AppTrait](AppTrait).
+UI and visual helpers: [UiRenderer](UiRenderer), [UiTheme](UiTheme), [UiLogBarRenderer](UiLogBarRenderer), [SweetAlert](SweetAlert), [IziToast](IziToast), [ChartJs](ChartJs), [ChartJsDataset](ChartJsDataset), [Markdown](Markdown), [AppTrait](AppTrait).
 
 Installable Packages, templates, and maintenance: [InstallablePackage](InstallablePackage), [InstallablePackageRecord](InstallablePackageRecord), [Composer Dist Contents](Composer-Dist-Contents), [Module](Module), [Template](Template), [Migration](Migration), [OAuth2Client](OAuth2Client), [Logger](Logger), [LogEvent](LogEvent), [ErrorLog](ErrorLog), [DatabaseLogWriter](DatabaseLogWriter), [LogEventSanitizer](LogEventSanitizer), [LogEventFingerprint](LogEventFingerprint), [Observability](Observability), [ObservabilityEvent](ObservabilityEvent), [ObservabilityEventAdapter](ObservabilityEventAdapter), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter).
 

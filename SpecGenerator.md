@@ -30,6 +30,8 @@ $spec = new \Pair\Api\OpenApi\SpecGenerator('My API', '1.0.0');
 
 * `addPath(string $path, string $method, array $operation): void`
 * `addCrudResources(CrudController $controller, string $basePath = '/api'): void`
+* `addMobileAuthPaths(string $basePath = '/api'): void`
+* `addSchema(string $name, array $schema): void`
 
 ### Output
 
@@ -52,6 +54,18 @@ $spec->addSecurityScheme('bearerAuth', 'http', ['scheme' => 'bearer']);
 // from CrudController instance
 $spec->addCrudResources($apiController, '/api');
 
+// standard Pair mobile auth contract
+$spec->addMobileAuthPaths('/api');
+
+// reusable custom component schema
+$spec->addSchema('OrderSummary', [
+    'type' => 'object',
+    'properties' => [
+        'id' => ['type' => 'integer'],
+        'total' => ['type' => 'number'],
+    ],
+]);
+
 // custom endpoint
 $spec->addPath('/api/auth/login', 'post', [
     'summary' => 'Login',
@@ -67,6 +81,8 @@ $json = $spec->toJson();
 ## Notes
 
 * CRUD paths are auto-generated per registered slug.
+* `addMobileAuthPaths()` adds `/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/me`, and `/auth/logout` plus reusable schemas and `bearerAuth`.
+* `addSchema()` registers reusable component schemas that are merged with generated CRUD schemas.
 * Components include schemas from `SchemaGenerator`, which caches generated schema metadata per generator instance.
 * CRUD resource config is consumed through `CrudResourceConfig`, so OpenAPI defaults match runtime CRUD defaults.
 * Security schemes are added under `components.securitySchemes`.

@@ -91,6 +91,18 @@ The upgrader can generate readonly `*PageState` skeletons from `assign()` usage 
 Stores a typed state object on the legacy view.
 This can be useful as a migration step, but the preferred end-state is to stop using `Pair\Core\View` entirely and return a `PageResponse` from `Pair\Web\Controller`.
 
+### `lang(string $key, string|\Stringable|int|float|array|null $vars = null, bool $warning = true): string`
+
+Proxy to `Translator::do()` for legacy layouts and view rendering.
+
+The `$vars` argument accepts a single `string`, `Stringable`, `int`, or `float`, or an array for multiple `%s` placeholders.
+Boolean state should be converted to an explicit display value before translation.
+
+```php
+// Formats a translated view label with a numeric placeholder value.
+$label = $this->lang('ACTIVE_RECORD_CLASS_ERRORS', 3);
+```
+
 ## Recommended Pair v4 migration shape
 
 1. move record loading out of the view and into the controller
