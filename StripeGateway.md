@@ -20,7 +20,7 @@ Keys:
 
 * `STRIPE_SECRET_KEY` is required when the default SDK client is created.
 * `STRIPE_WEBHOOK_SECRET` is required only for webhook signature verification.
-* `STRIPE_API_VERSION` is optional. Leave it empty to use the Stripe account default.
+* `STRIPE_API_VERSION` is optional. Pair passes it to the Stripe PHP SDK as `stripe_version`.
 
 ## Extension path
 
@@ -55,13 +55,13 @@ Injecting a client is useful for tests or for extension packages that decorate t
 * `createSubscriptionCheckoutSession(array $lineItems, string $successUrl, string $cancelUrl, array $options = []): array`
 * `createCustomerPortalSession(string $customerId, string $returnUrl, array $options = []): string`
 * `createPaymentIntent(int $amountInMinorUnits, string $currency, array $options = []): array`
-* `capture(string $paymentIntentId): array`
-* `refund(string $paymentIntentId, ?int $amountInMinorUnits = null): array`
+* `capture(string $paymentIntentId, array $options = []): array`
+* `refund(string $paymentIntentId, ?int $amountInMinorUnits = null, array $options = []): array`
 * `constructWebhookEvent(string $payload, string $signature): Stripe\Event`
 * `constructWebhookEventFromRequest(?string $payload = null, ?string $signature = null): Stripe\Event`
-* `webhookResponse(string $payload, string $signature, array $handlers = []): JsonResponse`
-* `webhookResponseFromEvent(object $event, array $handlers = []): JsonResponse`
-* `toMinorUnits(float $amount): int`
+* `webhookResponse(string $payload, string $signature, array $handlers = [], ?callable $duplicateGuard = null): JsonResponse`
+* `webhookResponseFromEvent(object $event, array $handlers = [], ?callable $duplicateGuard = null): JsonResponse`
+* `toMinorUnits(int|float|string $amount, string $currency = 'eur'): int`
 
 ## Hosted Checkout
 
@@ -173,7 +173,7 @@ use Pair\Services\StripeGateway;
 $gateway = new StripeGateway();
 
 $intent = $gateway->createPaymentIntent(
-	StripeGateway::toMinorUnits(49.90),
+	StripeGateway::toMinorUnits('49.90', 'eur'),
 	'eur',
 	[
 		'description' => 'Order #123',
@@ -183,7 +183,9 @@ $intent = $gateway->createPaymentIntent(
 );
 ```
 
-When no `idempotency_key` is provided for PaymentIntent and Checkout creation, Pair generates one for the Stripe request. Project code should still prefer deterministic keys for retryable domain operations.
+When no `idempotency_key` is provided for PaymentIntent, Checkout, or refund creation, Pair generates one for the Stripe request. Capture calls derive a stable key from the target PaymentIntent because this gateway only exposes full capture. Project code must pass a domain-specific deterministic key for retryable refund, order, invoice, or subscription operations.
+
+Pass amounts to `toMinorUnits()` as strings when values come from decimal business data. The helper handles Stripe zero-decimal charge currencies such as `JPY` and rejects fractional charges for Stripe special cases such as `ISK`.
 
 ## Webhooks
 
@@ -207,18 +209,22 @@ return $gateway->webhookResponse(
 
 			// Persist domain-side payment state here.
 		},
-	]
+	],
+	function (string $eventId, string $type, object $event): bool {
+		// Return true only when this event was already processed atomically.
+		return $processedStripeEvents->alreadyHandled($eventId, $type);
+	}
 );
 ```
 
-`webhookResponse()` verifies the signature through Stripe before invoking a handler. Use `webhookResponseFromEvent()` only after the event has already been verified.
+`webhookResponse()` verifies the signature through Stripe before invoking a handler. Use `webhookResponseFromEvent()` only after the event has already been verified. If `$duplicateGuard` returns true, Pair acknowledges the webhook with `duplicate=true` and skips the handler.
 
 ## Operational notes
 
 * Keep Stripe secrets in `.env`, never in Git.
 * Store payment state in project tables, not inside the gateway.
 * Use deterministic idempotency keys for retries tied to orders, invoices, or subscriptions.
-* Webhook handlers should be safe to run more than once because Stripe may retry deliveries.
+* Webhook handlers should be safe to run more than once because Stripe may retry deliveries. Use `$duplicateGuard` with an atomic project-side store when handlers mutate payment state.
 * Keep provider-specific domain mapping in application services instead of controllers.
 
 ## Stripe references

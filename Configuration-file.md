@@ -500,7 +500,7 @@ Notes:
 
 * `STRIPE_SECRET_KEY` is required only when using the default [`StripeGateway`](StripeGateway) SDK client
 * `STRIPE_WEBHOOK_SECRET` is required only for Stripe webhook signature verification
-* `STRIPE_API_VERSION` is optional; leave it empty to use the Stripe account default
+* `STRIPE_API_VERSION` is optional; when set, Pair passes it to the Stripe PHP SDK as `stripe_version`
 
 ### OpenAI
 
