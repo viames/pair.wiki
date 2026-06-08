@@ -83,8 +83,8 @@ The database row includes the rendered message and sanitized context, plus relea
 - `PAIR_LOGGER_EMAIL_THRESHOLD`  
   Numeric level from 1 to 8. Default is `4` (`error`).
 
-- `TELEGRAM_BOT_TOKEN`  
-  Bot token used to send Telegram messages.
+- `PAIR_LOGGER_TELEGRAM_BOT_TOKEN`
+  Preferred bot token used to send Pair logger Telegram messages.
 
 - `PAIR_LOGGER_TELEGRAM_CHAT_IDS`  
   Comma-separated chat IDs. Example: `123456789,987654321`
@@ -96,6 +96,7 @@ Additionally:
 
 - `APP_DEBUG` controls handler behavior (see `errorHandler()`).
 - `SENTRY_DSN` enables forwarding errors to Sentry (when SDK functions exist).
+- `TELEGRAM_BOT_TOKEN` remains supported as a legacy fallback for logger notifications.
 
 Example `.env`:
 
@@ -107,7 +108,7 @@ PAIR_LOGGER_DISABLED=false
 PAIR_LOGGER_EMAIL_RECIPIENTS=ops@example.com,dev@example.com
 PAIR_LOGGER_EMAIL_THRESHOLD=4
 
-TELEGRAM_BOT_TOKEN=123456:ABCDEF_your_token_here
+PAIR_LOGGER_TELEGRAM_BOT_TOKEN=123456:ABCDEF_your_token_here
 PAIR_LOGGER_TELEGRAM_CHAT_IDS=123456789,987654321
 PAIR_LOGGER_TELEGRAM_THRESHOLD=3
 
@@ -184,7 +185,7 @@ use Pair\Core\Logger;
 
 $logger = Logger::getInstance();
 
-$logger->setTelegramBotToken(Env::get('TELEGRAM_BOT_TOKEN'));
+$logger->setTelegramBotToken(Env::get('PAIR_LOGGER_TELEGRAM_BOT_TOKEN'));
 $logger->setTelegramChatIds([123456789, 987654321]);
 $logger->setTelegramThreshold(Logger::CRITICAL);
 ```

@@ -95,8 +95,11 @@ OPTIONS_CRYPT_KEY=
 PAIR_LOGGER_DISABLED=false
 PAIR_LOGGER_EMAIL_RECIPIENTS=
 PAIR_LOGGER_EMAIL_THRESHOLD=4
+PAIR_LOGGER_TELEGRAM_BOT_TOKEN=
 PAIR_LOGGER_TELEGRAM_CHAT_IDS=
 PAIR_LOGGER_TELEGRAM_THRESHOLD=4
+
+# telegram bot api (optional)
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_API_BASE_URL="https://api.telegram.org"
 TELEGRAM_TIMEOUT=20
@@ -396,6 +399,7 @@ Notes:
 * `PAIR_LOGGER_DISABLED`
 * `PAIR_LOGGER_EMAIL_RECIPIENTS`
 * `PAIR_LOGGER_EMAIL_THRESHOLD`
+* `PAIR_LOGGER_TELEGRAM_BOT_TOKEN`
 * `PAIR_LOGGER_TELEGRAM_CHAT_IDS`
 * `PAIR_LOGGER_TELEGRAM_THRESHOLD`
 * `TELEGRAM_BOT_TOKEN`
@@ -407,6 +411,7 @@ Notes:
 Notes:
 
 * `PAIR_LOGGER_TELEGRAM_CHAT_IDS` accepts standard Telegram numeric chat IDs, including negative IDs for groups and channels
+* `PAIR_LOGGER_TELEGRAM_BOT_TOKEN` is the preferred Telegram bot token for Pair logger notifications; `TELEGRAM_BOT_TOKEN` remains a legacy fallback for existing applications
 * `PAIR_OBSERVABILITY_ENABLED=true` enables Pair runtime spans without requiring a third-party package in the core framework
 * `PAIR_OBSERVABILITY_DEBUG_HEADERS=true` allows explicit responses to expose correlation and timing headers only when `APP_DEBUG=true`
 * `PAIR_OBSERVABILITY_TRACE_SAMPLE_RATE` and `PAIR_OBSERVABILITY_ERROR_SAMPLE_RATE` control telemetry volume before provider adapters are called

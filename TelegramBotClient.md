@@ -218,9 +218,11 @@ $updates = $telegram->getUpdates([
 
 Pair's [Logger](Logger) can use this client for Telegram alerts. In the current codebase, the logger instantiates `TelegramBotClient` when these values are configured:
 
-* `TELEGRAM_BOT_TOKEN`
+* `PAIR_LOGGER_TELEGRAM_BOT_TOKEN`
 * `PAIR_LOGGER_TELEGRAM_CHAT_IDS`
 * `PAIR_LOGGER_TELEGRAM_THRESHOLD`
+
+`TELEGRAM_BOT_TOKEN` remains supported as a legacy fallback for logger notifications and as the generic token used by direct `TelegramBotClient` instances.
 
 That makes `TelegramBotClient` the shared Telegram integration point for both direct messaging code and framework-level error notifications.
 
