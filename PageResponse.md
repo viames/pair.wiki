@@ -2,7 +2,7 @@
 
 `Pair\Web\PageResponse` is the explicit Pair v4 HTML page response.
 
-Use it from `Pair\Web\Controller` actions when a module should render a PHP layout with a typed page-state object.
+Use it from `Pair\Web\Controller` actions when a module should render a PHP layout with a typed page-state object. Use [`FragmentResponse`](FragmentResponse) instead when a progressive request should update only one HTML region.
 
 ## Constructor
 
@@ -119,4 +119,4 @@ Layout file:
 - The layout receives only `$state`, keeping the template contract explicit.
 - When [`Observability`](Observability) is enabled, `send()` records a `page.response` span with the template filename and state class.
 
-See also: [Application](Application), [Controller](Controller), [Input](Input), [ReadModel](ReadModel), [ResponseInterface](ResponseInterface), [Observability](Observability), [View](View).
+See also: [Application](Application), [Controller](Controller), [FragmentResponse](FragmentResponse), [Input](Input), [ReadModel](ReadModel), [ResponseInterface](ResponseInterface), [Observability](Observability), [View](View).

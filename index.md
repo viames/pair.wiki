@@ -116,7 +116,7 @@ $app->run();
 * `Application::run()` internally calls `initializeController()` and then `renderTemplate()`.
 * Environment variables are loaded from `APPLICATION_PATH/.env`.
 * API modules and headless execution skip template rendering.
-* Pair v4 actions can return explicit `ResponseInterface` objects such as `PageResponse`, `JsonResponse`, `TextResponse`, and `EmptyResponse`.
+* Pair v4 actions can return explicit `ResponseInterface` objects such as `PageResponse`, `FragmentResponse`, `JsonResponse`, `TextResponse`, and `EmptyResponse`.
 * Keep `index.php` small. Most project-specific behavior belongs in classes, not in bootstrap code.
 
 See also: [Application](Application), [RuntimeExtensionInterface](RuntimeExtensionInterface), [AdapterRegistry](AdapterRegistry), [Router](Router), [Controller](Controller), [ResponseInterface](ResponseInterface), [API](API), [User](User).

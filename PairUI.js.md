@@ -10,11 +10,12 @@ It keeps HTML central, adds progressive enhancement through `data-*` directives,
 * HTTP requests
 * Pair-style persistent state cookies
 * driver-aware toast notifications through `PairUI.toast`
+* opt-in progressive regions, actions and listing filters
 
 Current version:
 
 ```js
-console.log(PairUI.version); // "0.4.0"
+console.log(PairUI.version); // "0.4.1"
 ```
 
 ## 1. Mental model
@@ -469,6 +470,134 @@ const formData = PairUI.http.formData({
   file: fileInput.files[0]
 });
 ```
+
+### 6.12 Progressive regions, actions and filters
+
+PairUI includes opt-in helpers for SPA-like interactions on server-rendered pages.
+They do not start automatically and do not replace Pair routing.
+
+Use `data-pair-region` to mark a replaceable region:
+
+```html
+<section
+  data-pair-region="orders-list"
+  data-pair-source="/orders/default">
+  <!-- server-rendered listing -->
+</section>
+```
+
+Refresh the region from the same server-rendered action:
+
+```js
+await PairUI.region.refresh('orders-list');
+```
+
+The request includes:
+
+```txt
+X-Pair-UI: 1
+X-Pair-Region: orders-list
+X-Requested-With: XMLHttpRequest
+```
+
+The response should include markup with a matching `data-pair-region`. PairUI
+replaces only that region, preserves focus when the same control still exists,
+sets `aria-busy` during the request, aborts stale refreshes for the same region
+and emits:
+
+* `pair:region:refreshing` before the request; this event is cancelable
+* `pair:region:replaced` after a successful replacement
+* `pair:region:error` after a non-aborted refresh error
+
+Progressive form submission is also opt-in:
+
+```html
+<form
+  action="/orders/updateStatus"
+  method="post"
+  data-pair-submit
+  data-pair-refresh="orders-list">
+  <!-- fields and CSRF token -->
+</form>
+
+<script>
+PairUI.ready(() => {
+  PairUI.actions.bind(document);
+});
+</script>
+```
+
+`PairUI.actions.bind()` intercepts only `form[data-pair-submit]` and
+`[data-pair-action]`. It submits `FormData`, shows a toast when a Pair JSON
+response contains a message and refreshes the regions declared in
+`data-pair-refresh`.
+Call `PairUI.actions.submit(form, { refresh: false })` or
+`PairUI.actions.run(button, { refresh: false })` when a custom caller should skip
+all automatic region refreshes, including regions declared by the JSON payload.
+
+Responses can also declare refresh regions:
+
+```json
+{
+  "data": {
+    "refreshRegions": ["orders-list"],
+    "refreshUrl": "/orders/default"
+  },
+  "meta": {
+    "message": "Order updated"
+  }
+}
+```
+
+Persistent filters can update a listing region without a full reload:
+
+```html
+<select
+  name="statusFilter"
+  data-pair-filter
+  data-pair-state-name="statusFilter"
+  data-pair-refresh="orders-list"
+  data-pair-value-type="string">
+  <option value="">All statuses</option>
+  <option value="open">Open</option>
+</select>
+
+<script>
+PairUI.ready(() => {
+  PairUI.filters.bind(document);
+});
+</script>
+```
+
+`PairUI.filters.bind()` writes Pair-style persistent-state cookies through
+`PairUI.persist`, toggles `active-filter` and refreshes declared regions. If a
+progressive refresh fails, the helper falls back to the canonical form action or
+the current path so the server-rendered behavior remains available.
+
+On the PHP side, Pair v4 controllers can pair these helpers with fragment
+responses:
+
+```php
+return $this->pageOrFragment(
+    'default',
+    '_list',
+    $state,
+    'orders-list',
+    'Orders'
+);
+```
+
+For pages with multiple replaceable regions, use a region-to-layout map:
+
+```php
+return $this->pageOrFragments('default', [
+    'orders-list' => '_list',
+    'orders-summary' => '_summary',
+], $state, 'Orders');
+```
+
+Normal browser requests still receive the full page. Fragment responses are
+returned only when the request explicitly asks for a matching `X-Pair-Region`.
 
 ## 7. Persistent state helpers
 

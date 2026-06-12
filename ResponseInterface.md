@@ -7,6 +7,7 @@ Any controller action can return an object implementing this interface. Pair the
 Built-in implementations include:
 
 * [`PageResponse`](PageResponse)
+* [`FragmentResponse`](FragmentResponse)
 * [`JsonResponse`](JsonResponse)
 * [`TextResponse`](TextResponse)
 * [`EmptyResponse`](EmptyResponse)
@@ -101,7 +102,8 @@ When an action returns `ResponseInterface`:
 
 * Pair calls `send()`.
 * `PageResponse` is still wrapped by the outer template.
+* `FragmentResponse` sends only the requested HTML region without the outer template.
 * Non-page responses such as `JsonResponse`, `TextResponse`, and `EmptyResponse` bypass template wrapping.
 * The legacy `renderView()` path is used only when no explicit response is returned.
 
-See also: [Controller](Controller), [Application](Application), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [TextResponse](TextResponse), [EmptyResponse](EmptyResponse).
+See also: [Controller](Controller), [Application](Application), [PageResponse](PageResponse), [FragmentResponse](FragmentResponse), [JsonResponse](JsonResponse), [TextResponse](TextResponse), [EmptyResponse](EmptyResponse).

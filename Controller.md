@@ -15,7 +15,7 @@ Typical flow:
 
 - read request input explicitly
 - load or map data explicitly
-- return `PageResponse` for HTML or `JsonResponse` for JSON
+- return `PageResponse` for full HTML pages, `FragmentResponse` for progressive HTML regions, or `JsonResponse` for JSON
 - keep layout state inside a typed object passed to the response
 
 Example:
@@ -176,7 +176,7 @@ $message = $this->lang('ACTIVE_RECORD_CLASS_ERRORS', 3);
 2. replace `_init()` with `boot()`
 3. stop calling `setView()`
 4. move layout preparation into a typed page-state object
-5. return `PageResponse` or `JsonResponse` explicitly
+5. return `PageResponse`, `FragmentResponse`, or `JsonResponse` explicitly
 
 ## Pair v4 helper examples
 
@@ -184,6 +184,11 @@ $message = $this->lang('ACTIVE_RECORD_CLASS_ERRORS', 3);
 
 * `input()` returns immutable request input.
 * `page()` builds a `PageResponse` for module layouts.
+* `fragment()` builds a `FragmentResponse` for opt-in progressive UI regions.
+* `pageOrFragment()` returns the full page or one named fragment based on `X-Pair-Region`.
+* `pageOrFragments()` returns the full page or one fragment from a region-to-layout map.
+* `requestedRegion()` returns the normalized requested region name or `null`.
+* `wantsRegion()` checks whether the current request explicitly asks for a region.
 * `json()` builds a raw `JsonResponse` when the payload shape is intentionally custom.
 * `dataResponse()` builds the standard `data` / `meta` JSON envelope for successful Pair v4 web actions.
 * `problemResponse()` builds an RFC 9457 Problem Details response with `application/problem+json`.
@@ -226,6 +231,26 @@ final class OrdersController extends Controller {
 		);
 
 		return $this->page('default', $state, 'Orders');
+
+	}
+
+	/**
+	 * Render the full orders page or only the requested list fragment.
+	 */
+	public function listAction(): ResponseInterface {
+
+		$state = new OrdersDefaultPageState(
+			status: $this->input()->string('status', 'open'),
+			page: max(1, $this->input()->int('page', 1))
+		);
+
+		return $this->pageOrFragment(
+			'default',
+			'_list',
+			$state,
+			'orders-list',
+			'Orders'
+		);
 
 	}
 
@@ -286,6 +311,7 @@ final class OrdersController extends Controller {
 
 Use `modulePath('layouts/default.php')` when a module needs an explicit file inside its own folder.
 Use `page('default', $state, 'Title')` for the standard `layouts/default.php` path.
+Use `fragment('_list', $state, 'orders-list')` for a standalone `layouts/_list.php` region response.
 
 ## Standard JSON response shapes
 
@@ -320,4 +346,4 @@ Errors should use Problem Details for HTTP APIs:
 
 Do not introduce new `Utilities::pairJsonData()` or `Utilities::jsonError()` calls in Pair v4 controllers. When migrating old endpoints, `pairJsonDataResponse()` is available only to preserve a public legacy payload until the caller can be updated.
 
-See also: [Input](Input), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [ResponseInterface](ResponseInterface), [ReadModel](ReadModel), [View](View), [Upgrade-to-v4](Upgrade-to-v4), [ApiExposable](ApiExposable), [CrudController](CrudController)
+See also: [Input](Input), [PageResponse](PageResponse), [FragmentResponse](FragmentResponse), [JsonResponse](JsonResponse), [ResponseInterface](ResponseInterface), [ReadModel](ReadModel), [View](View), [Upgrade-to-v4](Upgrade-to-v4), [ApiExposable](ApiExposable), [CrudController](CrudController)
