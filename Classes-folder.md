@@ -38,6 +38,7 @@ Core form docs:
 
 * [Form](Form)
 * [FormControl](FormControl)
+* [FormValidationPreset](FormValidationPreset)
 
 Text and identity inputs:
 

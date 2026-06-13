@@ -71,10 +71,8 @@ $title = (new \Pair\Html\FormControls\Text('title'))
 ```php
 $slug = (new \Pair\Html\FormControls\Text('slug'))
     ->label('Slug')
-    // Restrict the accepted shape on text-like controls.
-    ->pattern('^[a-z0-9-]+$')
-    // Hint the keyboard without changing validation behavior.
-    ->inputmode('text')
+    // Normalizes and validates the slug on the server.
+    ->preset(\Pair\Html\FormValidationPreset::SLUG)
     ->placeholder('my-page-slug');
 ```
 
@@ -121,6 +119,7 @@ What is checked:
 * required value not empty
 * minimum length
 * maximum length
+* active validation preset, when configured
 
 What is **not** checked by the base validator:
 
@@ -157,7 +156,8 @@ These methods are inherited but frequently useful with `Text`:
 ## Notes
 
 * `pattern(...)` is allowed on `Text`, but the default server-side validator does not enforce the regex; use model/request validation when the pattern matters for security or correctness.
+* For common text formats such as slug, IBAN, BIC/SWIFT, fiscal code, VAT number, UUID, IP address, MAC address, EAN-13, and hexadecimal color, prefer `preset(...)` or the matching [Form](Form) helper.
 * `inputmode(...)` is only a browser hint.
 * Since `Text` uses the shared base implementation, custom HTML attributes passed in the constructor or via `data()`, `aria()`, `title()`, and `form()` are all appended automatically.
 
-See also: [FormControl](FormControl), [Textarea](Textarea), [Search](Search), [Email](Email), [Form](Form).
+See also: [FormControl](FormControl), [FormValidationPreset](FormValidationPreset), [PairValidation.js](PairValidation.js), [Textarea](Textarea), [Search](Search), [Email](Email), [Form](Form).

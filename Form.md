@@ -71,6 +71,26 @@ Each method creates a control, registers it in the form, and returns the control
 * `toggle($name, $attributes = [])`
 * `url($name, $attributes = [])`
 
+Preset-backed factories add the same shared normalization and validation rules documented in [FormValidationPreset](FormValidationPreset):
+
+* `bic($name, $attributes = [])`
+* `e164Phone($name, $attributes = [])`
+* `ean13($name, $attributes = [])`
+* `emailAddress($name, $attributes = [])`
+* `hexColor($name, $attributes = [])`
+* `iban($name, $attributes = [])`
+* `ipAddress($name, $attributes = [])`
+* `ipv4Address($name, $attributes = [])`
+* `ipv6Address($name, $attributes = [])`
+* `macAddress($name, $attributes = [])`
+* `slug($name, $attributes = [])`
+* `uuid($name, $attributes = [])`
+* `webUrl($name, $attributes = [])`
+* `italianFiscalCode($name, $attributes = [])`
+* `italianPersonalFiscalCode($name, $attributes = [])`
+* `italianSdiRecipientCode($name, $attributes = [])`
+* `italianVatNumber($name, $attributes = [])`
+
 Example:
 
 ```php
@@ -97,6 +117,62 @@ $form->select('role')
     ])
     ->empty('Select role');
 ```
+
+## Validation preset factories
+
+Preset-backed factories return normal Pair controls with `FormControl::preset(...)` already applied.
+They are useful when the field should be normalized and validated consistently on the server and, when `/assets/PairValidation.js` is loaded, in the browser.
+
+```php
+$form = new \Pair\Html\Form();
+
+$form->emailAddress('email')
+    // Required still controls whether an empty value is rejected.
+    ->required();
+
+$form->iban('ibanCode')
+    ->label('IBAN');
+
+$form->webUrl('website')
+    ->label('Website');
+
+$form->italianFiscalCode('fiscalCode')
+    ->label('Codice fiscale');
+
+$form->italianVatNumber('vatNumber')
+    ->label('Partita IVA');
+```
+
+`Form::isValid()` runs the server-side preset check through `FormControl::validate()`.
+The current submitted value is normalized before validation and written back into `$_POST`/`$_REQUEST`, so the owning save flow can read the canonical form after successful validation.
+
+To enable the matching browser behavior, load:
+
+```html
+<script src="/assets/PairValidation.js" defer></script>
+```
+
+The PHP preset still works without JavaScript.
+
+Preset methods map to these canonical names:
+
+* `bic()` -> `bic`
+* `e164Phone()` -> `e164_phone`
+* `ean13()` -> `ean13`
+* `emailAddress()` -> `email`
+* `hexColor()` -> `hex_color`
+* `iban()` -> `iban`
+* `ipAddress()` -> `ip_address`
+* `ipv4Address()` -> `ipv4_address`
+* `ipv6Address()` -> `ipv6_address`
+* `macAddress()` -> `mac_address`
+* `slug()` -> `slug`
+* `uuid()` -> `uuid`
+* `webUrl()` -> `url`
+* `italianFiscalCode()` -> `it.fiscal_code`
+* `italianPersonalFiscalCode()` -> `it.personal_fiscal_code`
+* `italianSdiRecipientCode()` -> `it.sdi_recipient_code`
+* `italianVatNumber()` -> `it.vat_number`
 
 ## Shared styling helpers
 
@@ -594,6 +670,8 @@ These helpers are less central than `printControl()`, `printLabel()`, `values()`
 ## Related pages
 
 * [FormControl](FormControl)
+* [FormValidationPreset](FormValidationPreset)
+* [PairValidation.js](PairValidation.js)
 * [UiRenderer](UiRenderer)
 * [Text](Text)
 * [Select](Select)

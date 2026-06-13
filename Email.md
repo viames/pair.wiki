@@ -1,6 +1,7 @@
 # Pair framework: Email
 
-`Pair\Html\FormControls\Email` renders an `<input type="email">` and adds a small server-side email check on top of the shared `FormControl` behavior.
+`Pair\Html\FormControls\Email` renders an `<input type="email">` and keeps the classic required-email check when no validation preset is active.
+For stronger reusable validation, use `Form::emailAddress(...)` or call `preset(FormValidationPreset::EMAIL)`.
 
 Rendered HTML:
 
@@ -42,13 +43,20 @@ So the control automatically supports the standard attributes and helpers alread
 
 ## Validation behavior
 
-`Email::validate()` is stricter than `Text`, but only in one specific case.
+`Email::validate()` has two paths.
 
-Current logic:
+Without a validation preset:
 
 * it reads the submitted value with `Post::get($this->name)`
 * if the field is `required`, the value must pass `FILTER_VALIDATE_EMAIL`
 * after that, Pair runs the base `FormControl` validation (`required`, `minLength`, `maxLength`)
+
+With a validation preset:
+
+* validation delegates to `FormControl::validate()`
+* the value is trimmed before validation
+* a non-empty optional email must still be valid
+* preset metadata is available to [PairValidation.js](PairValidation.js)
 
 Example:
 
@@ -61,14 +69,15 @@ $email = (new \Pair\Html\FormControls\Email('email'))
 $isValid = $email->validate();
 ```
 
-### Important caveat
+### Classic-path caveat
 
-If the field is **not** required, the current server-side implementation does not reject an invalid email format by itself.
+If the field is **not** required and no preset is configured, the classic server-side implementation does not reject an invalid email format by itself.
 
 In practice:
 
-* required email fields get a real syntax check
-* optional email fields rely mostly on browser behavior unless you add your own server-side rule
+* required classic email fields get a real syntax check
+* optional classic email fields rely mostly on browser behavior unless you add your own server-side rule
+* preset-backed email fields reject non-empty invalid values even when optional
 
 This matters for APIs, background imports, and any flow where browser validation can be bypassed.
 
@@ -92,6 +101,7 @@ $email = (new \Pair\Html\FormControls\Email('email'))
 $backup = (new \Pair\Html\FormControls\Email('backupEmail'))
     ->label('Backup email')
     // Keep the field optional in the UI.
+    ->preset(\Pair\Html\FormValidationPreset::EMAIL)
     ->placeholder('optional@example.com')
     ->maxLength(190);
 ```
@@ -124,11 +134,13 @@ $billingEmail = (new \Pair\Html\FormControls\Email('billingEmail'))
   Inherited and supported because `Email` is not in the blocked list.
 * `renderLabel()`
   Useful when your form layout separates labels and controls.
+* `preset(...)`
+  Enables shared email normalization, server-side preset validation, and PairValidation.js metadata.
 
 ## Notes
 
-* The HTML input type is `email`, but server-side syntax validation is triggered only by the current implementation when the field is required.
-* If an email must always be valid even when optional, add a custom validation step in the model/request/controller layer.
+* The HTML input type is `email`, but the classic server-side syntax check is required-only unless a preset is active.
+* If an optional email must always be valid, prefer `Form::emailAddress(...)` or `preset(FormValidationPreset::EMAIL)`.
 * `Email` remains a small extension of `FormControl`, so the rest of the shared behavior is the same as for `Text`.
 
-See also: [Text](Text), [Password](Password), [Url](Url), [FormControl](FormControl).
+See also: [Text](Text), [Password](Password), [Url](Url), [FormControl](FormControl), [FormValidationPreset](FormValidationPreset), [PairValidation.js](PairValidation.js).

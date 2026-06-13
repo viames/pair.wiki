@@ -109,6 +109,8 @@ Practical note:
 * `pattern(string $pattern): static`
 * `placeholder(string $placeholder): static`
 * `inputmode(string $mode): static`
+* `preset(string $preset, ?string $message = null): static`
+* `validationMessage(string $message): static`
 
 These methods are especially common on text-like controls.
 
@@ -125,6 +127,33 @@ $slug = (new \Pair\Html\FormControls\Text('slug'))
     // inputmode is a browser hint, not a validator.
     ->inputmode('text');
 ```
+
+### Validation presets
+
+`preset(string $preset, ?string $message = null)` applies a shared [FormValidationPreset](FormValidationPreset) rule to the control.
+It is the low-level API behind `Form` helpers such as `emailAddress()`, `iban()`, `webUrl()`, `italianFiscalCode()`, and `italianVatNumber()`.
+
+```php
+$iban = (new \Pair\Html\FormControls\Text('ibanCode'))
+    // Applies canonical IBAN normalization and server-side validation.
+    ->preset(\Pair\Html\FormValidationPreset::IBAN)
+    ->label('IBAN');
+
+$fiscalCode = (new \Pair\Html\FormControls\Text('fiscalCode'))
+    // Aliases are normalized to the canonical it.fiscal_code preset.
+    ->preset('codice_fiscale')
+    ->validationMessage('Enter a valid Italian fiscal code.');
+```
+
+Preset application does four things:
+
+* stores the canonical preset name on the control
+* applies HTML defaults such as `minlength`, `maxlength`, `pattern`, `placeholder`, `inputmode`, and `autocomplete` when the control supports them and they were not already set
+* adds `data-pair-validation-preset` and `data-pair-validation-message` for [PairValidation.js](PairValidation.js)
+* normalizes rendered values and submitted values before validation
+
+`validationMessage(...)` updates the client-side message used by `data-pair-validation-message`.
+Server-side validation logs the failing preset name, not this display message.
 
 ### Generic HTML attributes
 
@@ -228,7 +257,9 @@ The default `validate()` implementation is intentionally simple and very importa
 
 * it reads the submitted value from `Post::get($this->name)`
 * it does **not** validate against the current in-memory `$this->value`
+* it normalizes the submitted value first when a preset is active
 * it checks `required`, `minLength`, and `maxLength`
+* it checks the active validation preset when the normalized value is not empty
 * it writes failures to `Logger`
 * it returns `true` only if all these checks pass
 
@@ -246,6 +277,7 @@ $isValid = $username->validate();
 ```
 
 Concrete controls can override `validate()` to add stricter checks. Common examples are `Email`, `Number`, `Url`, and `Select`.
+When a control has a preset, `Email` and `Url` delegate to the shared preset path instead of their older required-only format checks.
 
 ## Supported and restricted methods
 
@@ -423,6 +455,7 @@ $button = (new \Pair\Html\FormControls\Button('save'))
 * `value(...)` stores a string in the base class; format dates explicitly before passing them in.
 * `Toggle` overrides `value(...)` and accepts only booleans because its PHP API represents checked state, while the rendered checkbox value remains `"1"`.
 * `validate()` only covers generic checks. Domain rules, cross-field checks, and permission-sensitive validation still belong in the model/controller/request layer.
+* `preset(...)` is useful for reusable single-field formats, but cross-field and permission-sensitive checks still belong in the model/controller/request layer.
 * `__get()` throws `AppException` with `ErrorCodes::PROPERTY_NOT_FOUND` when you ask for a missing property.
 
-See also: [Form](Form), [Text](Text), [Select](Select), [Textarea](Textarea), [Checkbox](Checkbox), [Post](Post), [Translator](Translator).
+See also: [Form](Form), [FormValidationPreset](FormValidationPreset), [PairValidation.js](PairValidation.js), [Text](Text), [Select](Select), [Textarea](Textarea), [Checkbox](Checkbox), [Post](Post), [Translator](Translator).
