@@ -8,6 +8,7 @@ It keeps HTML central, adds progressive enhancement through `data-*` directives,
 * escaped HTML templates
 * async loading states
 * HTTP requests
+* automatic form autosave
 * Pair-style persistent state cookies
 * driver-aware toast notifications through `PairUI.toast`
 * opt-in progressive regions, actions and listing filters
@@ -15,7 +16,7 @@ It keeps HTML central, adds progressive enhancement through `data-*` directives,
 Current version:
 
 ```js
-console.log(PairUI.version); // "0.4.1"
+console.log(PairUI.version); // "0.4.2"
 ```
 
 ## 1. Mental model
@@ -471,7 +472,75 @@ const formData = PairUI.http.formData({
 });
 ```
 
-### 6.12 Progressive regions, actions and filters
+### 6.12 Automatic form autosave
+
+`PairUI.form.autosave(form, options)` adds implicit background saving to a
+server-rendered form. It listens to `input`, `focusout` and `change`, sends the
+form through `PairUI.http.postForm()`, retries failed saves, updates the CSRF
+token when the backend returns `csrfToken`, and can perform a best-effort save
+with `sendBeacon()` when the page unloads.
+
+```html
+<form method="post" data-pair-autosave-url="/leads/autoSaveWizard">
+  <input type="hidden" name="csrf_token" value="...">
+  <input name="customerEmail" type="email">
+  <select name="callOutcome"></select>
+
+  <div data-pair-autosave-status aria-live="polite"></div>
+  <a href="/leads" data-pair-autosave-exit>Back</a>
+</form>
+```
+
+```js
+PairUI.ready(() => {
+  const form = PairUI.qs('[data-pair-autosave-url]');
+  const autosave = PairUI.form.autosave(form, {
+    beforeSave(root) {
+      // synchronize derived hidden fields before FormData is built
+    },
+    successMessage(data) {
+      return data.completed ? 'Saved.' : 'Draft saved.';
+    },
+    defaultErrorMessage: 'The value was not saved after two attempts.'
+  });
+
+  autosave.bind();
+});
+```
+
+The helper is intentionally transport-oriented. Domain validation, ownership
+checks and draft/final-save decisions still belong to the Pair controller and
+model. Backend endpoints should return Pair JSON responses with `dataResponse()`
+or Problem Details through `problemResponse()`.
+
+Useful options:
+
+* `url`: explicit POST URL; if omitted, `data-pair-autosave-url` is read from the form
+* `beforeSave(root, controller)`: hook called before building `FormData`
+* `successMessage`: string or callback receiving `(data, response, controller)`
+* `defaultErrorMessage` and `technicalErrorMessage`: fallback user-facing messages
+* `statusSelector`: defaults to `[data-pair-autosave-status]`
+* `exitSelector`: defaults to `[data-pair-autosave-exit]`
+* `retryAttempts`: defaults to `2`
+* `select2Events`: defaults to `false`; opt in only when a page already uses Select2
+
+The controller returned by `PairUI.form.autosave()` exposes:
+
+* `bind()`
+* `bindControl(control)`
+* `schedule(control?, immediate?)`
+* `flush()`
+* `waitForIdle()`
+* `markDirty(control?)`
+* `setDirty(dirty)`
+
+It also emits these bubbling events from the form:
+
+* `pair:autosave:saving`
+* `pair:autosave:saved`
+* `pair:autosave:error`
+
+### 6.13 Progressive regions, actions and filters
 
 PairUI includes opt-in helpers for SPA-like interactions on server-rendered pages.
 They do not start automatically and do not replace Pair routing.
