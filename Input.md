@@ -96,6 +96,9 @@ $hasSort = $input->has('sort');
 $slice = $input->only(['search', 'page', 'sort']);
 ```
 
+`string()`, `int()`, and `bool()` return the provided default when the merged value is a composite value such as an array or a non-stringable object.
+This avoids ambiguous scalar casts for malformed query or body data such as `?search[]=term`.
+
 `has()` returns `true` for explicitly present falsy values such as `0`, `false`, and `''`.
 It returns `false` only when the merged value is `null`.
 
