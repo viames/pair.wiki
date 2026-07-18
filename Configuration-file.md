@@ -9,6 +9,7 @@ This page reflects `~/Sites/pair/.env.example`.
 ```ini
 # core app
 APP_NAME="Pair Application"
+APP_URL=
 APP_VERSION="1.0"
 APP_ENV=production
 APP_DEBUG=false
@@ -203,9 +204,12 @@ PUSH_VAPID_SUBJECT=
 ### Core app
 
 * `APP_NAME`
+* `APP_URL`
 * `APP_VERSION`
 * `APP_ENV`
 * `APP_DEBUG`
+
+`APP_URL` is optional and must contain an absolute HTTP(S) application URL without credentials, query string, or fragment. When configured, Pair uses it as `BASE_HREF` in CLI processes, where no HTTP request exists. Web requests continue to derive `BASE_HREF` from the current request.
 
 ### Database
 

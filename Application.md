@@ -57,7 +57,7 @@ $app->run();
    - `TEMP_PATH` (temporary directory path)
    - `BASE_TIMEZONE` (UTC if `UTC_DATE=true`, otherwise PHP default)
    - `URL_PATH` (base URL path, or `null` on CLI)
-   - `BASE_HREF` (absolute base URL with trailing slash, or `null` on CLI)
+   - `BASE_HREF` (absolute base URL with trailing slash; on CLI it uses a valid `APP_URL` or remains `null`)
 6. Registers Pair error/exception handlers via [`Logger`](Logger).
 7. Initializes routing via [`Router`](Router) and parses the current route.
 8. If `DB_UTF8=true`, forces `utf8mb4` for database communication.
@@ -242,6 +242,18 @@ Enable/disable **headless mode**. When enabled, Pair avoids producing HTML outpu
 Application::getInstance()
     ->headless()
     ->run();
+```
+
+---
+
+### `Application::absoluteUrl(string $path = ''): string`
+
+Builds an absolute URL using the current `BASE_HREF`. During CLI bootstrap, Pair populates `BASE_HREF` from the optional `APP_URL` configuration.
+
+`APP_URL` must be an absolute HTTP(S) URL without credentials, query string, or fragment. The method throws `RuntimeException` when no valid base URL is available.
+
+```php
+$invoiceUrl = Application::absoluteUrl('invoices/42');
 ```
 
 ---
@@ -647,12 +659,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 ## End-to-end pattern: headless CLI script
 
+Configure the public application URL when the command needs to generate links for e-mails, callbacks, or notifications:
+
+```ini
+APP_URL=https://app.example.com
+```
+
 ```php
 $app = \Pair\Core\Application::getInstance()->headless();
 
 if (\Pair\Core\Application::isCli()) {
     // run maintenance task without HTML/session output
     (new CleanupService())->run();
+
+    $reportUrl = \Pair\Core\Application::absoluteUrl('reports/latest');
 }
 ```
 

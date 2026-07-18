@@ -60,6 +60,7 @@ An associative array containing fallback values used when:
 Current defaults:
 
 - `APP_NAME` (string)
+- `APP_URL` (string)
 - `APP_VERSION` (string)
 - `APP_ENV` (string)
 - `APP_DEBUG` (bool)
