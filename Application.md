@@ -94,6 +94,7 @@ Runs the current request.
 - Internally, `run()` calls `initializeController()` and then `renderTemplate()`.
 - If the current module matches one of the configured **API modules**, Pair executes the API pipeline and exits without rendering a template.
 - Otherwise Pair initializes the web session when needed, runs the MVC controller, renders the view, and finally renders the selected template unless the app is headless.
+- Pair resolves the configured landing route only for a loaded authenticated user; anonymous placeholder models never trigger ACL-backed landing queries.
 - When observability is enabled, Pair records an `app.run` span for normal web flows and focused spans for API/web controller actions.
 
 ```php
