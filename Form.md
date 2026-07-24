@@ -262,6 +262,25 @@ Add CSS classes and arbitrary attributes to the form tag.
 
 Enable or disable native browser validation on the form tag.
 
+### `clientValidation(bool $enabled = true): Form`
+
+Opt a form into the accessible full-form layer in [PairValidation.js](PairValidation.js).
+The method adds the boolean `data-pair-validate` attribute and is reversible with `clientValidation(false)`.
+
+It does not add `novalidate` to the generated HTML. PairValidation disables the native validation UI only after JavaScript initializes, preserving native constraint validation as a progressive fallback.
+
+```php
+$form = (new \Pair\Html\Form())
+    ->action('/profile/save')
+    ->clientValidation();
+
+$form->text('displayName')
+    ->required()
+    ->requiredMessage('Enter the display name.');
+```
+
+Load `/assets/PairValidation.js` and `/assets/pair.css` in the application template. See [PairValidation.js](PairValidation.js) for messages, summaries, server errors, widget adapters, and JavaScript lifecycle methods.
+
 ### `open(): string` / `close(): string` / `renderControls(): string` / `render(): string`
 
 Render the form tag only, the registered controls only, or the entire form with all registered controls.

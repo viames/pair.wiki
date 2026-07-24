@@ -110,7 +110,8 @@ Practical note:
 * `placeholder(string $placeholder): static`
 * `inputmode(string $mode): static`
 * `preset(string $preset, ?string $message = null): static`
-* `validationMessage(string $message): static`
+* `requiredMessage(string $message): static`
+* `validationMessage(string $message, ?string $rule = null): static`
 
 These methods are especially common on text-like controls.
 
@@ -154,6 +155,24 @@ Preset application does four things:
 
 `validationMessage(...)` updates the client-side message used by `data-pair-validation-message`.
 Server-side validation logs the failing preset name, not this display message.
+
+When the parent form uses `Form::clientValidation()`, messages can target one HTML constraint:
+
+```php
+$name = (new \Pair\Html\FormControls\Text('name'))
+    ->required()
+    ->requiredMessage('Enter the customer name.')
+    ->minLength(3)
+    ->validationMessage('Use at least {minLength} characters.', 'minLength');
+```
+
+`requiredMessage(...)` is a convenience wrapper for `validationMessage($message, 'required')`.
+Rule-specific messages render as `data-pair-validation-message-{rule}`. CamelCase names are normalized to kebab-case, so `minLength` becomes `data-pair-validation-message-min-length`.
+
+Supported browser rules are `required`, `type`, `pattern`, `minLength`, `maxLength`, `min`, `max`, `step`, `badInput`, and `custom`.
+Without a rule, `validationMessage(...)` remains backward compatible and updates the active preset/custom-error message in `data-pair-validation-message`.
+
+These messages customize browser feedback only. The server-side validator still uses the configured control rules and must remain the source of truth.
 
 ### Generic HTML attributes
 
