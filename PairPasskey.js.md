@@ -6,6 +6,7 @@ It handles:
 
 * fetching login/registration options from backend
 * calling `navigator.credentials.create/get`
+* supporting browser-mediated passkey autofill without a dedicated login button
 * serializing credentials to JSON-safe payloads
 * posting verification payloads to API endpoints
 * listing and revoking registered passkeys
@@ -38,6 +39,37 @@ Performs full login flow:
 2. `getAssertion()` -> call WebAuthn API
 3. `finishLogin()` -> verify on backend
 
+`login()` also accepts optional `mediation` and `signal` values. Passing
+`mediation: "conditional"` enables browser passkey autofill when the browser
+supports it, while `signal` can cancel the whole ceremony, including network
+requests.
+
+Use `PairPasskey.isConditionalMediationAvailable()` before starting this flow
+and keep a standard login fallback:
+
+```js
+if (await PairPasskey.isConditionalMediationAvailable()) {
+  const controller = new AbortController();
+
+  await PairPasskey.login({
+    optionsUrl: "/api/passkey/login/options",
+    verifyUrl: "/api/passkey/login/verify",
+    mediation: "conditional",
+    signal: controller.signal
+  });
+}
+```
+
+The related username input must include `webauthn` in its autocomplete tokens:
+
+```html
+<input name="username" autocomplete="username webauthn">
+```
+
+Conditional mediation only surfaces discoverable credentials. Unsupported
+browsers return `false` from the capability check and continue with the
+application’s existing login UI.
+
 ### `PairPasskey.register(options)`
 
 Performs full registration flow:
@@ -62,7 +94,7 @@ Calls `DELETE /api/passkey/revoke/{id}`.
 * `prepareCreationOptions()`, `prepareRequestOptions()`
 * `serializeCredential()`
 * `requestJson()`, `readJsonResponse()`
-* `isSupported()`, `ensureSupported()`
+* `isSupported()`, `isConditionalMediationAvailable()`, `ensureSupported()`
 * `getDefaultTimeZone()`
 
 ## Quick example

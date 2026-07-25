@@ -130,6 +130,8 @@ document.getElementById('installApp').addEventListener('click', async () => {
 
 Tries normal `fetch`. On network failure for write methods, queues request in SW and returns `202` JSON `{ queued: true, offline: true }`.
 
+Sensitive requests are never persisted or replayed, even when background sync is requested explicitly. This includes requests with an `Authorization` header, token-like query parameters, or authentication/session paths such as `auth`, `login`, `logout`, `oauth`, `passkey`, and `session`. `PairPWA.queueRequest()` returns `false` for these requests, and the service worker discards matching entries created by an older version before replay.
+
 ```js
 const response = await PairPWA.fetchWithQueue('/api/orders/save', {
   method: 'POST',
