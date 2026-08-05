@@ -33,7 +33,7 @@ mobile/ios/PairMobileKit
 Main components:
 
 * `PairURLSessionTransport`: `URLSession` with HTTP cache, conservative timeouts, and cookies disabled
-* `PairAPIClient`: JSON client with Bearer auth, `data` envelopes, and `401` invalidation
+* `PairAPIClient`: JSON client with Bearer auth, `data` envelopes, `401` invalidation, and compatibility with both nested and flat Pair error payloads
 * `PairAuthService`: login and registration with `remember_me=true` forced and hidden from users
 * `PairAuthSession` and `PairStoredAuthSession`: token metadata, user snapshot, expiration, and optional app context
 * `PairAuthSessionManager`: Keychain-backed bootstrap, token refresh, and single-flight refresh coalescing
