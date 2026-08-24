@@ -71,7 +71,7 @@ final readonly class HealthReadModel implements ReadModel {
 
 }
 
-return new JsonResponse(new HealthReadModel(true, '4.0-alpha'), 200);
+return new JsonResponse(new HealthReadModel(true, '4.0.0'), 200);
 ```
 
 ## Behavior
