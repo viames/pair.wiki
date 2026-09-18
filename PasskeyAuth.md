@@ -11,7 +11,8 @@ new \Pair\Services\PasskeyAuth(
     ?string $rpId = null,
     ?string $rpName = null,
     ?array $allowedOrigins = null,
-    int $challengeTtl = 300
+    int $challengeTtl = 300,
+    ?bool $requireUserVerification = null
 );
 ```
 
@@ -20,6 +21,7 @@ Resolution order:
 * `rpId`: constructor arg -> `PASSKEY_RP_ID` -> host from `BASE_HREF`/`HTTP_HOST`
 * `rpName`: constructor arg -> `PASSKEY_RP_NAME` -> `APP_NAME` -> `"Pair App"`
 * `allowedOrigins`: constructor arg -> `PASSKEY_ALLOWED_ORIGINS` -> `BASE_HREF`
+* `requireUserVerification`: constructor override -> `PASSKEY_REQUIRE_USER_VERIFICATION`
 
 If RP ID or allowed origins are missing, it throws `PairException(MISSING_CONFIGURATION)`.
 
@@ -43,15 +45,19 @@ Consumes challenge, validates assertion (`type`, `challenge`, `origin`, RP ID ha
 
 On failure it returns a standard failed-login object (`error=true`, `message`, `userId=null`, `sessionId=null`) and logs failed attempts via `Audit::loginFailed(...)`.
 
+### `verifyAuthentication(array $credential, ?User $user = null): ?int`
+
+Consumes and verifies an assertion like `completeAuthentication()`, but returns the verified user ID without creating a PHP session. Native clients use this before issuing a bearer session.
+
 ### `registerCredential(User $user, array $credential, ?string $label = null): UserPasskey`
 
-Consumes registration challenge, validates payload, extracts/stores public key and metadata, and persists a `UserPasskey`.
+Consumes registration challenge, validates payload, extracts/stores public key and metadata, and persists a `UserPasskey`. Native CBOR attestation objects using ES256 or RS256 keys are normalized automatically; browser payloads with an extracted DER public key remain supported.
 
 ## Security details
 
 * Challenges are session-based (`SESSION_KEY = "__pair_passkey_challenges"`) and single-use.
 * Challenge expiration defaults to 300 seconds.
-* Client data origin must match configured allowed origins.
+* Client data origin must match configured HTTPS origins or an explicitly allowed Android `android:apk-key-hash:<base64url SHA-256 certificate hash>` origin.
 * Signature verification requires OpenSSL (`openssl_verify` / `openssl_pkey_get_public`).
 * Counter rollback is rejected during authentication.
 * Optional user verification enforcement is driven by `PASSKEY_REQUIRE_USER_VERIFICATION`.

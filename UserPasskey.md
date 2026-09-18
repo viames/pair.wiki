@@ -1,6 +1,6 @@
 # Pair framework: UserPasskey
 
-`Pair\Models\UserPasskey` is the ActiveRecord model for WebAuthn credentials (`users_passkeys` table).
+`Pair\Models\UserPasskey` is the ActiveRecord model for WebAuthn credentials (`user_passkeys` table). New applications should apply `migrations/20260918_user_passkeys.sql` before enabling passkeys.
 
 It stores the credential identifier, public key, signature counter, and lifecycle metadata (usage/revocation timestamps).
 

@@ -87,7 +87,11 @@ $user = new User((int)$result->userId);
 $issued = ApiToken::issueForUser($user);
 ```
 
-### 3) `doLoginById(int $userId, string $timezone): stdClass`
+### 3) `doTokenLoginById(int $userId): stdClass`
+
+Use this after a cookie-free external factor, such as a native passkey assertion, has already verified the user. It applies the standard enabled/lock checks, login lifecycle, timestamps, fault reset, and audit events without creating a PHP session. The built-in native passkey endpoint uses it before issuing an `ApiToken`.
+
+### 4) `doLoginById(int $userId, string $timezone): stdClass`
 
 Use this when the identity has already been verified by another factor, for example Passkey/WebAuthn, OAuth callback handling, or a trusted SSO flow.
 
@@ -111,7 +115,7 @@ return ApiResponse::jsonResponse([
 ]);
 ```
 
-### 4) `doLogout(string $sid): bool`
+### 5) `doLogout(string $sid): bool`
 
 This closes the session, removes persistent state cookies, unsets remember-me data, resets `Application::currentUser`, and writes the logout audit entry.
 

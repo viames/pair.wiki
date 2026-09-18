@@ -98,7 +98,7 @@ class ApiController extends BaseApiController {
 
 When observability is enabled, Pair records `api.controller` and `api.middleware` spans around the API dispatch path. Explicit responses can also expose debug-only correlation and timing headers when `APP_DEBUG=true`.
 
-`ApiController` also includes a default mobile auth action at `/api/auth/*`. It issues short-lived access tokens and optional rotating refresh tokens through `Pair\Models\ApiToken`, with `/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/me`, and `/auth/logout` operations. These flows are separate from PHP sessions, browser cookies, and web remember-me records. Use [Mobile auth app setup](Mobile-auth-app-setup) when enabling it in an application, and `SpecGenerator::addMobileAuthPaths()` when publishing the auth contract in OpenAPI.
+`ApiController` also includes a default mobile auth action at `/api/auth/*`. It issues short-lived access tokens and optional rotating refresh tokens through `Pair\Models\ApiToken`, with password/registration/refresh operations plus native passkey login and bearer-protected passkey management. These flows are separate from PHP sessions, browser cookies, and web remember-me records. Use [Mobile auth app setup](Mobile-auth-app-setup) when enabling it in an application, and `SpecGenerator::addMobileAuthPaths()` when publishing the auth contract in OpenAPI.
 
 ## Automatic CRUD with `CrudController`
 

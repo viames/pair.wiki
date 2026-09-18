@@ -198,8 +198,16 @@ public function healthAction(): \Pair\Http\ResponseInterface
 * `POST /api/auth/refresh`
 * `GET /api/auth/me`
 * `POST /api/auth/logout` or `DELETE /api/auth/logout`
+* `POST /api/auth/passkey/options`
+* `POST /api/auth/passkey/verify`
+* `GET /api/auth/passkeys`
+* `POST /api/auth/passkeys/options`
+* `POST /api/auth/passkeys/verify`
+* `DELETE /api/auth/passkeys/{id}`
 
 Login verifies credentials with `User::doTokenLogin()` without creating a PHP session. Successful login and registration issue short-lived access tokens plus optional refresh tokens through [`ApiToken`](ApiToken). Refresh rotates the refresh token atomically. Logout accepts `POST` or `DELETE`, revokes the current token row, and can also revoke a row by `refresh_token` when the JSON body includes it.
+
+Native passkey login uses a cookie-free opaque challenge flow and issues the same bearer session as password login. Only the two singular `/auth/passkey/*` login operations are public; passkey listing, registration, and revocation require the current bearer-authenticated user. See [Mobile auth app setup](Mobile-auth-app-setup) for schema, relying-party, and signed-app association requirements.
 
 Applications should override these hooks instead of copying the auth action:
 

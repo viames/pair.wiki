@@ -474,6 +474,11 @@ Notes:
 * `PASSKEY_ALLOWED_ORIGINS`
 * `PASSKEY_REQUIRE_USER_VERIFICATION`
 
+Notes:
+
+* `PASSKEY_ALLOWED_ORIGINS` accepts normalized HTTPS origins and explicit Android Credential Manager origins in the form `android:apk-key-hash:<SHA-256 certificate hash as unpadded base64url>`
+* native mobile passkey endpoints always require user verification even when the browser default remains `preferred`
+
 ### Google Maps
 
 * `GOOGLE_MAPS_API_KEY`
