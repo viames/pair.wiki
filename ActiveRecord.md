@@ -16,7 +16,7 @@ If you need to understand how most Pair business models work in practice, this i
 
 ## What easyprovider uses most
 
-Looking at common patterns in `/Users/viames/Sites/easyprovider`, the methods that appear most often around `ActiveRecord` are these:
+Common application workflows use these `ActiveRecord` methods:
 
 * `populateByRequest()`
 * `store()`

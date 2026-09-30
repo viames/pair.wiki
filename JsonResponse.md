@@ -33,7 +33,7 @@ return new JsonResponse(['id' => 7], 200, [
 
 Read-model payloads are converted to arrays before JSON encoding.
 
-Read-model example:
+Read-model example (the version belongs to the application):
 
 ```php
 use Pair\Data\ArraySerializableData;
@@ -71,7 +71,7 @@ final readonly class HealthReadModel implements ReadModel {
 
 }
 
-return new JsonResponse(new HealthReadModel(true, '4.0.0'), 200);
+return new JsonResponse(new HealthReadModel(true, '1.0.0'), 200);
 ```
 
 ## Behavior

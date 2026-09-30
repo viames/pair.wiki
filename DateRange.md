@@ -1,6 +1,6 @@
 # Pair framework: DateRange
 
-`Pair\Helpers\DateRange` is an immutable value object for date-time intervals.
+`Pair\Helpers\DateRange` is an immutable value object for half-open date-time intervals `[start, end)`: the start is included and the end is excluded.
 
 ## Main methods
 
@@ -19,20 +19,20 @@
 ```php
 $range = new \Pair\Helpers\DateRange(
     new DateTimeImmutable('2026-02-01 00:00:00'),
-    new DateTimeImmutable('2026-02-29 23:59:59')
+    new DateTimeImmutable('2026-03-01 00:00:00')
 );
 
-$where = $range->toSqlWhere('createdAt');
-$params = $range->toSqlParams(':start', ':end');
+$where = $range->toSqlWhere('created_at');
+$params = $range->toSqlParams();
 
-$orders = \Pair\Core\Query::table('orders')
+$orders = \Pair\Orm\Query::table('orders')
     ->whereRaw($where, $params)
     ->get();
 ```
 
 ## Notes
 
-* Constructor validates `start <= end`.
+* Constructor validates `start < end`.
 * Supports month helpers and localization-aware formatting methods.
 
 See also: [Query](Query), [QueryFilter](QueryFilter).
