@@ -24,6 +24,8 @@ SUPABASE_CONNECT_TIMEOUT=5
 
 `SUPABASE_ANON_KEY` is used for user-scoped requests and Realtime URLs. `SUPABASE_SERVICE_ROLE_KEY` is used only for trusted server-side calls, such as admin Auth lookup and server-owned Storage operations.
 
+Anonymous requests, authenticated-user requests (including those with a user JWT), and Realtime URL construction require a non-empty `SUPABASE_ANON_KEY`. If it is missing, these flows throw `PairException` with `ErrorCodes::MISSING_CONFIGURATION` before sending an HTTP request or returning a Realtime URL. The service role key is never used as a fallback. Applications that previously relied on this fallback must configure the public key; trusted server-side REST/RPC calls can explicitly select `serviceRole => true` instead. Admin Auth and server-side Storage helpers retain their service-role behavior and do not require the anonymous key.
+
 Never expose the service role key in browser code, JavaScript bundles, mobile apps, screenshots, logs, or client-rendered HTML.
 
 ## Registering

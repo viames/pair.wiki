@@ -469,7 +469,7 @@ Notes:
 Notes:
 
 * `SUPABASE_URL` is the project base URL used by [`SupabaseClient`](SupabaseClient)
-* `SUPABASE_ANON_KEY` is used for user-scoped requests and Realtime URL construction
+* `SUPABASE_ANON_KEY` is required for anonymous requests, authenticated-user requests, and Realtime URL construction; a missing or blank value raises `MISSING_CONFIGURATION`, with no fallback to the service role key
 * `SUPABASE_SERVICE_ROLE_KEY` is for trusted server-side calls only and must never be exposed to browsers or client apps
 * `SUPABASE_TIMEOUT` and `SUPABASE_CONNECT_TIMEOUT` control the dependency-free HTTP bridge
 
