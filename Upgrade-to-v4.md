@@ -219,3 +219,23 @@ After the migration:
 - run `scripts/benchmark-v4.php` to compare common-path costs
 
 See also: [Pair-v4-Design](Pair-v4-Design), [Controller](Controller), [Input](Input), [UploadedFile](UploadedFile), [ReadModel](ReadModel), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse), [Generator](Generator), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack).
+
+### Shared password hashes with Pair 1
+
+Pair 4.1.2 adds two optional `.env` settings. When omitted, the previous behavior is unchanged:
+
+| Setting | Default | Behavior |
+| --- | --- | --- |
+| `PAIR_PASSWORD_HASH_ALGORITHM` | `auto` | Argon2id when supported by PHP, otherwise bcrypt. `bcrypt` forces bcrypt at cost 12; `argon2id` requires runtime support. Invalid values raise an exception. |
+| `PAIR_PASSWORD_REHASH_ON_LOGIN` | `true` | Successful web and token logins upgrade verified hashes to the selected policy when needed. `false` preserves the stored hash without writing it. |
+
+Before allowing Pair 4 to authenticate against a users table still shared with Pair 1, configure both:
+
+```dotenv
+PAIR_PASSWORD_HASH_ALGORITHM=bcrypt
+PAIR_PASSWORD_REHASH_ON_LOGIN=false
+```
+
+These settings preserve existing hashes at login and produce bcrypt hashes for new users and password changes/resets through `User::getHashedPasswordWithSalt()`. Password verification remains unchanged. Applications generating hashes independently must follow the same compatible policy.
+
+Disabling rehash alone does not make newly generated Argon2id hashes compatible with Pair 1. Existing Argon2id hashes cannot be converted directly: the original password or a password reset is required. No schema migration or bulk password rewrite is needed. Before deployment, verify that a test account can log in to both applications and that Pair 4 login leaves its stored hash identical.

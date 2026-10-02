@@ -25,6 +25,8 @@ DB_UTF8=true
 OAUTH2_TOKEN_LIFETIME=3600
 PAIR_SINGLE_SESSION=true
 PAIR_AUTH_BY_EMAIL=true
+PAIR_PASSWORD_HASH_ALGORITHM=auto
+PAIR_PASSWORD_REHASH_ON_LOGIN=true
 PAIR_AUDIT_ALL=true
 PAIR_AUTH_RATE_LIMIT_ENABLED=true
 PAIR_AUTH_RATE_LIMIT_MAX_ATTEMPTS=10
@@ -224,6 +226,8 @@ PUSH_VAPID_SUBJECT=
 * `OAUTH2_TOKEN_LIFETIME`
 * `PAIR_SINGLE_SESSION`
 * `PAIR_AUTH_BY_EMAIL`
+* `PAIR_PASSWORD_HASH_ALGORITHM`
+* `PAIR_PASSWORD_REHASH_ON_LOGIN`
 * `PAIR_AUDIT_ALL`
 * `PAIR_AUTH_RATE_LIMIT_ENABLED`
 * `PAIR_AUTH_RATE_LIMIT_MAX_ATTEMPTS`
@@ -250,6 +254,8 @@ PUSH_VAPID_SUBJECT=
 * `PAIR_OBSERVABILITY_MAX_SPANS`
 * `PAIR_OBSERVABILITY_MAX_EVENTS`
 * `UTC_DATE`
+
+Password hashing: `PAIR_PASSWORD_HASH_ALGORITHM` accepts `auto` (default), `bcrypt` (cost 12), or `argon2id` (requires PHP support). `PAIR_PASSWORD_REHASH_ON_LOGIN` defaults to `true`; disable it to preserve shared legacy hashes during web and token login. See [User](User) for Pair 1 compatibility. Missing settings preserve the previous Pair 4 behavior; invalid algorithms raise an exception. These options are available from Pair 4.1.2.
 
 ### Origin compression
 

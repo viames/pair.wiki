@@ -237,7 +237,18 @@ The low-level helpers are also useful:
 * `checkPassword($plain, $hash)` verifies a local password
 * `getHashedPasswordWithSalt($plain)` builds the stored hash
 
-New password hashes use Argon2id when the PHP runtime supports it, with bcrypt as the compatibility fallback. Successful web and token logins rehash older verified passwords in place when the stored algorithm is outdated.
+By default, new password hashes use Argon2id when available, with bcrypt as fallback. Successful web and token logins rehash older verified passwords in place.
+
+From Pair 4.1.2, `PAIR_PASSWORD_HASH_ALGORITHM=auto` preserves this default; `bcrypt` selects bcrypt at cost 12, and `argon2id` requires runtime support. Invalid algorithms raise an exception. `PAIR_PASSWORD_REHASH_ON_LOGIN=false` prevents password-hash writes in both login flows without changing password verification.
+
+Applications sharing users with Pair 1 must use both settings:
+
+```dotenv
+PAIR_PASSWORD_HASH_ALGORITHM=bcrypt
+PAIR_PASSWORD_REHASH_ON_LOGIN=false
+```
+
+This preserves existing hashes on login and generates compatible bcrypt hashes for new users and password changes/resets. Existing Argon2 hashes require the original password or a password reset to produce bcrypt; hashes cannot be converted directly.
 
 ### 9) Impersonation: `impersonate()`, `impersonateStop()`, `isSuper()`
 

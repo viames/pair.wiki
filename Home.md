@@ -2,7 +2,7 @@
 
 Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-The current stable release is [Pair 4.1.1](https://github.com/viames/pair/releases/tag/4.1.1).
+The current stable release is [Pair 4.1.2](https://github.com/viames/pair/releases/tag/4.1.2).
 This wiki tracks Pair v4 on the default `main` branch; unreleased changes may appear before the next tag.
 Pair v4 is the current stable line; the `v3` branch and `3.x` tags remain available for applications on the previous maintenance line.
 
@@ -13,10 +13,10 @@ The most useful way to read it is to distinguish between:
 
 ## Install and configure
 
-Install Pair 4.1.1 or a later compatible Pair 4 release:
+Install Pair 4.1.2 or a later compatible Pair 4 release:
 
 ```sh
-composer require "viames/pair:^4.1.1"
+composer require "viames/pair:^4.1.2"
 ```
 
 For a ready-to-run application, use the [starter project](https://github.com/viames/pair_boilerplate).
@@ -95,4 +95,4 @@ Start from [Integrations](Integrations) for optional SDK requirements and adapte
 
 * When a page is about a class, prefer it for method-by-method reference.
 * When a page is about a feature area or hub such as [API](API) or [Integrations](Integrations), expect overview material, architecture notes, recipes, and cross-links rather than a full method inventory.
-* When you need the exact runtime behavior, compare the reference page with the [source for the installed release](https://github.com/viames/pair/tree/4.1.1/src).
+* When you need the exact runtime behavior, compare the reference page with the [source for the installed release](https://github.com/viames/pair/tree/4.1.2/src).
