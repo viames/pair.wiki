@@ -740,6 +740,14 @@ $app->redirectToUserDefault();
 
 ## API modules and guest modules
 
+### Expired web sessions
+
+For protected web pages, browser navigations redirect to the login page when the session is missing or expired. Explicit Fetch Metadata (`Sec-Fetch-Mode: navigate` or `Sec-Fetch-Dest: document`, `iframe`, or `frame`) takes precedence over AJAX and JSON headers, so a document navigation does not display the raw session error JSON.
+
+Background requests still receive HTTP `401` with `X-Pair-Auth-Expired: 1`, `Cache-Control: no-store`, and the existing `AUTH_SESSION_EXPIRED` payload containing `loginUrl` and `redirectUrl`. Requests without navigation metadata retain the existing detection through `X-Requested-With`, JSON media types, or `Sec-Fetch-Dest: empty`.
+
+This classification applies to web-session handling. API modules and explicit headless requests keep their authentication and JSON response contracts.
+
 ### `Application::setApiModules(array|string $modules): void`
 
 Defines which module names are treated as API endpoints. Default is `['api']`.
