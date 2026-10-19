@@ -175,6 +175,7 @@ This pattern is still valid, but new code usually reads more clearly with `Datab
 ### `Database::rollback(): void`
 
 Use these helpers when multiple writes must succeed or fail together.
+They issue `START TRANSACTION`, `COMMIT`, and `ROLLBACK` on the shared connection. They do not implement nested transaction tracking or savepoints; keep transaction ownership explicit when composing services.
 
 ```php
 use Pair\Orm\Database;
@@ -216,7 +217,7 @@ use Pair\Orm\Database;
 $row = new stdClass();
 $row->email = 'hello@example.com';
 $row->active = true;
-$row->createdAt = new DateTime('now');
+$row->created_at = new DateTime('now');
 
 // Inserts the row and returns true when at least one row was created.
 Database::getInstance()->insertObject('users', $row);
@@ -243,6 +244,7 @@ Database::getInstance()->updateObject('users', $row, $key);
 ```
 
 These helpers are especially useful when you already have a data object and do not need a full `ActiveRecord`.
+Object keys are literal SQL column names, including the keys used in the `WHERE` object. They do not apply ActiveRecord's property-to-column mapping: use `created_at`, not the model property name `createdAt`.
 
 ## Schema and introspection helpers
 

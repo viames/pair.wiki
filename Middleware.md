@@ -44,7 +44,9 @@ This single method is the main method of every middleware class.
 `ApiController` exposes this through:
 
 * `$this->middleware(...)`
-* `$this->runMiddleware(function () { ... })`
+* `$this->runMiddleware(...)` for manual dispatch outside the normal request lifecycle
+
+During a normal API request, `Application` runs the pipeline before invoking the action. Return the response directly from the action; calling `runMiddleware()` there would execute guards and consume throttle hits twice.
 
 Example:
 
@@ -58,12 +60,11 @@ protected function _init(): void
     $this->middleware(new RequireBearerMiddleware());
 }
 
-public function ordersAction(): void
-{
-    $this->runMiddleware(function () {
-        // Runs only after all middleware pass.
-        \Pair\Api\ApiResponse::respond(['ok' => true]);
-    });
+/**
+ * Return orders after the runtime middleware checks.
+ */
+public function ordersAction(): \Pair\Http\JsonResponse {
+	return $this->jsonResponse(['ok' => true]);
 }
 ```
 
@@ -89,6 +90,7 @@ Registers one middleware in the controller pipeline.
 ### `runMiddleware(callable $destination): mixed`
 
 Executes the middleware stack and returns the first explicit value produced by the middleware chain or final action callback.
+Normal API dispatch already calls this method. Manual callers must propagate or send the returned response, including short-circuit errors.
 
 These are the two API-controller methods you will use most often when working with middleware.
 
@@ -145,6 +147,8 @@ class RequireJsonMiddleware implements Middleware {
 ```
 
 ### Require Bearer token
+
+This example checks header presence only. It does not validate the token or authenticate a user; Pair's runtime authentication and `requireAuthOrResponse()` still own those checks.
 
 ```php
 use Pair\Api\Middleware;
@@ -203,12 +207,17 @@ protected function _init(): void
     $this->middleware(new RequireBearerMiddleware());
 }
 
-public function meAction(): void
-{
-    $this->runMiddleware(function () {
-        // The destination runs only after all middleware pass.
-        \Pair\Api\ApiResponse::respond(['ok' => true]);
-    });
+/**
+ * Return the current user after authentication and middleware checks.
+ */
+public function meAction(): \Pair\Http\ResponseInterface {
+	$user = $this->requireAuthOrResponse();
+
+	if ($user instanceof \Pair\Api\ApiErrorResponse) {
+		return $user;
+	}
+
+	return $this->jsonResponse(['id' => $user->id]);
 }
 ```
 
@@ -218,13 +227,14 @@ Middleware itself has only one public contract method, but the surrounding pipel
 
 * `MiddlewarePipeline::add(Middleware $middleware): static`
   Appends one middleware to the stack.
-* `MiddlewarePipeline::run(Request $request, callable $destination): void`
-  Executes the full FIFO pipeline.
+* `MiddlewarePipeline::run(Request $request, callable $destination): mixed`
+  Executes the full FIFO pipeline and returns its result.
 
 ## Common pitfalls
 
 * Calling `$next()` more than once inside the same middleware.
 * Forgetting to call `$next($request)` when the middleware should allow the request through.
+* Calling `runMiddleware()` from an action already dispatched through the runtime pipeline.
 * Adding a second throttle middleware without accounting for the default one already added by `ApiController`.
 * Assuming CORS runs before the default throttle when you only append middleware after `parent::_init()`.
 * Putting CORS after auth/throttle when preflight requests should short-circuit first.

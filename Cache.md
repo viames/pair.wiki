@@ -169,7 +169,7 @@ REDIS_TIMEOUT=1
 
 ## Framework consumers
 
-`Pair\Api\Idempotency` uses `CacheStore` and defaults to a file-backed store under `TEMP_PATH/idempotency`.
+`Pair\Api\Idempotency` uses [`CacheStore`](CacheStore) and defaults to a file-backed store under `TEMP_PATH/idempotency`.
 
 ```php
 use Pair\Api\Idempotency;

@@ -16,7 +16,9 @@ Lifecycle hooks:
 ## Implementation example
 
 ```php
-$module = \Pair\Models\Module::findById($id);
+use Pair\Models\Module;
+
+$module = Module::find($id);
 
 if ($module && $module->isCompatibleWithApp()) {
     $package = $module->getInstallablePackage();

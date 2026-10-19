@@ -6,7 +6,7 @@ It supports a focused subset for fast rendering and safe output.
 
 ## Main method
 
-### `Markdown::parse(string $markdown): string`
+### `Markdown::toHtml(string $markdown): string`
 
 Converts markdown text into HTML.
 
@@ -23,21 +23,25 @@ Supported features include:
 ## Safety behavior
 
 * HTML-sensitive characters are escaped
-* URLs are sanitized by scheme (`http`, `https`, `mailto`, `tel`, `#fragment`)
+* relative URLs and fragments are accepted; explicit schemes are limited to `http`, `https`, `mailto`, and `tel`
 * dangerous schemes (e.g. `javascript:`) are rejected
+* fragment links are resolved against the current router URL, so they require an initialized application/router
+* this is a focused Markdown subset, not a complete CommonMark implementation
 
 ## Implementation example
 
 ```php
+use Pair\Helpers\Markdown;
+
 $md = "# Title\n\nVisit [Pair](https://example.com).";
-$html = \Pair\Helpers\Markdown::parse($md);
+$html = Markdown::toHtml($md);
 ```
 
 Render table markdown:
 
 ```php
 $md = "| Name | Value |\n|:-----|------:|\n| A | 10 |";
-$html = \Pair\Helpers\Markdown::parse($md);
+$html = Markdown::toHtml($md);
 ```
 
 See also: [TemplateRenderer](TemplateRenderer), [Utilities](Utilities), [View](View).

@@ -1,52 +1,77 @@
 # Pair framework: htaccess
 
-An `.htaccess` (short for *hypertext access*) file is a configuration file for use on web servers running the [Apache Web Server](https://httpd.apache.org) software. When a `.htaccess` file is placed in a directory which is in turn 'loaded via the Apache Web Server', then the `.htaccess` file is detected and executed by the Apache Web Server software.
+Pair's starter project uses a root `.htaccess` to forward requests internally to `public/`, then `public/.htaccess` to route application URLs to `index.php`. These are internal rewrites, not browser redirects.
 
-These `.htaccess` files can be used to alter the configuration of the Apache Web Server software to enable/disable additional functionality and features that the Apache Web Server software has to offer. These facilities include basic redirect functionality, for instance if a `404` file not found error occurs, or for more advanced functions such as content password protection or image hot link prevention.
+The examples below follow that two-level layout and use Apache 2.4 authorization syntax. Compare them with the starter project's [root rules](https://github.com/viames/pair_boilerplate/blob/main/.htaccess) and [public rules](https://github.com/viames/pair_boilerplate/blob/main/public/.htaccess) when adopting them in an existing application. Preserve application-specific routes and public assets.
 
-In a Pair project, there are two `.htaccess` files.
+## Root `.htaccess`
 
-## htaccess in the root folder
+Forwarding to `public/` alone does not protect private files. Deny dotfiles, project metadata, and private directories explicitly:
 
 ```apacheconf
+Options -Indexes -MultiViews
+
+<FilesMatch "^\.|^(composer\.(json|lock|phar)|migrate-cli\.php|migrate\.php|README\.md|cronjob\.php|routes\.php|rsync-exclude\.txt)$">
+  Require all denied
+</FilesMatch>
+
 RewriteEngine On
-RewriteCond %{REQUEST_URI} !^public
+RewriteRule ^(classes|migrations|translations|vendor|widgets|tests)/ - [R=404,L]
+RewriteRule ^public/ - [L]
 RewriteRule ^(.*)$ public/$1 [L]
 ```
 
-This rule is used to redirect all requests to the `public` subfolder, where the `index.php` file is located. This is a security measure to prevent direct access to the project files, which could be exploited by malicious users.
+The `^public/` guard prevents repeated forwarding when Apache processes the rewritten request. Add application-owned private directories to the deny rule when necessary.
 
-## htaccess in the /public subfolder
+## `public/.htaccess`
 
 ```apacheconf
+Options +FollowSymLinks -Indexes -MultiViews
 RewriteEngine On
-Options +FollowSymLinks -Indexes
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule (.*) index.php
-<FilesMatch "manifest.xml|\.(php|ini)$">
-  Order Deny,Allow
-  Deny from all
+
+# Deny dotfiles and executable/configuration files except the front controller.
+<FilesMatch "^\.|^manifest\.xml$|\.(php|ini)$">
+  Require all denied
 </FilesMatch>
-<Files index.php>
-  Order Allow,Deny
-  Allow from all
+<Files "index.php">
+  Require all granted
 </Files>
+
+# Serve existing public files and directories directly.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Return 404 for missing assets instead of rendering an application page.
+RewriteCond %{REQUEST_FILENAME} \.(css|js|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|otf|webp|mp4|webm|ogg|mp3|wav|json|xml|map)$ [NC]
+RewriteRule ^ - [R=404,L]
+
+# Route application requests through Pair.
+RewriteRule ^ index.php [L]
 ```
 
-The rules just mentioned serve to deny direct access to the php, ini and xml files, which could provide precious clues to anyone who maliciously wants to explore the web project.
+Applications with dynamic routes ending in one of those asset extensions must add their exception before the missing-asset rule. Existing files with denied names remain protected by the authorization rules.
 
-Depending on the configuration and permissions of the web server your project is running on, you may need to edit or comment out the second line of the `.htaccess` file.
+Older starter configurations may use `Order`, `Allow`, and `Deny`. Apache 2.4 provides these only through the compatibility module; use `Require` for new configurations and avoid mixing the two authorization styles. See the [Apache 2.4 upgrade guide](https://httpd.apache.org/docs/2.4/upgrading.html).
 
-```apacheconf
-# modified
-Options -FollowSymLinks -Indexes
-```
+## Server requirements and troubleshooting
 
-```apacheconf
-# disabled
-# Options +FollowLinkSym -Indexes
-```
+* Enable `mod_rewrite` and permit the relevant directives through `AllowOverride` or `AllowOverrideList`. With `AllowOverride None`, Apache ignores `.htaccess` files.
+* If `Options` is forbidden by the hosting configuration, set the required options in the virtual host or ask the host to provide them. A forbidden directive can produce HTTP 500; inspect the Apache error log before changing rules.
+* Keep `FollowSymLinks` or the server's permitted equivalent aligned with its rewrite policy; do not disable it blindly when diagnosing a routing error.
+* Keep the document root, internal rewrite layout, and Pair's request-derived `URL_PATH` / `BASE_HREF` consistent, particularly when hosting under a subdirectory.
+* Nginx does not read `.htaccess`; configure equivalent routing and private-file restrictions in its server configuration.
 
-If the server configuration is denied the ability to change one or both of these attributes, Apache will throw a blocking error when the project starts.
+Apache recommends putting rules in the main server configuration when you control it. See the official [`.htaccess` tutorial](https://httpd.apache.org/docs/2.4/howto/htaccess.html) for directive permissions and troubleshooting.
 
-See also: [index.php](index), [Application](Application), [Configuration-file](Configuration-file).
+## Manual verification
+
+After applying rules to a test application:
+
+1. Open a normal application route and verify it reaches the front controller without exposing `/public/` in the browser URL.
+2. Load an existing public CSS or JavaScript file and confirm it is served directly.
+3. Request a missing asset and confirm HTTP 404 rather than an HTML application page.
+4. Confirm `/.env`, `/composer.json`, `/vendor/`, `/classes/`, and direct PHP files other than the front controller cannot be downloaded.
+5. Repeat the checks with the application's URL prefix if it runs in a subdirectory.
+
+See also: [index.php](index), [Application](Application), [Configuration file](Configuration-file).

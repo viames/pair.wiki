@@ -2,6 +2,14 @@
 
 `Pair\Services\Report` is an abstract base for spreadsheet exports (PhpSpreadsheet).
 
+XLSX generation requires the optional `phpoffice/phpspreadsheet` package, which is not installed by Pair itself:
+
+```sh
+composer require phpoffice/phpspreadsheet
+```
+
+Saving a `.csv` file uses Pair's CSV writer directly. The `CSV` builder can optionally use the external `csv2xlsx` executable for XLSX conversion, with PhpSpreadsheet as the fallback when the executable is unavailable.
+
 ## Main methods
 
 * `save(string $filePath): bool`
@@ -21,20 +29,23 @@ Protected helpers for subclasses:
 
 ```php
 final class OrdersReport extends \Pair\Services\Report {
-    public function build(array $rows): void {
-        $this->addColumn('Order #')
-            ->addColumn('Customer')
-            ->addColumn('Total');
+	/**
+	 * Populate the report columns and rows.
+	 */
+	public function build(array $rows): void {
+		$this->addColumn('Order #')
+			->addColumn('Customer')
+			->addColumn('Total');
 
-        foreach ($rows as $row) {
-            $this->addRow([$row['id'], $row['customer'], $row['total']]);
-        }
-    }
+		foreach ($rows as $row) {
+			$this->addRow([$row['id'], $row['customer'], $row['total']]);
+		}
+	}
 }
 
 $report = new OrdersReport();
 $report->setTitle('Orders')->build($data);
-$report->save(APP_PATH . '/temp/orders.xlsx');
+$report->save(APPLICATION_PATH . '/temp/orders.xlsx');
 ```
 
 ## Notes

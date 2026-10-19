@@ -519,6 +519,7 @@ Behavior:
 * reads request fields whose names match bound model properties
 * if you pass specific property names, only those are populated
 * booleans are always considered, even when the input is absent
+* reads values through [`Post`](Post), while presence checks use `Post::sent()` and therefore `$_REQUEST`
 
 Typical add/change flow:
 
@@ -544,6 +545,8 @@ $order->populateByRequest('status', 'total', 'paid');
 Important practical note:
 
 * because boolean properties are always processed, unchecked checkbox-like inputs do not preserve the old object value automatically
+* passing no property list accepts all matching binds, including identifiers or permission-sensitive fields if the model maps them; use an explicit editable-field list for public forms and assign ownership/tenant fields from trusted application state
+* it does not parse raw JSON into form data. For JSON or PATCH endpoints, validate and assign the body explicitly rather than relying on `populateByRequest()`
 
 ### `store()`
 
@@ -621,24 +624,41 @@ $order->update([
 ]);
 ```
 
+An empty list has the same meaning as no argument: `update([])` updates every bound property. Skip the write when a computed change list is empty. This method selects properties to write; it does not automatically restrict the SQL update to changed or submitted fields.
+
 ### `updateNotNull()`
 
-Useful for PATCH-like flows when `null` should mean “leave untouched” instead of “write null”.
+Selects every bound property whose current value is non-null and passes that list to `update()`. It does not track which fields were submitted or changed.
 
 ```php
 $order = Order::findOrFail($id);
 
-// Populate only a partial payload.
-$order->populateByRequest('status', 'total', 'paid', 'meta');
+$order->status = 'confirmed';
 
-// Persist only properties that are currently non-null.
+// Includes every non-null property already loaded on this object.
 $order->updateNotNull();
 ```
 
-Use this carefully:
+On a loaded record, this can write many more properties than the one just assigned. It also cannot express clearing a nullable column. It is not a replacement for PATCH field-presence handling, and `populateByRequest()` can reset omitted booleans before this method runs.
 
-* it is ideal when the object is only partially populated
-* it is not ideal when `null` is a meaningful value that must really be written to DB
+For a partial update, use an explicit property list. In this example, `$validatedChanges` is an application-validated array that preserves explicit `null` entries, and the record lookup has already passed application authorization:
+
+```php
+$order = Order::findOrFail($id);
+$changes = array_intersect_key(
+	$validatedChanges,
+	array_fill_keys(['status', 'total', 'paid', 'meta'], true)
+);
+
+if ($changes) {
+	foreach ($changes as $property => $value) {
+		$order->$property = $value;
+	}
+
+	// Avoid update([]), which would select every bound property.
+	$order->update(array_keys($changes));
+}
+```
 
 ### `delete()`
 

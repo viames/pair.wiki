@@ -24,7 +24,7 @@ The returned array must be grouped by include name, then by parent key:
 		7 => $groupRecord,
 		8 => $anotherGroupRecord,
 	],
-]
+];
 ```
 
 Parent keys may be:

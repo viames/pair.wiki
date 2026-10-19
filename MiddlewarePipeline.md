@@ -37,6 +37,7 @@ Builds the middleware chain, executes it, and returns the first explicit value p
 
 This is the main method of the class.
 When [`Observability`](Observability) is enabled, `run()` records an `api.middleware` span with the middleware count.
+During normal API requests, `Application` invokes the controller's pipeline automatically. Instantiate and run a pipeline yourself only for standalone flows or focused tests, and preserve its return value.
 
 Example:
 
@@ -89,10 +90,12 @@ $pipeline->add(new class implements Middleware {
     }
 });
 
-$pipeline->run($request, function () {
-    // Final destination.
-    ApiResponse::respond(['ok' => true]);
+$response = $pipeline->run($request, function () {
+	// Return a response so short-circuit errors use the same dispatch path.
+	return ApiResponse::jsonResponse(['ok' => true]);
 });
+
+$response->send();
 ```
 
 ## Typical `ApiController` usage
@@ -112,19 +115,17 @@ protected function _init(): void
 
     // Adds CORS to this controller pipeline.
     $this->middleware(new \Pair\Api\CorsMiddleware());
-
-    // Adds a stricter throttle after the default one.
-    $this->middleware(new \Pair\Api\ThrottleMiddleware(120, 60));
 }
 
-public function meAction(): void
-{
-    $this->runMiddleware(function () {
-        // Runs only after the middleware stack passes.
-        \Pair\Api\ApiResponse::respond(['ok' => true]);
-    });
+/**
+ * Return a response after the runtime executes the pipeline once.
+ */
+public function meAction(): \Pair\Http\JsonResponse {
+	return $this->jsonResponse(['ok' => true]);
 }
 ```
+
+To change the default throttle, override `registerDefaultMiddleware()` and register a single limiter with the desired policy. Built-in throttle instances use the same identity keys; stacking them counts the request repeatedly in the same bucket.
 
 ## Secondary detail worth knowing
 
@@ -139,6 +140,7 @@ You normally do not call it directly, but it explains the FIFO behavior.
 
 * Middleware that never calls `$next($request)` when it should allow the request.
 * Middleware that calls `$next()` more than once.
+* Running the pipeline again inside an action already dispatched by `Application`.
 * Side effects executed after the destination already returned a response.
 * Assuming the pipeline reorders middleware automatically. It does not; order is exactly the order you registered.
 

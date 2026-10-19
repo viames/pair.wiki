@@ -74,3 +74,5 @@ $result = $challenge->assertPost($_POST, $_SERVER['REMOTE_ADDR'] ?? null, [
 ```
 
 `assertPost()` throws a `PairException` with `ErrorCodes::HUMAN_CHALLENGE_ERROR` when the selected provider rejects the token or when optional action/hostname checks fail.
+
+See also: [GoogleRecaptcha](GoogleRecaptcha), [CloudflareTurnstile](CloudflareTurnstile), [Form](Form), [Configuration file](Configuration-file).

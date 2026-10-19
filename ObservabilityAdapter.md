@@ -8,7 +8,7 @@
 public function record(\Pair\Core\ObservabilitySpan $span): void;
 ```
 
-`ObservabilitySpan` exposes the operation name, start/end timestamps, duration in milliseconds, status, sanitized attributes, and correlation ID through accessor methods and `toArray()`.
+[`ObservabilitySpan`](ObservabilitySpan) exposes the operation name, start/end timestamps, duration in milliseconds, status, sanitized attributes, and correlation ID through accessor methods and `toArray()`.
 
 ## Register an adapter
 

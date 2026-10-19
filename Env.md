@@ -60,7 +60,6 @@ An associative array containing fallback values used when:
 Current defaults:
 
 - `APP_NAME` (string)
-- `APP_URL` (string)
 - `APP_VERSION` (string)
 - `APP_ENV` (string)
 - `APP_DEBUG` (bool)
@@ -69,6 +68,8 @@ Current defaults:
 - `PAIR_SINGLE_SESSION` (bool)
 - `PAIR_AUDIT_ALL` (bool)
 - `PAIR_AUTH_BY_EMAIL` (bool)
+- `PAIR_PASSWORD_HASH_ALGORITHM` (string, `auto`)
+- `PAIR_PASSWORD_REHASH_ON_LOGIN` (bool, `true`)
 - `PAIR_AUTH_RATE_LIMIT_ENABLED` (bool)
 - `PAIR_AUTH_RATE_LIMIT_MAX_ATTEMPTS` (int)
 - `PAIR_AUTH_RATE_LIMIT_DECAY_SECONDS` (int)
@@ -182,13 +183,13 @@ Current defaults:
 - `SUPABASE_CONNECT_TIMEOUT` (int)
 - `UTC_DATE` (bool)
 
-> Defaults are intentionally conservative: they make the app run even when `.env` is missing.
+These are configuration fallbacks, not a complete application setup. `Env` can be used independently without a file, but normal `Application` startup requires `.env` or an installer. Database credentials and feature-specific secrets still need explicit configuration. See [Configuration file](Configuration-file) for password policy and integration details.
 
 ---
 
 ## When to call `Env::load()`
 
-Call `Env::load()` **early in the bootstrap**, typically in `index.php` or right after the `Application` startup, so that `$_ENV` is ready before other components read configuration.
+Normal `Application::getInstance()` startup already calls `Env::load()`. Load it explicitly only in a standalone bootstrap that has defined `APPLICATION_PATH` and does not use normal application startup, or when deliberately refreshing configuration in the same process.
 
 Example (simplified `index.php` idea):
 
@@ -201,7 +202,7 @@ use Pair\Core\Env;
 // start the application
 $app = Application::getInstance();
 
-// load .env variables into $_ENV
+// Normal application startup has already loaded .env; this call is optional.
 Env::load();
 
 // now you can safely read Env values
@@ -262,7 +263,7 @@ $foo = Env::get('SOME_UNKNOWN_KEY'); // null
 
 ### `Env::clearCache(): void`
 
-Clears the process-local cache used by `Env::fileExists()` and `Env::load()`.
+Clears the process-local cache used by `Env::fileExists()` and `Env::load()`. It does not remove values already stored in `$_ENV`.
 
 Use this in tests, installers, long-running CLI commands, or deployment scripts that change `.env` and need the same PHP process to inspect the filesystem again.
 
@@ -295,13 +296,14 @@ Behavior:
    - splits each valid line into `KEY` and `value`
    - trims both key and value
    - casts types:
-     - `"true"` / `"false"` (case-insensitive) -> `true` / `false`
+     - surrounding single or double quotes are removed and the quoted value remains a string
+     - unquoted `true` / `false` (case-insensitive) -> `true` / `false`
      - numeric integers -> `(int)`
      - numeric floats -> `(float)`
      - everything else stays as string
    - assigns the final value into `$_ENV[$key]`
 
-Pass `true` to force cache invalidation before loading:
+Pass `true` to force cache invalidation before loading. Reloading overwrites keys present in the file but does not clear old `$_ENV` keys that were removed from it:
 
 ```php
 use Pair\Core\Env;
@@ -318,6 +320,8 @@ APP_DEBUG=true
 OAUTH2_TOKEN_LIFETIME=3600
 DISCOUNT=12.5
 APP_NAME=My App
+EXTERNAL_ID="00123"
+TEXT_FLAG="false"
 ```
 
 After `Env::load()`:
@@ -331,11 +335,13 @@ var_dump(Env::get('APP_DEBUG'));            // bool(true)
 var_dump(Env::get('OAUTH2_TOKEN_LIFETIME')); // int(3600)
 var_dump(Env::get('DISCOUNT'));             // float(12.5)
 var_dump(Env::get('APP_NAME'));             // string("My App")
+var_dump(Env::get('EXTERNAL_ID'));          // string("00123")
+var_dump(Env::get('TEXT_FLAG'));            // string("false")
 ```
 
 #### Example: fallback to defaults when `.env` is missing
 
-If the `.env` file does not exist, Pair will still work using defaults:
+When `Env` is used independently and `.env` does not exist, it loads its defaults into `$_ENV`:
 
 ```php
 use Pair\Core\Env;

@@ -82,14 +82,16 @@ echo $amount->render();
 
 ## Validation behavior
 
-`Number::validate()` adds numeric-specific checks before finishing the rest of the shared validation.
+`Number::validate()` implements its own checks; it does not call the base `FormControl::validate()` method.
 
 Current behavior:
 
 * if the field is required, the submitted value must be numeric
-* if `min(...)` was set, Pair checks the lower bound
-* if `max(...)` was set, Pair checks the upper bound
+* non-zero `min(...)` values enable the lower-bound check; `min(0)` is rendered but does not enable that server-side check
+* non-zero `max(...)` values enable the upper-bound check; `max(0)` is rendered but does not enable that server-side check
 * if `minLength()` or `maxLength()` were set, Pair checks the string length of the submitted value
+* `step(...)` is a browser constraint only: the server validator does not enforce integer-only values or decimal increments
+* optional non-empty fields are not independently checked with `is_numeric()`; add an application numeric rule when optional values must be numeric
 
 Example:
 
@@ -164,7 +166,8 @@ $threshold = (new \Pair\Html\FormControls\Number('threshold'))
 ## Notes and caveats
 
 * `render()` temporarily switches the numeric locale to `en_US` and then restores the original locale.
-* `validate()` uses truthy checks for `min`, `max`, and `step`-style conditions in the implementation. Values such as `min(0)` or `max(0)` deserve extra care because those checks may not run exactly as you expect.
+* A field with `min(0)` must have an explicit application-side lower-bound check when negative values are forbidden. Likewise, `step(1)` does not establish integer validation on the server.
+* Applying a preset does not activate the base preset validator on this subclass. Use the application request/domain validator for constraints beyond the checks listed above.
 * `Number::validate()` is stricter than `Text`, but it is still not a full business validation layer.
 
 See also: [FormControl](FormControl), [Text](Text), [Meter](Meter), [Progress](Progress).

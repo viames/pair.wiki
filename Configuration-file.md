@@ -2,14 +2,13 @@
 
 Pair reads runtime configuration from `APPLICATION_PATH/.env` through `Pair\Core\Env`.
 
-This page reflects `~/Sites/pair/.env.example`.
+This reference combines the framework's [`.env.example`](https://github.com/viames/pair/blob/main/.env.example), `Env::DEFAULTS`, and optional settings consumed by individual components. It includes optional keys that are not present in the example file. Defaults below describe Pair behavior; provider model names and API versions are configurable defaults, not recommendations about current provider offerings.
 
 ## Reference `.env` template
 
 ```ini
 # core app
 APP_NAME="Pair Application"
-APP_URL=
 APP_VERSION="1.0"
 APP_ENV=production
 APP_DEBUG=false
@@ -206,12 +205,11 @@ PUSH_VAPID_SUBJECT=
 ### Core app
 
 * `APP_NAME`
-* `APP_URL`
 * `APP_VERSION`
 * `APP_ENV`
 * `APP_DEBUG`
 
-`APP_URL` is optional and must contain an absolute HTTP(S) application URL without credentials, query string, or fragment. When configured, Pair uses it as `BASE_HREF` in CLI processes, where no HTTP request exists. Web requests continue to derive `BASE_HREF` from the current request.
+Web requests derive `BASE_HREF` from the current request. In CLI processes, `BASE_HREF` and `URL_PATH` are `null`; a public base URL for background jobs belongs to application configuration.
 
 ### Database
 

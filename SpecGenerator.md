@@ -108,8 +108,8 @@ $spec->addSecurityScheme('bearerAuth', 'http', [
 ### Export to JSON and YAML
 
 ```php
-file_put_contents(APP_PATH . '/public/openapi.json', $spec->toJson(true));
-file_put_contents(APP_PATH . '/public/openapi.yaml', $spec->toYaml());
+file_put_contents(APPLICATION_PATH . '/public/openapi.json', $spec->toJson(true));
+file_put_contents(APPLICATION_PATH . '/public/openapi.yaml', $spec->toYaml());
 ```
 
 ## Common pitfalls

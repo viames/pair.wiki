@@ -19,7 +19,9 @@ Lifecycle hooks:
 ## Implementation example
 
 ```php
-$group = \Pair\Models\Group::findById($groupId);
+use Pair\Models\Group;
+
+$group = Group::findOrFail($groupId);
 $group->addAcl($ruleId);
 
 $default = $group->getDefaultAcl();

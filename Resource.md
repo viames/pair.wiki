@@ -3,6 +3,7 @@
 `Pair\Api\Resource` is the base transformer for API output.
 
 It decouples domain/ActiveRecord objects from JSON response format.
+In Pair v4, it remains a compatibility bridge. Prefer [`ReadModel`](ReadModel) and the `readModel` configuration key for new API contracts.
 
 ## Core methods
 
@@ -69,7 +70,9 @@ ApiResponse::respond($data);
 In model API config:
 
 ```php
-'resource' => App\Api\Resources\UserResource::class,
+$config = [
+	'resource' => App\Api\Resources\UserResource::class,
+];
 ```
 
 Then `CrudController` automatically uses your transformer.

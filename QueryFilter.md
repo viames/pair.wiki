@@ -85,7 +85,10 @@ Typical effects:
 ### Typical model API config
 
 ```php
-public static function getApiConfig(): array
+/**
+ * Declare the model's public query contract.
+ */
+public static function apiConfig(): array
 {
     return [
         'filterable' => ['id', 'email', 'active', 'groupId'],
@@ -100,6 +103,8 @@ public static function getApiConfig(): array
 ```
 
 ### Manual use outside CrudController
+
+The application model must use [`ApiExposable`](ApiExposable), which provides `getCrudResourceConfig()`. Override `apiConfig()` to declare the model's contract; `getApiConfig()` and `getCrudResourceConfig()` return the merged configuration.
 
 ```php
 $request = new \Pair\Api\Request();

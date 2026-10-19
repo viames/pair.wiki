@@ -11,7 +11,7 @@ Observability comments and docblocks are only explanatory. Runtime behavior is c
 ## Main classes
 
 - `Pair\Core\Observability`: static facade used by the framework and applications.
-- `Pair\Core\ObservabilitySpan`: completed timing record for one operation.
+- [`Pair\Core\ObservabilitySpan`](ObservabilitySpan): timing record for an open or completed operation.
 - `Pair\Core\ObservabilityAdapter`: interface implemented by external collectors.
 - `Pair\Core\ObservabilityEvent`: non-span event for warning/error signals.
 - `Pair\Core\ObservabilityEventAdapter`: optional event adapter interface.

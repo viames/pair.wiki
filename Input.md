@@ -52,6 +52,7 @@ if ($input->method() === 'PATCH') {
 ```
 
 Invalid or empty JSON bodies are treated as an empty body array. The object does not store validation errors; validate at the controller or form layer.
+JSON scalars and `null` also become an empty body array. A JSON object or list is accepted as an array. To supply a raw body in a test, use `Input::fromGlobals($rawBody)`; the content-type check and precedence of non-empty `$_POST` still apply.
 
 ## In a Pair v4 web controller
 
@@ -102,11 +103,25 @@ This avoids ambiguous scalar casts for malformed query or body data such as `?se
 `has()` returns `true` for explicitly present falsy values such as `0`, `false`, and `''`.
 It returns `false` only when the merged value is `null`.
 
+## Casting boundaries
+
+Typed accessors convert values; they are not validators or HTML escaping helpers.
+
+| Accessor | Current behavior |
+| --- | --- |
+| `string()` | Casts scalar and `Stringable` values; falls back for `null`, arrays, and other objects. An empty string remains an empty string. |
+| `int()` | Falls back for `null`, `''`, and non-scalars; otherwise applies a PHP integer cast. A non-numeric string such as `abc` becomes `0`, even if another default was supplied. |
+| `bool()` | Trims and lowercases scalar or `Stringable` values. Accepts `1`, `true`, `yes`, `on` and `0`, `false`, `no`, `off`; unrecognized values return the default. |
+| `array()` | Returns arrays unchanged, uses the default for `null`, and wraps any other value in a one-element array. |
+| `only()` | Selects non-null merged values by name; it does not cast or validate them. |
+
+For a value that must come specifically from the URL, read `query()` rather than a merged accessor. Body fields can override query values, including with `null`. Apply domain checks before persistence and escape values when rendering HTML.
+
 ## Notes
 
 * `method()` always returns uppercase.
-* `headers()` returns lowercase header names.
-* `header()` accepts case-insensitive names.
+* `fromGlobals()` normalizes header names to lowercase. When calling the constructor directly, supply lowercase header keys yourself.
+* `header()` lowercases the lookup name, so lookups are case-insensitive when the stored keys are normalized.
 * `query()`, `body()`, and `value()` return the full array when called without a key.
 * `Input` is immutable; create a new object if tests or adapters need a different request shape.
 

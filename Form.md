@@ -144,7 +144,7 @@ $form->italianVatNumber('vatNumber')
 ```
 
 `Form::isValid()` runs the server-side preset check through `FormControl::validate()`.
-The current submitted value is normalized before validation and written back into `$_POST`/`$_REQUEST`, so the owning save flow can read the canonical form after successful validation.
+The submitted value is normalized before validation. Existing matching keys in `$_POST`/`$_REQUEST` are updated even if a later check fails; normalization alone does not mean the form is valid. Read the canonical submitted values for persistence only after successful validation.
 
 To enable the matching browser behavior, load:
 
@@ -314,7 +314,7 @@ echo $form->close();
 Registers a pre-built custom control.
 Unlike most form-level methods, `add()` returns the control itself so you can continue chaining on that control immediately.
 
-### `control(string $name): ?FormControl`
+### `control(string $controlName): ?FormControl`
 
 Returns a control by name.
 
@@ -329,7 +329,7 @@ $tags = $form->control('tags[]');
 $sameTags = $form->control('tags');
 ```
 
-### `controlExists(string $name): bool`
+### `controlExists(string $controlName): bool`
 
 Checks if a control exists in the form.
 
@@ -337,7 +337,7 @@ Checks if a control exists in the form.
 
 Returns all registered controls (`FormControl[]`).
 
-### `removeControl(string $name): bool`
+### `removeControl(string $controlName): bool`
 
 Removes control by name and returns success flag.
 
@@ -351,7 +351,7 @@ Renders all registered controls in insertion order, without labels and without t
 
 Prints one control HTML.
 
-### `printLabel(string $name): void`
+### `printLabel(string $controlName): void`
 
 Prints one control label (`<label>`), applying form-level label class if configured.
 
@@ -431,10 +431,12 @@ try {
 ### `isValid(): bool`
 
 Runs `validate()` on each registered control and returns combined result.
+This does not check CSRF, authorize a write, or copy submitted values into the model. The default control validator reads through [`Post`](Post), not the value previously assigned with `fill()` or `value()`.
 
 ### `unvalidControls(): array`
 
 Returns only controls that fail validation.
+Calling this method runs validation again; it does not return a cached result from the previous `isValid()` call. Preset normalization and validation logging can therefore happen again.
 
 ### `allDisabled(): void` / `allReadonly(): void`
 
@@ -511,25 +513,34 @@ $form->fill([
 
 ```php
 use Pair\Html\Form;
+use Pair\Helpers\Post;
 
 $form = new Form();
 $form->hidden('id');
 $form->text('firstName')->label('First name')->required();
 $form->email('email')->label('Email')->required();
 
-// Preloads the form when editing an existing object.
+// The application has already loaded and authorized this user record.
 $form->values($user);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Validates CSRF before saving.
-    Form::validateToken();
+	Form::validateToken();
+	$valid = $form->isValid();
 
-    // Re-runs control validation on submitted values.
-    if ($form->isValid()) {
-        // Persist the object here.
-    }
+	// Repopulate only editable fields for the next render.
+	$form->fill([
+		'firstName' => Post::string('firstName'),
+		'email' => Post::string('email'),
+	]);
+
+	if ($valid) {
+		$user->populateByRequest('firstName', 'email');
+		$user->update(['firstName', 'email']);
+	}
 }
 ```
+
+Before entering this block, the application must load `$user` through its authorized lookup; a posted hidden `id` does not establish access. After a successful update, use the application's normal redirect flow. Controls need explicit repopulation on a failed submission: validation does not copy submitted values into the controls' display state, including when a preset normalizes the request value.
 
 ## Integration with `ActiveRecord::getForm()`
 
@@ -668,7 +679,7 @@ These helpers are less central than `printControl()`, `printLabel()`, `values()`
   Registers a prebuilt custom control instance.
 * `controls(): array`
   Returns the full control map when you need to inspect or loop over the form.
-* `removeControl(string $name): bool`
+* `removeControl(string $controlName): bool`
   Useful for role-based forms that hide one field entirely.
 * `allDisabled(): void`
   Turns the whole form into read-only display mode.

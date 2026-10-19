@@ -9,9 +9,11 @@
 ## Implementation example
 
 ```php
-$it = \Pair\Models\Country::findByCode('IT');
+use Pair\Models\Country;
+
+$it = Country::firstWhere('code', 'IT');
 if ($it) {
-    echo $it->name;
+	echo htmlspecialchars($it->englishName, ENT_QUOTES, 'UTF-8');
 }
 ```
 

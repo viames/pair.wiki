@@ -19,7 +19,7 @@
 
 ## Implementation pattern
 
-Concrete classes like `SmtpMailer`, `AmazonSes`, `SendMail`, or `ResendMailer` implement `send(...)`.
+Concrete classes like `SmtpMailer`, `AmazonSes`, `Sendmail`, or `ResendMailer` implement `send(...)`.
 
 ```php
 $mailer = new App\Mail\MyMailer($config);
@@ -29,4 +29,4 @@ $mailer->send([
 ], 'Subject', 'Title', 'Body');
 ```
 
-See also: [SendMail](SendMail), [AmazonSes](AmazonSes), [SmtpMailer](SmtpMailer), [ResendMailer](ResendMailer), [Options](Options).
+See also: [Sendmail](SendMail), [AmazonSes](AmazonSes), [SmtpMailer](SmtpMailer), [ResendMailer](ResendMailer), [Options](Options).

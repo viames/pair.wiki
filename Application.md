@@ -57,11 +57,13 @@ $app->run();
    - `TEMP_PATH` (temporary directory path)
    - `BASE_TIMEZONE` (UTC if `UTC_DATE=true`, otherwise PHP default)
    - `URL_PATH` (base URL path, or `null` on CLI)
-   - `BASE_HREF` (absolute base URL with trailing slash; on CLI it uses a valid `APP_URL` or remains `null`)
+   - `BASE_HREF` (absolute base URL with trailing slash, or `null` on CLI)
 6. Registers Pair error/exception handlers via [`Logger`](Logger).
 7. Initializes routing via [`Router`](Router) and parses the current route.
 8. If `DB_UTF8=true`, forces `utf8mb4` for database communication.
 9. In web mode (not headless), starts an output buffer and restores queued modals/toasts from cookies.
+
+A missing `.env` without an installer terminates startup with `LOADING_ENV_FILE` after constants are initialized and before logger/routing setup. Defaults alone do not configure an application.
 
 Origin gzip uses `PAIR_ORIGIN_GZIP`:
 
@@ -247,18 +249,6 @@ Application::getInstance()
 
 ---
 
-### `Application::absoluteUrl(string $path = ''): string`
-
-Builds an absolute URL using the current `BASE_HREF`. During CLI bootstrap, Pair populates `BASE_HREF` from the optional `APP_URL` configuration.
-
-`APP_URL` must be an absolute HTTP(S) URL without credentials, query string, or fragment. The method throws `RuntimeException` when no valid base URL is available.
-
-```php
-$invoiceUrl = Application::absoluteUrl('invoices/42');
-```
-
----
-
 ### `Application::configureNativeSessionCookie(): void`
 
 Configures PHP's native session cookie before `session_start()`.
@@ -435,7 +425,7 @@ $app->unsetAllPersistentStates();
 
 Pair can queue toast notifications (`IziToast`) and a single modal (`SweetAlert`) that are rendered on the next page load.
 
-### `Application::toast(string $title, string $message = '', ?string $type = null): IziToast`
+### `Application::toast(string $title, string $message = '', ?string $type = null): IziToast|SweetToast`
 
 Queues a toast notification for the current request.
 
@@ -446,7 +436,7 @@ $app->toast('Saved', 'The record has been updated.', 'success');
 $app->toast('Heads up', 'This action cannot be undone.', 'warning');
 ```
 
-### `Application::toastError(string $title, string $message = ''): IziToast`
+### `Application::toastError(string $title, string $message = ''): IziToast|SweetToast`
 
 Convenience wrapper for an error toast.
 
@@ -660,11 +650,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 ## End-to-end pattern: headless CLI script
 
-Configure the public application URL when the command needs to generate links for e-mails, callbacks, or notifications:
-
-```ini
-APP_URL=https://app.example.com
-```
+After loading Composer and configuring the application, enable headless execution for a maintenance command:
 
 ```php
 $app = \Pair\Core\Application::getInstance()->headless();
@@ -672,10 +658,10 @@ $app = \Pair\Core\Application::getInstance()->headless();
 if (\Pair\Core\Application::isCli()) {
     // run maintenance task without HTML/session output
     (new CleanupService())->run();
-
-    $reportUrl = \Pair\Core\Application::absoluteUrl('reports/latest');
 }
 ```
+
+On CLI, Pair defines `BASE_HREF` and `URL_PATH` as `null`. Commands that generate public links must obtain and validate their base URL through application-owned configuration. Pair does not consume `APP_URL` or provide an `Application::absoluteUrl()` method.
 
 ---
 

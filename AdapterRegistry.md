@@ -41,7 +41,7 @@ Names must be explicit stable keys such as:
 - `ai`
 - `ui`
 
-The conventional names are available through `Pair\Core\AdapterKeys`.
+The conventional names are available through [`Pair\Core\AdapterKeys`](AdapterKeys).
 
 ### `get(string $name, ?string $expectedType = null): ?object`
 

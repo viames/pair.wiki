@@ -19,8 +19,12 @@ new ThrottleMiddleware(int $maxAttempts = 60, int $decaySeconds = 60)
 Example:
 
 ```php
-// Adds a custom limiter of 120 requests every 60 seconds.
-$this->middleware(new \Pair\Api\ThrottleMiddleware(120, 60));
+/**
+ * Replace the default throttle with one controller-specific policy.
+ */
+protected function registerDefaultMiddleware(): void {
+	$this->middleware(new \Pair\Api\ThrottleMiddleware(120, 60));
+}
 ```
 
 ## Main method
@@ -68,28 +72,28 @@ protected function _init(): void
     $this->middleware(new \Pair\Api\CorsMiddleware());
 }
 
-public function usersAction(): void
-{
-    $this->runMiddleware(function () {
-        // Runs only after the throttle check passes.
-        \Pair\Api\ApiResponse::respond(['users' => []]);
-    });
+/**
+ * Return users after the runtime performs the throttle check once.
+ */
+public function usersAction(): \Pair\Http\JsonResponse {
+	return $this->jsonResponse(['users' => []]);
 }
 ```
 
-## Add a stricter limiter to a sensitive controller
+## Use a stricter policy for a sensitive controller
 
 ```php
-protected function _init(): void
-{
-    parent::_init();
-
-    // Adds a second, tighter limiter for sensitive actions.
-    $this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
+/**
+ * Register one stricter throttle for this controller.
+ */
+protected function registerDefaultMiddleware(): void {
+	$this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
 }
 ```
 
-This pattern keeps the default global throttle and adds a second stricter limit for the same request flow.
+This replaces the default limiter. Built-in throttle instances share identity keys, so appending a second one consumes multiple hits from the same bucket. Independent global and route limits require custom middleware with distinct key scopes.
+
+Pair's runtime already executes middleware before invoking the action. Do not call `runMiddleware()` again inside the action.
 
 ## Custom ordering example
 
@@ -120,7 +124,9 @@ X-RateLimit-Reset: 1710842892
 
 ```js
 // Performs one request against a throttled endpoint.
-const response = await fetch('/api/users?sid=SESSION_ID');
+const response = await fetch('/api/users', {
+  headers: { 'X-Pair-Session': sessionId }
+});
 
 if (response.status === 429) {
   // Reads the recommended retry delay in seconds.
@@ -145,6 +151,6 @@ Most of the throttling behavior is delegated to `RateLimiter`, but these impleme
 * Redis is used automatically when configured.
 * File storage remains the fallback for single-node or degraded mode.
 * `Request::ip()` is proxy-aware only when trusted proxies are configured correctly.
-* If you add another throttle manually, remember the default one may already be active.
+* Replace the default throttle when changing its policy; additional built-in instances share its storage key and count hits again.
 
 See also: [RateLimiter](RateLimiter), [AuthAttemptLimiter](AuthAttemptLimiter), [Middleware](Middleware), [MiddlewarePipeline](MiddlewarePipeline), [Request](Request), [CorsMiddleware](CorsMiddleware).

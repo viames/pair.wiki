@@ -14,7 +14,7 @@ interface RequestData {
 }
 ```
 
-`fromArray()` receives already-validated data from `Request::validateObjectOrResponse()`.
+`fromArray()` receives the fields selected and validated by the rules passed to `Request::validateObjectOrResponse()`. An empty rule array produces an empty data array; it does not infer rules from the request object's constructor or forward the entire request.
 
 ## Example
 
@@ -63,6 +63,9 @@ return \Pair\Api\ApiResponse::jsonResponse([
 
 * `RequestData` does not perform validation by itself.
 * Keep normalization and type casting inside `fromArray()`.
+* Supply rules for every field the mapper needs. Unknown rules are not enforced, and optional `null` fields are omitted from the validated array; see [Request](Request) for the exact validation boundaries.
+* Required fields can rely on their validation rules; optional fields need defaults or explicit presence checks before array access.
+* The mapper's class must exist and implement `RequestData`; invalid classes raise `InvalidArgumentException`. Exceptions thrown by `fromArray()` propagate to the caller rather than becoming field-validation errors.
 * `validateObjectOrResponse()` returns an `ApiErrorResponse` instead of terminating immediately when validation fails.
 * `Request::validate()` remains the legacy terminate-on-error bridge.
 

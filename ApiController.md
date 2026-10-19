@@ -168,26 +168,32 @@ protected function registerDefaultMiddleware(): void
 }
 ```
 
-Sensitive-endpoint example with an additional stricter limiter:
+Sensitive-controller example replacing the default limiter:
 
 ```php
-protected function _init(): void
-{
-    parent::_init();
-    $this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
+/**
+ * Apply one stricter policy to this controller.
+ */
+protected function registerDefaultMiddleware(): void {
+	$this->middleware(new \Pair\Api\ThrottleMiddleware(10, 60));
 }
 ```
 
-When you use `runMiddleware()` manually, it can now propagate an explicit response back to the caller, even when that response is returned by a middleware that short-circuits the chain:
+Built-in throttle instances share identity keys. Appending a second instance counts a request again in the same bucket; independent policies need custom key scopes.
+
+For focused tests or standalone dispatch outside `Application`, `runMiddleware()` propagates an explicit response even when a middleware short-circuits the chain:
 
 ```php
-public function healthAction(): \Pair\Http\ResponseInterface
-{
-    return $this->runMiddleware(function () {
-        return new \Pair\Http\JsonResponse(['ok' => true]);
-    });
-}
+use Pair\Http\JsonResponse;
+
+$response = $controller->runMiddleware(function (): JsonResponse {
+	return new JsonResponse(['ok' => true]);
+});
+
+$response->send();
 ```
+
+Do not invoke `runMiddleware()` inside an action handled by normal API dispatch: the runtime already runs it once.
 
 ### 4) Built-in mobile auth: `authAction()`
 

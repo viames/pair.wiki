@@ -16,25 +16,36 @@ Use it for endpoints where clients, browsers, or proxies can safely reuse a repr
 
 ## JSON read endpoint
 
+This complete controller example uses a fixed public representation. In an application, load and authorize the real data before constructing the response or checking validators. Explicit v4 API controllers do not load a `$this->model` implicitly.
+
 ```php
+use Pair\Api\ApiController as PairApiController;
 use Pair\Http\HttpCache;
+use Pair\Http\ResponseInterface;
 
-public function showAction(): \Pair\Http\ResponseInterface
-{
-	$data = $this->model->readArticlePayload((int)$this->request->query('id'));
-	$etag = HttpCache::etag($data);
+final class ApiController extends PairApiController {
 
-	return HttpCache::json(
-		$data,
-		200,
-		$etag,
-		$data['updatedAt'],
-		HttpCache::cacheControl(300, 'public')
-	);
+	/**
+	 * Return a public representation with explicit cache validators.
+	 */
+	public function showAction(): ResponseInterface {
+		$data = ['id' => 7, 'title' => 'Example article'];
+		$etag = HttpCache::etag($data);
+
+		return HttpCache::json(
+			$data,
+			200,
+			$etag,
+			null,
+			HttpCache::cacheControl(300, 'public')
+		);
+	}
+
 }
 ```
 
 When `If-None-Match` or `If-Modified-Since` matches the supplied validators, Pair returns `304 Not Modified` through `EmptyResponse`.
+For mutable data, pass its real modification timestamp as the fourth argument when available. It must describe the selected representation; using the current time on every request prevents useful time-based revalidation.
 
 ## List endpoint
 
@@ -71,5 +82,6 @@ For generated JSON resources, use `HttpCache::json()` in custom read actions or 
 * `HttpCache::etag()` hashes the response representation and does not expose the payload in the header.
 * `Cache-Control: no-store` is available for sensitive responses.
 * Never cache user-specific or tenant-specific data as `public` unless the representation is safe for every recipient.
+* A conditional request still needs authentication and authorization before returning `304`; validator matching does not establish access.
 
 See also: [JsonResponse](JsonResponse), [EmptyResponse](EmptyResponse), [API](API), [CrudController](CrudController).

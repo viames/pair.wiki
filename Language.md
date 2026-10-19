@@ -13,7 +13,9 @@ Lifecycle/config:
 ## Implementation example
 
 ```php
-$lang = \Pair\Models\Language::findByCode('en');
+use Pair\Models\Language;
+
+$lang = Language::firstWhere('code', 'en');
 $defaultCountry = $lang?->getDefaultCountry();
 ```
 

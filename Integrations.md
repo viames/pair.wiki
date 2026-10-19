@@ -65,7 +65,7 @@ Not every external service needs all three layers. Some integrations are natural
 
 * [Mailer](Mailer)
   Base abstraction for mail senders.
-* [SendMail](SendMail)
+* [Sendmail](SendMail)
   Concrete mail service using a sendmail-style transport.
 * [SmtpMailer](SmtpMailer)
   Concrete SMTP-based mailer.
@@ -94,7 +94,7 @@ Not every external service needs all three layers. Some integrations are natural
   Provider-neutral anti-bot helper for Pair forms. It can select Cloudflare Turnstile or Google reCAPTCHA from configuration and exposes one rendering and validation API.
 * [CloudflareTurnstile](CloudflareTurnstile)
   Optional Turnstile helper for browser widgets and server-side token validation on public forms and API writes.
-* [GoogleRecaptcha](HumanChallenge)
+* [GoogleRecaptcha](GoogleRecaptcha)
   Optional Google reCAPTCHA helper used by HumanChallenge when the CAPTCHA provider is selected.
 
 ### Search
@@ -113,6 +113,11 @@ Not every external service needs all three layers. Some integrations are natural
   Main Telegram Bot API client for generic calls, webhook helpers, messaging, and file downloads.
 * [WhatsAppCloudClient](WhatsAppCloudClient)
   WhatsApp Cloud API client for outbound messaging, media handling, webhook verification, and normalized events.
+
+### Reports and exports
+
+* [Report](Report)
+  CSV and XLSX exports. XLSX generation uses the optional PhpSpreadsheet package or the external CSV conversion path documented on that page.
 
 ## Choosing the right page
 

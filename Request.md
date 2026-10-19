@@ -70,22 +70,13 @@ Supported rules:
 * `min:N`
 * `max:N`
 
-Example:
-
-```php
-$data = $this->request->validate([
-    'email' => 'required|email|max:120',
-    'age' => 'int|min:18',
-    'newsletter' => 'bool',
-]);
-```
-
-If you are moving a controller to the explicit v4 flow, use `validateOrResponse()` and return the error object instead of terminating immediately:
+For explicit v4 actions, use `validateOrResponse()` and return an error response to the dispatcher:
 
 ```php
 $result = $this->request->validateOrResponse([
     'email' => 'required|email|max:120',
     'age' => 'int|min:18',
+    'newsletter' => 'bool',
 ]);
 
 if ($result instanceof \Pair\Api\ApiErrorResponse) {
@@ -108,6 +99,29 @@ That last point matters:
 * `int` accepts digit strings, but you should still cast to `(int)` yourself
 * `bool` accepts `true`, `false`, `1`, `0`, `'1'`, `'0'`, `'true'`, `'false'`, but it does not cast the result to a PHP boolean for you
 * decimal `min:N` and `max:N` bounds are compared numerically when both the value and the rule parameter are numeric
+* numeric-looking strings use numeric bounds even with a `string` rule; `string|max:3` is not a length check for a value such as `'1000'`
+* optional `null` values are skipped as well as missing keys, so the validated result does not preserve the distinction between omission and an explicit JSON `null`
+* `required` rejects `null` and `''`; combine it with a type rule when the field must have a particular shape
+* unknown rule names are currently ignored; use only the supported rules listed above and keep domain checks explicit
+
+For example, map an accepted boolean without using `(bool)` on a string:
+
+```php
+if (array_key_exists('newsletter', $data)) {
+	$newsletter = in_array($data['newsletter'], [true, 1, '1', 'true'], true);
+}
+```
+
+The PHP cast `(bool)'false'` is `true`, even though the request validator accepts `'false'` as a boolean representation. Put this conversion in a request object's mapper when it is reused.
+
+Legacy terminate-on-error variant:
+
+```php
+$data = $this->request->validate([
+	'email' => 'required|email|max:120',
+	'age' => 'int|min:18',
+]);
+```
 
 Required-only shortcut:
 

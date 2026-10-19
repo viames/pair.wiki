@@ -6,6 +6,7 @@
 
 * `issueAccessToken(): string`
 * `sendAccessTokenResponse(): void`
+* `generateSecret(int $bytes = 32): string`
 
 Lifecycle/config:
 
@@ -14,10 +15,12 @@ Lifecycle/config:
 ## Implementation example
 
 ```php
-$client = \Pair\Models\OAuth2Client::findByClientId($clientId);
+use Pair\Models\OAuth2Client;
 
-if (!$client || !$client->active) {
-    throw new RuntimeException('Invalid client');
+$client = OAuth2Client::find($clientId);
+
+if (!$client or !$client->enabled) {
+	throw new RuntimeException('Invalid client');
 }
 
 $token = $client->issueAccessToken();
@@ -26,6 +29,9 @@ $token = $client->issueAccessToken();
 ## Notes
 
 * Designed for server-to-server OAuth flows.
-* `sendAccessTokenResponse()` writes standardized token payload output.
+* The client identifier is the `id` primary key; availability is stored in `enabled`.
+* This example assumes the caller has already authenticated the client secret. Finding an enabled client by ID alone does not authenticate it.
+* `issueAccessToken()` reuses and refreshes a valid token or creates one, then removes other tokens for that client.
+* `sendAccessTokenResponse()` writes standardized token payload output and terminates execution.
 
 See also: [OAuth2Token](OAuth2Token), [ApiController](ApiController).

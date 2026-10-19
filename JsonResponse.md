@@ -77,7 +77,8 @@ return new JsonResponse(new HealthReadModel(true, '1.0.0'), 200);
 ## Behavior
 
 * `send()` emits `Content-Type: application/json` and then any additional headers. Passing a `Content-Type` header replaces the default, which is how Problem Details responses use `application/problem+json`.
-* Empty payloads keep the historical promotion to HTTP `204`.
+* PHP-empty payloads keep the historical promotion to HTTP `204`, overriding the requested status. This includes `null`, `false`, `0`, `0.0`, `''`, `'0'`, and `[]` after top-level read-model normalization.
+* The legacy promotion changes the status but still calls JSON encoding and prints the encoded value. For an explicit response with no body, return [`EmptyResponse`](EmptyResponse). If an empty collection must retain HTTP `200`, put it inside a non-empty envelope such as `['data' => []]`.
 * `send()` does not terminate execution by itself; the v4 dispatcher sends the response and then finishes the request.
 * When `APP_DEBUG=true` and observability debug headers are enabled, `send()` also emits Pair correlation and trace timing headers.
 * Legacy `ApiResponse::respond()`, `error()`, `success()`, and `paginated()` still terminate after sending to preserve their old contract.

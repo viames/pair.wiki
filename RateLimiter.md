@@ -110,7 +110,7 @@ Typical use cases:
 
 ## `RateLimitResult`
 
-`attempt()` returns a `Pair\Api\RateLimitResult` with:
+`attempt()` returns a [`Pair\Api\RateLimitResult`](RateLimitResult) with:
 
 * `allowed`
 * `limit`
