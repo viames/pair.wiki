@@ -54,6 +54,7 @@ PAIR_SOCIAL_MICROSOFT_CLIENT_SECRET=
 PAIR_SOCIAL_WHATSAPP_CLIENT_ID=
 PAIR_SOCIAL_WHATSAPP_CLIENT_SECRET=
 PAIR_SOCIAL_WHATSAPP_CONFIG_ID=
+PAIR_SCHEMA_CACHE_VERSION=
 PAIR_CACHE_DRIVER=file
 PAIR_CACHE_PATH=
 PAIR_CACHE_PREFIX=pair
@@ -652,3 +653,5 @@ Notes:
 * Tune API limits by traffic class and verify `429` handling in clients.
 
 See also: [Env](Env), [API](API), [RateLimiter](RateLimiter), [ThrottleMiddleware](ThrottleMiddleware), [Request](Request), [SocialAuth](SocialAuth), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient).
+
+`PAIR_SCHEMA_CACHE_VERSION` defaults to empty. A non-empty value enables versioned foreign-key metadata caching; rotate it on every schema or database-grant change. See [Database](Database#versioned-schema-metadata-cache).
