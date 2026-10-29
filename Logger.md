@@ -57,6 +57,15 @@ Every call ends up in LogBar:
 - `warning` → `LogBar::event(..., 'warning')`
 - `error`, `critical`, `alert`, `emergency` → `LogBar::event(..., 'error')`
 
+### Routine session exceptions
+
+`PairException` logs missing or invalid CSRF tokens as `notice`. It also uses
+`notice` for `Passkey challenge not found` and `Passkey challenge expired` when
+the code is `ErrorCodes::INVALID_REQUEST` and there is no previous exception.
+These failures still reject the operation and remain visible in LogBar, without
+entering the database snapshot or email/Telegram notification pipeline.
+Other passkey validation errors and underlying exceptions retain error severity.
+
 ### Only for WARNING or worse: processing (DB + notifications)
 
 If the level is **WARNING or worse** (`<= Logger::WARNING`), the logger also:
