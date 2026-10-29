@@ -654,4 +654,4 @@ Notes:
 
 See also: [Env](Env), [API](API), [RateLimiter](RateLimiter), [ThrottleMiddleware](ThrottleMiddleware), [Request](Request), [SocialAuth](SocialAuth), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient).
 
-`PAIR_SCHEMA_CACHE_VERSION` defaults to empty. A non-empty value enables versioned foreign-key metadata caching; rotate it on every schema or database-grant change. See [Database](Database#versioned-schema-metadata-cache).
+`PAIR_SCHEMA_CACHE_VERSION` defaults to empty. A non-empty value enables versioned column-description and foreign-key metadata caching; rotate it on every schema or database-grant change. See [Database](Database#versioned-schema-metadata-cache).
