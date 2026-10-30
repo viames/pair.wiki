@@ -367,3 +367,9 @@ PAIR_SCHEMA_CACHE_VERSION="schema-2026-10-28"
 The low-level `Pair\Cache\SchemaCache` is an internal metadata helper; application
 code should continue using `Database::describeTable()`, `Database::describeColumn()`,
 `Database::getForeignKeys()` and `Database::getInverseForeignKeys()`.
+
+## Atomic callbacks and nested transactions
+
+`Database::transaction(callable $callback): mixed` owns a PDO transaction when none exists, otherwise uses a unique savepoint. The result is returned after success; failures roll back only this scope unless MySQL already aborted the whole transaction (for example a deadlock). The callback must not issue DDL or commit/rollback the surrounding transaction. There is no automatic retry. Record objects may require reload after rollback.
+
+Models whose delete hooks perform multiple writes can override `protected function usesAtomicDelete(): bool` to return `true`; the existing `delete()` lifecycle then runs inside this callback, including hooks and the final DELETE. Default behavior remains unchanged. External side effects must be queued transactionally, not sent inside the callback.

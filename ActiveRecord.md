@@ -1299,3 +1299,16 @@ These methods are less central than the ones above, but they are still useful in
 * `getForm()` returns a [Form](Form), but the final layout still decides how to render labels, wrappers, buttons, and tokens.
 
 See also: [Query](Query), [Collection](Collection), [Database](Database), [Form](Form), [FormControl](FormControl), [Model](Model).
+
+## Atomic delete hooks
+
+A model with multi-write delete hooks can opt into an atomic lifecycle:
+
+```php
+/** Keep deletion hooks and the final DELETE in one transaction scope. */
+protected function usesAtomicDelete(): bool {
+    return true;
+}
+```
+
+The default remains `false` for compatibility. Opted-in `delete()` uses `Database::transaction()`, with a savepoint if the caller already owns a transaction. A thrown failure rolls back this scope; reload in-memory records before retrying. Queue external side effects transactionally instead of sending them from hooks. See [Database](Database) for ownership, rollback and callback restrictions.
