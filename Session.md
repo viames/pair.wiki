@@ -31,6 +31,14 @@ Pair v4 configures native PHP sessions with an app-scoped cookie name derived fr
 * `has(string $key): bool`
 * `unset(string $key): void`
 
+## Activity writes
+
+`extendTimeout()` renews the current in-memory activity timestamp on every call.
+It persists `start_time` only when the DATETIME second changes, avoiding repeated
+writes for requests within the same second. Session duration, expiration checks,
+logout and revocation remain unchanged. A new second is always written; there is
+no multi-second throttle or shared authorization cache.
+
 ## Native PHP session cookie
 
 Before Pair starts a PHP session, `Application::configureNativeSessionCookie()` sets:
