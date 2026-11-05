@@ -730,7 +730,9 @@ $app->redirectToUserDefault();
 
 For protected web pages, browser navigations redirect to the login page when the session is missing or expired. Explicit Fetch Metadata (`Sec-Fetch-Mode: navigate` or `Sec-Fetch-Dest: document`, `iframe`, or `frame`) takes precedence over AJAX and JSON headers, so a document navigation does not display the raw session error JSON.
 
-Background requests still receive HTTP `401` with `X-Pair-Auth-Expired: 1`, `Cache-Control: no-store`, and the existing `AUTH_SESSION_EXPIRED` payload containing `loginUrl` and `redirectUrl`. Requests without navigation metadata retain the existing detection through `X-Requested-With`, JSON media types, or `Sec-Fetch-Dest: empty`.
+Background requests still receive HTTP `401` with `X-Pair-Auth-Expired: 1`, `Cache-Control: no-store`, and the existing `AUTH_SESSION_EXPIRED` payload containing `loginUrl` and `redirectUrl`. Explicit background requests (`Sec-Fetch-Dest: empty`, `X-Requested-With: XMLHttpRequest` or `PairRouter`) and JSON request bodies keep this data response even when they accept HTML.
+
+When Fetch Metadata and explicit data-request signals are absent, Pair compares the quality weights in `Accept` for HTML/XHTML and JSON/Problem Details. HTML wins a tie, so a browser accepting both formats redirects to login; JSON receives the `401` response only when its weight is higher. A media type with `q=0` is excluded.
 
 This classification applies to web-session handling. API modules and explicit headless requests keep their authentication and JSON response contracts.
 
