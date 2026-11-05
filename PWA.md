@@ -59,6 +59,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 </script>
 ```
 
+## Expired sessions during navigation
+
+For GET document navigations, the service worker converts Pair's HTTP 401 response with
+`X-Pair-Auth-Expired: 1` and code `AUTH_SESSION_EXPIRED` into a redirect to the
+same-origin `loginUrl`. This also handles browsers that recalculate Fetch Metadata
+when forwarding a navigation through `fetch(event.request)`. Background requests,
+including PairRouter fragments and API calls, retain the original JSON 401 response.
+Invalid, external, credential-bearing or self-redirecting login URLs are not followed.
+
 ## PairPWA API
 
 ### `PairPWA.init(config = {}): Promise<ServiceWorkerRegistration|null>`
