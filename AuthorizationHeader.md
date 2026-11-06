@@ -43,7 +43,7 @@ Extracts a Bearer token case-insensitively.
 $token = \Pair\Http\AuthorizationHeader::bearerToken('Bearer opaque-token');
 ```
 
-Only the standard `Bearer <token>` shape is accepted.
+The RFC 6750 b64token grammar is enforced. Spaces separate the scheme and token; embedded whitespace and invalid token characters are rejected. The scheme remains case-insensitive.
 
 ### `basicCredentials(?string $header): ?array`
 
@@ -60,13 +60,13 @@ The returned array contains:
 * `id`
 * `secret`
 
-Invalid base64 data, missing separators, and empty IDs or secrets return `null`.
+Invalid base64 data, missing separators, and empty IDs or secrets return `null`. Whitespace inside a decoded credential is significant and is never trimmed. This generic Basic parser does not perform OAuth form decoding: use `Pair\Api\OAuth2::clientCredentials()` for client_secret_basic.
 
 ## Framework behavior
 
 [Request](Request) delegates `header('Authorization')` and `bearerToken()` to this helper.
 
-[OAuth2Token](OAuth2Token) also uses this helper so legacy OAuth bearer checks and mobile/API bearer checks parse the same header value.
+[OAuth2Token](OAuth2Token) uses the shared raw-header lookup. Its deprecated static parsing facades deliberately preserve historical behavior for frozen callers; use the strict helpers for new endpoints.
 
 ## Common pitfalls
 

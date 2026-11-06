@@ -2,7 +2,7 @@
 
 `Pair\Models\OAuth2Token` manages bearer token parsing and validation for OAuth2-like flows.
 
-Authorization parsing is shared with [Request](Request) through [AuthorizationHeader](AuthorizationHeader), so Basic and Bearer schemes are parsed consistently across API middleware and OAuth bootstrap code.
+New endpoints use strict [AuthorizationHeader](AuthorizationHeader) and [OAuth2](OAuth2) parsers. The static `basicCredentials()` and `bearerToken()` facades preserve historical parsing only for frozen integrations. They do not implement the new strict OAuth profile.
 
 ## Constants
 
@@ -19,7 +19,9 @@ Authorization parsing is shared with [Request](Request) through [AuthorizationHe
 
 * `generateToken(int $bytes = 256): string`
 * `getLifetimeSeconds(): int` (uses `OAUTH2_TOKEN_LIFETIME` env override)
-* `isValid(string $bearerToken): bool`
+* `isValid(string $bearerToken): bool` — checks the enabled client, exact token bytes, and historical `updated_at` expiry.
+* `validateBearer(string $bearerToken, ?int $lifetime = null, bool $fixedLifetime = true): ?string` — returns the enabled client ID; default expiry is based on `created_at`.
+* `isLegacyValid(string $bearerToken): bool` — deprecated original SQL/refresh behavior for frozen consumers only.
 
 ### Standardized error replies
 
@@ -54,3 +56,5 @@ $creds = \Pair\Models\OAuth2Token::basicCredentials();
 ```
 
 See also: [API](API), [Request](Request), [AuthorizationHeader](AuthorizationHeader), [User](User), [Session](Session).
+
+Use `Pair\Api\OAuth2::clientCredentials()` to parse form-encoded client_secret_basic. Never log tokens or credentials. No schema migration is required by these corrections.

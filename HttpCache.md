@@ -85,3 +85,7 @@ For generated JSON resources, use `HttpCache::json()` in custom read actions or 
 * A conditional request still needs authentication and authorization before returning `304`; validator matching does not establish access.
 
 See also: [JsonResponse](JsonResponse), [EmptyResponse](EmptyResponse), [API](API), [CrudController](CrudController).
+
+## Preconditions
+
+[EntityTag](EntityTag) implements complete entity-tag lists, strong If-Match and weak If-None-Match. A literal comma inside an opaque tag is not a list delimiter; backslash is not an escape in this grammar. `json()` evaluates If-Match before revalidation, returns a bodyless 412 on failed preconditions, and does not override an existing error response. If-None-Match suppresses the date fallback even when no ETag was supplied. HTTP methods remain case-sensitive.

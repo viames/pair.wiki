@@ -219,3 +219,7 @@ $limiterKey = 'throttle:login:' . $ip;
 * Trusting forwarded headers without configuring `PAIR_TRUSTED_PROXIES`.
 
 See also: [API](API), [RequestData](RequestData), [AuthorizationHeader](AuthorizationHeader), [ApiResponse](ApiResponse), [Idempotency](Idempotency), [ThrottleMiddleware](ThrottleMiddleware).
+
+## HTTP syntax corrections
+
+`method()` preserves the case-sensitive HTTP method token. `isJson()` uses the parsed media type, accepts case-insensitive type/subtype and parameters, and does not accept substring matches such as `notapplication/json`. Use [MediaType](MediaType) for explicit negotiation. Legacy `all()` still merges query and body; separate them for strict API contracts.
