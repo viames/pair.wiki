@@ -220,6 +220,13 @@ Web requests derive `BASE_HREF` from the current request. In CLI processes, `BAS
 * `DB_PASS`
 * `DB_UTF8`
 
+Pair 4 connects with `utf8mb4` and `utf8mb4_unicode_ci` on MySQL 8.0, 8.4 and
+26.10. `DB_UTF8` defaults to `true` and retains the legacy Application startup
+call to `Database::setUtf8unicode()`; setting it to `false` skips that call but
+does not disable the connection's `utf8mb4` default. No schema conversion or
+server-default change is performed. See [Database](Database#mysql-compatibility-and-unicode)
+for compatibility, Unicode storage and server-upgrade requirements.
+
 ### Framework behavior
 
 * `OAUTH2_TOKEN_LIFETIME`

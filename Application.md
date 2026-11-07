@@ -60,7 +60,7 @@ $app->run();
    - `BASE_HREF` (absolute base URL with trailing slash, or `null` on CLI)
 6. Registers Pair error/exception handlers via [`Logger`](Logger).
 7. Initializes routing via [`Router`](Router) and parses the current route.
-8. If `DB_UTF8=true`, forces `utf8mb4` for database communication.
+8. If `DB_UTF8=true`, calls `Database::setUtf8unicode()` to reapply the connection's Unicode settings. See [Database](Database#mysql-compatibility-and-unicode) for the default charset, including direct CLI use and `DB_UTF8=false`.
 9. In web mode (not headless), starts an output buffer and restores queued modals/toasts from cookies.
 
 A missing `.env` without an installer terminates startup with `LOADING_ENV_FILE` after constants are initialized and before logger/routing setup. Defaults alone do not configure an application.

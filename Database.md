@@ -12,6 +12,36 @@ It is the class used underneath:
 
 Use `Database` when you need precise SQL control, typed fetch modes, transactions, or schema introspection.
 
+## MySQL compatibility and Unicode
+
+The MySQL 26.10 compatibility and connection defaults described here were
+introduced in Pair 4.1.12. See the
+[upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-4112-mysql-2610-and-utf8mb4)
+before updating an application.
+
+Pair 4 uses PDO MySQL and targets MySQL 8.0, 8.4 and 26.10. The framework's
+separate [MySQL integration suite](https://github.com/viames/pair/tree/main/tests/Integration/MySql)
+tests these server lines with PHP 8.4 and 8.5 in CI.
+
+Every normal or persistent connection declares `charset=utf8mb4` in the PDO DSN
+and initializes the session with `SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci`.
+This also applies to direct CLI/database use and when `DB_UTF8=false`.
+The `DB_UTF8` option controls the legacy Application startup call to
+`setUtf8unicode()`; it no longer selects a three-byte connection charset.
+
+Connection initialization does not convert existing databases, tables or
+columns, and does not change server defaults. Columns storing supplementary
+Unicode characters, including emoji, must themselves use `utf8mb4`.
+Existing application SQL, collations and SQL modes need separate validation.
+
+MySQL 26.10 is an Innovation release. Follow Oracle's
+[supported upgrade paths](https://dev.mysql.com/doc/refman/26.10/en/upgrade-paths.html):
+an existing MySQL 8.0 data directory goes through 8.4 LTS and 9.7 LTS before
+26.10; a 9.6 data directory goes through 9.7 LTS first. Before a server upgrade,
+verify backups and rehearse on a copy, preserving accounts, grants, routines,
+events, triggers and any MEMORY-table rows. A code rollback alone cannot undo
+a data-directory upgrade. Upgrade and validate one production server at a time.
+
 ## Singleton and connection lifecycle
 
 ### `Database::getInstance(): Database`
@@ -46,6 +76,9 @@ Returns whether the PDO handler is already active.
 ### `disconnect(): void`
 
 Closes the PDO connection explicitly and writes a log entry.
+The same instance can subsequently reconnect with `connect()`,
+`connectPersistent()` or a query; connection-local metadata and the cached
+server version are cleared.
 
 ## Main query methods
 
@@ -278,8 +311,11 @@ if ($db->tableExists('users')) {
 
 ### `setUtf8unicode(): void`
 
-Upgrades the current connection to `utf8mb4` and `utf8mb4_unicode_ci`.
-This is useful when the application must handle extended Unicode such as emoji.
+Reapplies `utf8mb4` and `utf8mb4_unicode_ci` to the current connection.
+It remains available for existing applications and can be called repeatedly.
+Only session communication settings are changed: no administrative privileges
+or privilege-table queries are required, and database/server defaults are left
+unchanged. New connections already use these settings by default.
 
 ### `quote(string $text): string`
 

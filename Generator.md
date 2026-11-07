@@ -4,6 +4,20 @@ Pair v4 ships a small CLI entrypoint at `bin/pair`.
 
 The generator is intentionally simple: it writes explicit files, avoids hidden discovery, and does not overwrite user-edited files unless `--force` is provided.
 
+## Executable bootstrap and release scope
+
+The Pair 4.1.12 bootstrap resolves the consuming application's
+autoloader through Composer's binary proxy. It supports custom vendor/bin
+directories with Composer 2.2+ and retains fallbacks for the framework checkout
+and a standard installed package. Missing dependencies return an installation
+hint and a nonzero status. Pair 4.1.11 does not include this fix; its starter's
+`composer run pair -- ...` wrapper remains a working alternative.
+
+Pair 4.1.12 and starter 4.0.0 provide the coordinated stable installation path. See the
+[upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-4112-composer-cli-and-stable-starter)
+and [installation test guide](https://github.com/viames/pair/tree/main/tests/Integration/Composer)
+for release status and verification. Preparing them does not update existing apps.
+
 ## Commands
 
 ### `pair make:module <name>`

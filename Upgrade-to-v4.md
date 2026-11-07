@@ -11,6 +11,14 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 Legacy `Pair\Core\Controller` and `Pair\Core\View` remain available only as migration bridges and emit deprecation notices outside production.
 
+### Pair 4.1.12: MySQL 26.10 and utf8mb4
+
+Pair 4.1.12 adds MySQL 26.10 integration coverage alongside MySQL 8.0/8.4
+and makes `utf8mb4` the connection default. Public database method signatures are unchanged.
+See the canonical [framework upgrade notes](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-4112-mysql-2610-and-utf8mb4)
+for application rollout, Composer path repositories and rollback, and
+[Database](Database#mysql-compatibility-and-unicode) for charset and server-upgrade behavior.
+
 ### Upgrade Tool
 
 Run the upgrader from the application root:

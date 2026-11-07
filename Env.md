@@ -63,7 +63,7 @@ Current defaults:
 - `APP_VERSION` (string)
 - `APP_ENV` (string)
 - `APP_DEBUG` (bool)
-- `DB_UTF8` (bool)
+- `DB_UTF8` (bool, `true`): controls the legacy Application startup call to `Database::setUtf8unicode()`. See [Database](Database#mysql-compatibility-and-unicode) for the connection charset default and release scope.
 - `OAUTH2_TOKEN_LIFETIME` (int, from `OAuth2Token::LIFETIME`)
 - `PAIR_SINGLE_SESSION` (bool)
 - `PAIR_AUDIT_ALL` (bool)

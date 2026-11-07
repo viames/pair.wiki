@@ -2,7 +2,7 @@
 
 Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-The current stable release is [Pair 4.1.11](https://github.com/viames/pair/releases/tag/4.1.11).
+The current stable release is [Pair 4.1.12](https://github.com/viames/pair/releases/tag/4.1.12).
 This wiki tracks Pair v4 on the default `main` branch; unreleased changes may appear before the next tag.
 Pair v4 is the current stable line; the `v3` branch and `3.x` tags remain available for applications on the previous maintenance line.
 
@@ -15,14 +15,29 @@ The most useful way to read it is to distinguish between:
 
 Pair requires **PHP 8.4.1 or later within PHP 8**, with PHP 8.4 and 8.5 as the target runtimes, and the Composer extensions `curl`, `intl`, `json`, `mbstring`, `PDO`, and `pdo_mysql`. Optional features may require additional extensions or packages; check the relevant integration page before using them.
 
-Install Pair 4.1.11 or a later compatible Pair 4 release:
+The default database driver requires MySQL 8.0 or later. Pair 4.1.12 adds
+MySQL 26.10/`utf8mb4` coverage documented in [Database](Database#mysql-compatibility-and-unicode);
+compare that page with the release installed in your application.
+
+Install Pair 4.1.12 or a later compatible Pair 4 release:
 
 ```sh
-composer require "viames/pair:^4.1.11"
+composer require "viames/pair:^4.1.12"
 ```
 
 For a ready-to-run application, use the [starter project](https://github.com/viames/pair_boilerplate).
 Configure the environment and database before running the [bootstrap](index): see [Configuration file](Configuration-file), [htaccess](htaccess), and [Env](Env).
+
+The stable starter 4.0.0 requires Pair ^4.1.12 and provides a single installation
+command:
+
+```sh
+composer create-project viames/pair_boilerplate my-project
+```
+
+The fresh installer requires a new or empty database; existing application
+databases are updated through migrations. The new app receives its own
+`composer.lock`, which should be committed in the application's repository.
 
 New modules should use `Pair\Web\Controller` and explicit responses. `Pair\Core\Controller`, [Model](Model), and [View](View) remain migration bridges; see [Upgrade to v4](Upgrade-to-v4).
 
@@ -39,6 +54,12 @@ Typical local workflow:
 
 * `composer install`
 * `composer test`
+
+For real-server compatibility, run the separate `composer test:mysql` suite
+after provisioning the isolated schema described in the
+[MySQL integration guide](https://github.com/viames/pair/tree/main/tests/Integration/MySql).
+CI targets PHP 8.4/8.5 and MySQL 8.0, 8.4 and 26.10. This suite does not use an
+application's `.env` and does not replace application-specific verification.
 
 Notes:
 
@@ -97,4 +118,4 @@ Start from [Integrations](Integrations) for optional SDK requirements and adapte
 
 * When a page is about a class, prefer it for method-by-method reference.
 * When a page is about a feature area or hub such as [API](API) or [Integrations](Integrations), expect overview material, architecture notes, recipes, and cross-links rather than a full method inventory.
-* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag; [Pair 4.1.11 source](https://github.com/viames/pair/tree/4.1.11/src) is the current stable baseline, while this wiki follows `main`.
+* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag; [Pair 4.1.12 source](https://github.com/viames/pair/tree/4.1.12/src) is the current stable baseline, while this wiki follows `main`.
