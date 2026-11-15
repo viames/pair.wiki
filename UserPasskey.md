@@ -4,6 +4,8 @@
 
 It stores the credential identifier, public key, signature counter, and lifecycle metadata (usage/revocation timestamps).
 
+Pair 4.1.13 fixes persistence of the signature counter and the update timestamp in `markUsed()` and `revoke()`. This is a backward-compatible internal correction: existing Pair 4 applications need no code, configuration, or database changes to receive it.
+
 ## Key fields
 
 * `id`
