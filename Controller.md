@@ -11,6 +11,12 @@ The old controller remains available as a migration bridge for classic Pair MVC 
 
 Use it for new Pair v4 modules and for migrated modules that already return explicit responses.
 
+For controllers without `renderView()`, an unknown action (including a missing `defaultAction()`)
+returns HTTP 404 through the application's `404.php` template before controller construction.
+Existing actions still have to return an explicit response unless the request is headless;
+a missing response remains a controller configuration error.
+Controllers implementing the legacy `renderView()` contract retain view-only routes without a matching action method.
+
 Typical flow:
 
 - read request input explicitly
