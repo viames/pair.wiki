@@ -11,6 +11,11 @@ Pair v4 moves application code away from implicit `ActiveRecord` payloads and hi
 The API documentation path follows the same rule: CRUD OpenAPI response schemas now derive from `readModel` when configured.
 Legacy `Pair\Core\Controller` and `Pair\Core\View` remain available only as migration bridges and emit deprecation notices outside production.
 
+### Pair 4.1.15: Smaller ACL reads
+
+Group authorization reads only the module and action. A newly loaded user reads
+its group's current ACL. See the [release upgrade and rollback notes](https://github.com/viames/pair/blob/4.1.15/UPGRADE_V4.md#pair-4115-smaller-acl-reads).
+
 ### Pair 4.1.12: MySQL 26.10 and utf8mb4
 
 Pair 4.1.12 adds MySQL 26.10 integration coverage alongside MySQL 8.0/8.4
