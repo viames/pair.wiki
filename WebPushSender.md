@@ -18,7 +18,7 @@ If library is missing, constructor throws `RuntimeException`.
 $sender = new \Pair\Push\WebPushSender();
 ```
 
-Optionally pass custom `VapidConfig`.
+Optionally pass a custom `VapidConfig`. With Minishlink Web Push 11, a PSR-3 logger can also be supplied as `logger`.
 
 ## Main method
 
@@ -32,9 +32,17 @@ Behavior:
 * sends notification and parses report
 * marks invalid subscriptions (`404`, `410`) with `shouldDeleteSubscription=true`
 
-## Apple encoding note
+## Browser endpoints
 
-For host `web.push.apple.com`, Pair uses `aes128gcm`; otherwise default `aesgcm`.
+Pair sends `aes128gcm` payloads to Apple and Microsoft WNS. For an Edge
+subscription hosted at `*.notify.windows.com`, Pair uses the Minishlink
+11 PSR-18 client to send the encrypted payload with `X-WNS-Type: wns/raw`.
+Other endpoints retain their existing content encoding.
+
+Applications that accept browser subscriptions can call
+`Pair\Push\PushEndpoint::isSupported($endpoint)` to allow only HTTPS endpoints
+on the standard Google, Mozilla, Apple and Microsoft push hosts. Custom push
+services can retain their own endpoint validation.
 
 ## Minimal example
 
