@@ -17,7 +17,7 @@ Outside Pair, copy `assets/PairMotion.js` and `assets/pair-motion.css` to the di
 <script src="/assets/PairMotion.js" defer></script>
 ```
 
-The same API is available as `window.PairMotion` and `window.Pair.Motion`. Use the source and documentation that match the Pair version installed in the application. For an interactive page, open the repository's `docs/examples/pair-motion.html` through a local static server.
+The same API is available as `window.PairMotion` and `window.Pair.Motion`. Use the source and documentation that match the Pair version installed in the application. Try the [operations dashboard](https://viames.github.io/pair/docs/examples/pair-motion-dashboard.html) for a complete example, or open the [individual component examples](https://viames.github.io/pair/docs/examples/pair-motion.html). The source is in the repository under `docs/examples`.
 
 ## Rolling counter
 
@@ -34,6 +34,8 @@ PairMotion.counter.set(document.getElementById('contracts'), '50');
 Give the helper the already formatted value. It updates the text in the DOM immediately and rolls the changed ASCII digits in a separate layer hidden from assistive technology. Add `aria-live="polite"` and `aria-atomic="true"` only where updates warrant an announcement. No-JavaScript rendering shows the server value directly.
 
 The default is 340 ms. Each digit takes the shorter path, including wrapping between 9 and 0. A new update interrupts the current roll from the visible frame. Text, signs and separators are preserved exactly. Digits are matched from the right, so use consistent decimal precision for a series of formatted values. The previous width is reserved during the roll. Set `--pair-motion-counter-min-width` on the component when there is a known maximum width to reserve across updates.
+
+Use `PairMotion.counter.enter(root)` to roll the already rendered digits forward from zero on first view. The formatted value stays available to assistive technology while the visual layer rotates. Use `counter.set()` for subsequent data changes.
 
 ## Sliding selection
 
@@ -218,6 +220,64 @@ const chart = new Chart(canvas, {
 The plugin clips the drawing of the datasets while keeping chart axes, grid, legend, and data coordinates available. It defaults to 400 ms and accepts durations from 0 to 1000 ms, with 0 disabling the effect. Choose `start`, `end`, `top` or `bottom` as the origin. Start and end follow the chart's text direction.
 
 Create one plugin instance per chart. Keep it local to that chart and dispose of the chart through its normal `destroy()` method before replacing the canvas. The factory returns `null` when the effect is disabled, reduced motion is requested or animation frames are unavailable. PairMotion can be used without loading Chart.js on other pages.
+
+## Rows entering and leaving
+
+Pass `{ exit: true }` to `layout.update(root, apply, options)` to animate a keyed list's removals and incoming items. With progressive fragments, pass the same option to `layout.capture(oldRoot, options)` and `layout.play(newRoot, snapshot, options)`.
+
+```js
+PairMotion.layout.update(table.tBodies[0], () => replaceRows(), {
+  exit: true, duration: 180, distance: 5
+});
+```
+
+Rows leave the semantic list immediately. A bounded number of visible rows fade in a decorative layer which is removed after at most 160 ms, on scroll, or on another update. Use stable keys and pass a synchronous render callback. The layer has no focusable content and the remaining rows keep their real layout. As with other fragment effects, the application owns focus recovery if it removes a focused row.
+
+## Related elements across a change
+
+Capture the position of a heading or badge before rendering, then animate the corresponding element after the destination is attached.
+
+```js
+const from = PairMotion.element.capture(selectedTitle);
+renderDetail();
+detailHeading.focus();
+PairMotion.element.enter(detailTitle, from, { duration: 200, distance: 96 });
+```
+
+Use a dedicated inner wrapper for the moving part so the semantic heading and its focus remain in their normal position. The translation is bounded and settles immediately if the moving element receives focus. Choose a smaller distance or pass zero for a fade.
+
+## Action confirmation
+
+Keep the native button label and form lifecycle. Add two decorative icons inside `data-pair-motion-feedback-icon`, marking the normal icon `data-pair-motion-idle` and the initially hidden check `data-pair-motion-confirmed`. Provide a persistent `role="status"` for the text.
+
+```js
+PairMotion.effect.confirm(saveButton, {
+  status: saveStatus, message: 'Changes saved.', duration: 180, hold: 950
+});
+```
+
+Call after the successful response. The text is set synchronously, the check replaces the idle icon in its existing slot, and only the icon resets after the hold. Repeated confirmations restart the effect. Use `effect.clearConfirmation(button)` to clear the timer when disposing of the control.
+
+## Chart.js data updates
+
+Capture before replacing the old chart, then wrap the new Chart.js 4 config.
+
+```js
+const previous = PairMotion.chart.capture(chart);
+chart.destroy();
+const config = PairMotion.chart.transition(nextConfig, previous, {
+  morph: samePeriod, duration: 250, fadeDuration: 180
+});
+chart = new Chart(canvas, config);
+```
+
+Use a positioned chart container and disable the chart's own entrance animation in `nextConfig`. Matching line series must have the same labels, unique series keys and a comparable linear Y scale. The series key is `dataset.pairMotionKey`, with the dataset label as fallback. The effect interpolates plotted coordinates from the last visible frame while parsed data and tooltip values are already current. When the data or scale cannot be compared, or `morph: false` describes a different period, the chart crossfades. The former plot is decorative and removed when its animation finishes or the chart is destroyed.
+
+For list, related-element and confirmation effects, `easing` accepts `ease-out`, `ease-in-out` and `linear`. The chart update uses equivalent Chart.js curves. All four effects respect reduced-motion preferences.
+
+## Page tempo
+
+Set the inherited CSS custom property `--pair-motion-duration-factor` on a page or component to tune its pace. A value of `1.3` makes durations and entrance intervals 30% longer, including Chart.js effects and CSS transitions for selection, progress and disclosure. The default is `1`. Use a numeric value from `0.25` to `3`. Reduced-motion support remains active.
 
 ## Accessibility and fallback
 
