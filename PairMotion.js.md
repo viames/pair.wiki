@@ -58,6 +58,8 @@ Use direct item children. A native radio can be a direct child of its item. For 
 
 The indicator moves in 180 ms. The controls retain their geometry, semantics and existing keyboard behavior. Omit `vertical` for the inline layout. Set `--pair-motion-selection-fill`, `--pair-motion-selection-radius` and `--pair-motion-focus-color` to the application's theme tokens where appropriate. Call `selection.unmount(root)` before removing a mounted group during partial navigation.
 
+To briefly accent a choice's text when the indicator arrives, wrap that text in `data-pair-motion-selection-label`. Optionally set `--pair-motion-selection-arrival-color` to a theme color. The accent plays only after a completed slide and follows the last selection when interrupted.
+
 ## Progress
 
 ```html
