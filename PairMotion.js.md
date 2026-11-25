@@ -1,6 +1,6 @@
 # PairMotion.js
 
-PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as two static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. It also runs on plain HTML pages, without a build step or runtime dependencies.
+PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as two static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. Pair 4.5.0 adds staged card contents, lift and flip entrances, and a settling motion for the sliding selection background. PairMotion also runs on plain HTML pages, without a build step or runtime dependencies.
 
 ## Install
 
@@ -58,7 +58,7 @@ Use direct item children. A native radio can be a direct child of its item. For 
 
 The indicator moves in 180 ms. The controls retain their geometry, semantics and existing keyboard behavior. Omit `vertical` for the inline layout. Set `--pair-motion-selection-fill`, `--pair-motion-selection-radius` and `--pair-motion-focus-color` to the application's theme tokens where appropriate. Call `selection.unmount(root)` before removing a mounted group during partial navigation.
 
-To briefly accent a choice's text when the indicator arrives, wrap that text in `data-pair-motion-selection-label`. Optionally set `--pair-motion-selection-arrival-color` to a theme color. The accent plays only after a completed slide and follows the last selection when interrupted.
+After a completed slide, the background grows slightly around its centre and settles in 220 ms at normal speed. Both phases use `ease-in-out`. Its total growth is capped at 8 px across and 4 px vertically. The text, radio and hit area keep their position and appearance. Quick changes let only the last completed slide settle. Reduced motion keeps the selected background static.
 
 ## Progress
 
@@ -182,17 +182,74 @@ Call `enter(root, options)` after the rendered page is attached. Empty or omitte
 
 | Option | Default | Accepted values |
 | --- | --- | --- |
-| `duration` | `220` | Duration per block, 0–800 ms. Zero disables the entrance. |
+| `effect` | `slide` | `slide`, `lift` for a rise and a slight scale change, or `flip` for marked two-sided cards. |
+| `duration` | `220` (`310` for lift, `360` for flip) | Duration per block, 0–800 ms. Zero disables the entrance. |
 | `stagger` | `40` | Interval between steps, 0–200 ms. Zero starts all blocks together. |
 | `maxDelay` | `160` | Cap on the start delay, 0–400 ms. |
 | `distance` | `8` | Offset, 0–32 px. Zero leaves only the fade. |
 | `origin` | `bottom` | `bottom`, `top`, `start`, `end`, or `none`. Start and end follow text direction. |
 | `opacity` | `0.7` | Starting fraction of the resting opacity, 0–1. |
-| `easing` | `ease-out` | `ease-out`, `ease-in-out`, or `linear`. |
+| `easing` | `ease-out` (`ease-in-out` for flip) | `ease-out`, `ease-in-out`, or `linear`. |
 
-Only opacity and visual offset animate. Layout and DOM order are stable. Hidden blocks and blocks that already hold focus are skipped. A block settles immediately if it receives focus during entrance. PairMotion leaves existing individual CSS translations in place. The normal markup is shown with reduced motion or without JavaScript.
+Slide and lift animate opacity and visual offset. Lift also starts at 98.5% of the original size, with a default offset of 14 px and starting opacity of 0.52. All entrances preserve layout and DOM order. Hidden blocks and blocks that already hold focus are skipped. A block settles immediately if it receives focus during entrance. PairMotion leaves existing individual CSS translations in place. The normal markup is shown with reduced motion or without JavaScript.
 
 Calling `enter` again replaces the current sequence. Use `page.cancel(root)` to settle it before replacing the container. Call `enter` once for a page opening. On a filter or data refresh, use the relevant local effects instead.
+
+`enter()` returns a promise that resolves to `true` after the requested blocks have finished or motion has been skipped. It resolves to `false` if the entrance is cancelled or superseded before finishing. To run another effect after the entrance, await the promise and check its result.
+
+Use `PairMotion.page.ready(root, element)` to start an effect inside a card once its entrance and the card entrances already playing have finished. It takes the marked card or a descendant. With viewport entrances, each card waits for its own group without waiting for cards still offscreen. The promise resolves to `false` if the page entrance is cancelled while waiting.
+
+```js
+PairMotion.page.enter(dashboard, { effect: 'lift', trigger: 'viewport' });
+if (await PairMotion.page.ready(dashboard, counter)) {
+  PairMotion.counter.enter(counter);
+}
+```
+
+### Compose cards, then contents
+
+Pass `contents: true` to `page.enter()` and mark non-overlapping sections inside each card with `data-pair-motion-content-enter`. Each card starts revealing its sections as soon as its entrance begins, with a short stagger between sections. Pass `contentsOverlap` as a fraction from `0` to `1` to adjust the timing. A value of `0` waits until the card finishes, and the default `1` starts the first section with the card. The normal layout, controls and server data remain in place. Focus restores the card contents immediately. In viewport mode, a new group waits if the preceding cards have settled and their contents are still moving.
+
+```html
+<section data-pair-motion-enter="0">
+  <h2 data-pair-motion-content-enter>Orders fulfilled</h2>
+  <div data-pair-motion-content-enter>
+    <span id="orders" data-pair-motion-counter>
+      <span data-pair-motion-value>51</span>
+    </span>
+  </div>
+</section>
+```
+
+```js
+PairMotion.page.enter(dashboard, {
+  effect: 'lift', trigger: 'viewport', contents: true, contentsOverlap: 1
+});
+if (await PairMotion.page.ready(dashboard, orders)) {
+  PairMotion.counter.enter(orders);
+}
+```
+
+Both `page.enter()` and `page.ready()` include the contents phase in their completion promises. Pass the same promise to `chart.reveal({ after })` to trace the series as the last phase. The page duration multiplier applies to all three phases.
+
+### Card flip
+
+Mark each card's wrapper with `data-pair-motion-flip` and its visible face with `data-pair-motion-flip-front`. Leave the wrapper free of transforms and clipping so its faces can rotate. The front stays in the server markup and defines the card size. PairMotion adds an empty decorative back during the turn.
+
+```html
+<div data-pair-motion-enter="1" data-pair-motion-flip>
+  <section class="card" data-pair-motion-flip-front>
+    <h2>Daily deliveries</h2>
+  </section>
+</div>
+```
+
+```js
+const cards = PairMotion.page.enter(dashboard, { effect: 'flip' });
+const reveal = PairMotion.chart.reveal({ after: cards });
+```
+
+The card turns 180° around its vertical axis. Unmarked blocks still slide in. With reduced motion or keyboard focus inside the card, the front is shown at once. Set `--pair-motion-flip-back-background`, `--pair-motion-flip-back-border-color` and `--pair-motion-flip-back-radius` on a page or card to match its theme. The [dashboard demo](https://viames.github.io/pair/docs/examples/pair-motion-dashboard.html) compares the two entrances at adjustable speeds.
 
 ### Play on scroll
 
@@ -206,6 +263,8 @@ PairMotion.page.enter(document.getElementById('dashboard'), {
 ```
 
 By default the viewport is the browser window. Pass a scroll container as `viewport` to watch intersections inside a pane. With reduced motion or without Intersection Observer, the content keeps its normal appearance. Call `page.cancel(root)` before removing a page or replacing its marked children. This also disconnects the observer.
+
+In viewport mode the promise normally waits for all marked blocks, including those below the fold. Pass a marked block as `waitFor` to resolve when that block and all card entrances already playing have settled. Other blocks can still enter later on scroll.
 
 ## Chart.js series reveal
 
@@ -222,6 +281,18 @@ const chart = new Chart(canvas, {
 ```
 
 The plugin clips the drawing of the datasets while keeping chart axes, grid, legend, and data coordinates available. It defaults to 400 ms and accepts durations from 0 to 1000 ms, with 0 disabling the effect. Choose `start`, `end`, `top` or `bottom` as the origin. Start and end follow the chart's text direction.
+
+Pass the entrance promise as `after` to keep axes, grid and legend visible during composition and begin drawing the series once the cards settle.
+
+```js
+const cards = PairMotion.page.enter(dashboard, {
+  trigger: 'viewport',
+  waitFor: canvas.closest('[data-pair-motion-enter]')
+});
+const reveal = PairMotion.chart.reveal({ after: cards, duration: 400 });
+```
+
+The `after` option also accepts a promise from another effect. A result of `false`, a rejection or reduced motion while waiting displays the final series immediately. Try the checkbox and replay button in the [operations dashboard demo](https://viames.github.io/pair/docs/examples/pair-motion-dashboard.html).
 
 Create one plugin instance per chart. Keep it local to that chart and dispose of the chart through its normal `destroy()` method before replacing the canvas. The factory returns `null` when the effect is disabled, reduced motion is requested or animation frames are unavailable. PairMotion can be used without loading Chart.js on other pages.
 
@@ -282,6 +353,14 @@ For list, related-element and confirmation effects, `easing` accepts `ease-out`,
 ## Page tempo
 
 Set the inherited CSS custom property `--pair-motion-duration-factor` on a page or component to tune its pace. A value of `1.3` makes durations and entrance intervals 30% longer, including Chart.js effects and CSS transitions for selection, progress and disclosure. The default is `1`. Use a numeric value from `0.25` to `3`. Reduced-motion support remains active.
+
+```css
+.dashboard {
+  --pair-motion-duration-factor: 2;
+}
+```
+
+A factor of `2` doubles the duration and plays at half speed. The speed slider in the [operations dashboard demo](https://viames.github.io/pair/docs/examples/pair-motion-dashboard.html) replays the sequence and shows the CSS declaration for the chosen speed.
 
 ## Accessibility and fallback
 
