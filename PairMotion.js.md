@@ -1,6 +1,6 @@
 # PairMotion.js
 
-PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, and progressive regions. Pair 4.2.0 includes it as two static assets. It also runs on plain HTML pages, without a build step or runtime dependencies.
+PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as two static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. It also runs on plain HTML pages, without a build step or runtime dependencies.
 
 ## Install
 
@@ -147,6 +147,77 @@ PairMotion.region.replace(wizard, () => renderStep(nextStep), {
 ```
 
 The incoming content starts 12 px away along the reading direction and moves into place while fading. The sign reverses for backward navigation and for right-to-left layouts. Use this for sequential steps and move focus to the new heading or relevant control in the application. Omit the direction to use only the fade and height transition.
+
+## Page entrance
+
+Mark a container with `data-pair-motion-page` and mark the blocks that should enter with `data-pair-motion-enter`. Leave controls that should be visible in their resting position immediately outside the sequence.
+
+```html
+<main id="dashboard" data-pair-motion-page>
+  <section data-pair-motion-enter="0">Summary</section>
+  <div class="overview-grid">
+    <section data-pair-motion-enter="1">Production</section>
+    <section data-pair-motion-enter="1">Open tasks</section>
+  </div>
+  <section data-pair-motion-enter="2">Goals</section>
+</main>
+```
+
+```js
+PairMotion.page.enter(document.getElementById('dashboard'), {
+  duration: 220,
+  stagger: 40,
+  distance: 8,
+  origin: 'bottom'
+});
+```
+
+Call `enter(root, options)` after the rendered page is attached. Empty or omitted marker values use the block's zero-based DOM index among marked blocks in the same container. Give blocks the same non-negative step number to start together, or change the numbers to control entrance order without reordering the DOM. A nested marked container owns its own blocks. Mark non-overlapping wrappers for a single entrance at each level.
+
+| Option | Default | Accepted values |
+| --- | --- | --- |
+| `duration` | `220` | Duration per block, 0–800 ms. Zero disables the entrance. |
+| `stagger` | `40` | Interval between steps, 0–200 ms. Zero starts all blocks together. |
+| `maxDelay` | `160` | Cap on the start delay, 0–400 ms. |
+| `distance` | `8` | Offset, 0–32 px. Zero leaves only the fade. |
+| `origin` | `bottom` | `bottom`, `top`, `start`, `end`, or `none`. Start and end follow text direction. |
+| `opacity` | `0.7` | Starting fraction of the resting opacity, 0–1. |
+| `easing` | `ease-out` | `ease-out`, `ease-in-out`, or `linear`. |
+
+Only opacity and visual offset animate. Layout and DOM order are stable. Hidden blocks and blocks that already hold focus are skipped. A block settles immediately if it receives focus during entrance. PairMotion leaves existing individual CSS translations in place. The normal markup is shown with reduced motion or without JavaScript.
+
+Calling `enter` again replaces the current sequence. Use `page.cancel(root)` to settle it before replacing the container. Call `enter` once for a page opening. On a filter or data refresh, use the relevant local effects instead.
+
+### Play on scroll
+
+Set `trigger: 'viewport'` to reveal each block once when it first intersects the viewport. Blocks that enter in the same batch share the same stagger rules. The earliest step in each batch starts immediately. Sections hold their normal layout before and during the effect.
+
+```js
+PairMotion.page.enter(document.getElementById('dashboard'), {
+  trigger: 'viewport',
+  stagger: 35
+});
+```
+
+By default the viewport is the browser window. Pass a scroll container as `viewport` to watch intersections inside a pane. With reduced motion or without Intersection Observer, the content keeps its normal appearance. Call `page.cancel(root)` before removing a page or replacing its marked children. This also disconnects the observer.
+
+## Chart.js series reveal
+
+Add an instance of the optional plugin to a Chart.js 4 line or bar chart. Set `animation: false` on the chart when using the reveal on its own.
+
+```js
+const reveal = PairMotion.chart.reveal({ duration: 400, origin: 'start' });
+const chart = new Chart(canvas, {
+  type: 'line',
+  data,
+  options: { animation: false },
+  plugins: reveal ? [reveal] : []
+});
+```
+
+The plugin clips the drawing of the datasets while keeping chart axes, grid, legend, and data coordinates available. It defaults to 400 ms and accepts durations from 0 to 1000 ms, with 0 disabling the effect. Choose `start`, `end`, `top` or `bottom` as the origin. Start and end follow the chart's text direction.
+
+Create one plugin instance per chart. Keep it local to that chart and dispose of the chart through its normal `destroy()` method before replacing the canvas. The factory returns `null` when the effect is disabled, reduced motion is requested or animation frames are unavailable. PairMotion can be used without loading Chart.js on other pages.
 
 ## Accessibility and fallback
 
