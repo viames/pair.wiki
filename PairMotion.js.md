@@ -1,6 +1,6 @@
 # PairMotion.js
 
-PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as two static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. It also runs on plain HTML pages, without a build step or runtime dependencies.
+PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as two static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. It also runs on plain HTML pages, without a build step or runtime dependencies.
 
 ## Install
 
