@@ -37,6 +37,8 @@ The default is 340 ms. Each digit takes the shorter path, including wrapping bet
 
 Use `PairMotion.counter.enter(root)` to roll the already rendered digits forward from zero on first view. The formatted value stays available to assistive technology while the visual layer rotates. Use `counter.set()` for subsequent data changes.
 
+For a more mechanical roll, pass a fourth options argument to `counter.set(root, value, snapshot, options)`, or pass options as the second argument to `counter.enter()`. `duration` sets each reel's travel time. `stagger` offsets the changed reels starting with the units digit. `rollNewDigits: true` rolls a newly added digit from zero. The [live component examples](https://viames.github.io/pair/docs/examples/pair-motion.html) let you compare the timing at normal and half speed.
+
 ## Sliding selection
 
 ```html
