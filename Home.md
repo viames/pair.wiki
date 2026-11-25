@@ -2,7 +2,7 @@
 
 Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-The current stable release is [Pair 4.1.16](https://github.com/viames/pair/releases/tag/4.1.16).
+The current stable release is [Pair 4.2.0](https://github.com/viames/pair/releases/tag/4.2.0).
 This wiki tracks Pair v4 on the default `main` branch; unreleased changes may appear before the next tag.
 Pair v4 is the current stable line; the `v3` branch and `3.x` tags remain available for applications on the previous maintenance line.
 
@@ -19,10 +19,10 @@ The default database driver requires MySQL 8.0 or later. Pair 4.1.12 adds
 MySQL 26.10/`utf8mb4` coverage documented in [Database](Database#mysql-compatibility-and-unicode);
 compare that page with the release installed in your application.
 
-Install Pair 4.1.16 or a later compatible Pair 4 release:
+Install Pair 4.2.0 or a later compatible Pair 4 release:
 
 ```sh
-composer require "viames/pair:^4.1.16"
+composer require "viames/pair:^4.2.0"
 ```
 
 For a ready-to-run application, use the [starter project](https://github.com/viames/pair_boilerplate).
@@ -105,7 +105,7 @@ Start from [Integrations](Integrations) for optional SDK requirements and adapte
 * Forms and HTML layer -> [Form](Form), [FormControl](FormControl), [FormValidationPreset](FormValidationPreset), [File](File), [UiRenderer](UiRenderer), [UiTheme](UiTheme), [UiLogBarRenderer](UiLogBarRenderer), [TemplateRenderer](TemplateRenderer), [Classes folder](Classes-folder)
 * Data and ORM -> [ReadModel](ReadModel), [MapsFromRecord](MapsFromRecord), [ArraySerializableData](ArraySerializableData), [RecordMapper](RecordMapper), [Payload](Payload), [ActiveRecord](ActiveRecord), [Query](Query), [Database](Database), [Collection](Collection), [JoinClause](JoinClause), [QueryGrammar](QueryGrammar)
 * API stack -> [API](API), [ApiController](ApiController), [Request](Request), [RequestData](RequestData), [AuthorizationHeader](AuthorizationHeader), [ApiResponse](ApiResponse), [ApiErrorResponse](ApiErrorResponse), [ApiToken](ApiToken), [CrudController](CrudController), [CrudResourceConfig](CrudResourceConfig), [Middleware](Middleware), [RateLimiter](RateLimiter)
-* Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairValidation.js](PairValidation.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js), [PwaConfig](PwaConfig), [PwaManifest](PwaManifest)
+* Frontend and PWA -> [PWA](PWA), [PairUI.js](PairUI.js), [PairMotion.js](PairMotion.js), [PairValidation.js](PairValidation.js), [PairPush.js](PairPush.js), [PairPasskey.js](PairPasskey.js), [PwaConfig](PwaConfig), [PwaManifest](PwaManifest)
 * Integrations and Runtime Extensions -> [Integrations](Integrations), [RuntimeExtensionInterface](RuntimeExtensionInterface), [AdapterRegistry](AdapterRegistry), [AmazonS3](AmazonS3), [SocialAuth](SocialAuth), [OpenStreetMap](OpenStreetMap), [GoogleMaps](GoogleMaps), [GoogleMapsClient](GoogleMapsClient), [GoogleGeocoder](GoogleGeocoder), [GooglePlacesService](GooglePlacesService), [GoogleAddress](GoogleAddress), [Mailer](Mailer), [Sendmail](SendMail), [SmtpMailer](SmtpMailer), [AmazonSes](AmazonSes), [ResendMailer](ResendMailer), [StripeGateway](StripeGateway), [OpenAIClient](OpenAIClient), [GeminiClient](GeminiClient), [ClaudeClient](ClaudeClient), [HumanChallenge](HumanChallenge), [CloudflareTurnstile](CloudflareTurnstile), [MeilisearchClient](MeilisearchClient), [SupabaseClient](SupabaseClient), [TelegramBotClient](TelegramBotClient), [WhatsAppCloudClient](WhatsAppCloudClient)
 * Security and operations -> [User](User), [Session](Session), [ApiToken](ApiToken), [AuthAttemptLimiter](AuthAttemptLimiter), [Acl](Acl), [PasskeyAuth](PasskeyAuth), [Schedule](Schedule), [Log](Log), [Logger](Logger), [LogEvent](LogEvent), [ErrorLog](ErrorLog), [DatabaseLogWriter](DatabaseLogWriter), [LogEventSanitizer](LogEventSanitizer), [LogEventFingerprint](LogEventFingerprint), [Observability](Observability), [ObservabilityAdapter](ObservabilityAdapter), [ObservabilityEvent](ObservabilityEvent), [ObservabilityEventAdapter](ObservabilityEventAdapter), [SentryObservabilityAdapter](SentryObservabilityAdapter), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter), [OAuth2Client](OAuth2Client)
 * Native mobile stacks -> [Mobile auth app setup](Mobile-auth-app-setup), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack)
@@ -118,4 +118,4 @@ Start from [Integrations](Integrations) for optional SDK requirements and adapte
 
 * When a page is about a class, prefer it for method-by-method reference.
 * When a page is about a feature area or hub such as [API](API) or [Integrations](Integrations), expect overview material, architecture notes, recipes, and cross-links rather than a full method inventory.
-* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag; [Pair 4.1.16 source](https://github.com/viames/pair/tree/4.1.16/src) is the current stable baseline, while this wiki follows `main`.
+* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag; [Pair 4.2.0 source](https://github.com/viames/pair/tree/4.2.0/src) is the current stable baseline, while this wiki follows `main`.

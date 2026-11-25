@@ -7,7 +7,7 @@
 * [Read models](ReadModel)
 * [ActiveRecord](ActiveRecord) and [queries](Query)
 * [Forms](Form) and [validation](FormValidationPreset)
-* [PairUI.js](PairUI.js) and [HTML fragments](FragmentResponse)
+* [PairUI.js](PairUI.js), [PairMotion.js](PairMotion.js) and [HTML fragments](FragmentResponse)
 
 **APIs and authentication**
 
