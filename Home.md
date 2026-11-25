@@ -2,7 +2,7 @@
 
 Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-The current stable release is [Pair 4.5.0](https://github.com/viames/pair/releases/tag/4.5.0).
+The current stable release is [Pair 4.4.1](https://github.com/viames/pair/releases/tag/4.4.1).
 This wiki tracks Pair v4 on the default `main` branch; unreleased changes may appear before the next tag.
 Pair v4 is the current stable line; the `v3` branch and `3.x` tags remain available for applications on the previous maintenance line.
 
@@ -19,10 +19,10 @@ The default database driver requires MySQL 8.0 or later. Pair 4.1.12 adds
 MySQL 26.10/`utf8mb4` coverage documented in [Database](Database#mysql-compatibility-and-unicode);
 compare that page with the release installed in your application.
 
-Install Pair 4.5.0 or a later compatible Pair 4 release:
+Install Pair 4.4.1 or a later compatible Pair 4 release:
 
 ```sh
-composer require "viames/pair:^4.5.0"
+composer require "viames/pair:^4.4.1"
 ```
 
 For a ready-to-run application, use the [starter project](https://github.com/viames/pair_boilerplate).
@@ -118,4 +118,4 @@ Start from [Integrations](Integrations) for optional SDK requirements and adapte
 
 * When a page is about a class, prefer it for method-by-method reference.
 * When a page is about a feature area or hub such as [API](API) or [Integrations](Integrations), expect overview material, architecture notes, recipes, and cross-links rather than a full method inventory.
-* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag; [Pair 4.5.0 source](https://github.com/viames/pair/tree/4.5.0/src) is the current stable baseline, while this wiki follows `main`.
+* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag; [Pair 4.4.1 source](https://github.com/viames/pair/tree/4.4.1/src) is the current stable baseline, while this wiki follows `main`.
