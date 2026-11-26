@@ -1,6 +1,6 @@
 # PairMotion.js
 
-PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as two static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. Pair 4.4.1 adds staged card contents, lift and flip entrances, and a settling motion for the sliding selection background. PairMotion also runs on plain HTML pages, without a build step or runtime dependencies.
+PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. Pair 4.4.1 adds staged card contents, lift and flip entrances, and a settling motion for the sliding selection background. PairMotion also runs on plain HTML pages, without a build step or runtime dependencies.
 
 ## Install
 
@@ -35,7 +35,7 @@ Give the helper the already formatted value. It updates the text in the DOM imme
 
 The default is 340 ms. Each digit takes the shorter path, including wrapping between 9 and 0. A new update interrupts the current roll from the visible frame. Text, signs and separators are preserved exactly. Digits are matched from the right, so use consistent decimal precision for a series of formatted values. The previous width is reserved during the roll. Set `--pair-motion-counter-min-width` on the component when there is a known maximum width to reserve across updates.
 
-Use `PairMotion.counter.enter(root)` to roll the already rendered digits forward from zero on first view. The formatted value stays available to assistive technology while the visual layer rotates. Use `counter.set()` for subsequent data changes.
+Use `PairMotion.counter.enter(root)` to roll the server-rendered digits forward from zero on first view. Pass `{ after: PairMotion.page.ready(page, root) }` when the reel should stay at zero until the surrounding entrance settles. Add `{ phase: 'reveal' }` as the third argument to `page.ready()` to start the roll while that card is still entering. The formatted server value remains in the markup and stays available to assistive technology. Cancellation, reduced motion and unavailable animation show the final text. Use `counter.set()` for subsequent data changes. An unchanged value at rest has no roll.
 
 For a more mechanical roll, pass a fourth options argument to `counter.set(root, value, snapshot, options)`, or pass options as the second argument to `counter.enter()`. `duration` sets each reel's travel time. `stagger` offsets the changed reels starting with the units digit. `rollNewDigits: true` rolls a newly added digit from zero. The [live component examples](https://viames.github.io/pair/docs/examples/pair-motion.html) let you compare the timing at normal and half speed.
 
@@ -56,9 +56,9 @@ PairMotion.selection.mount(status);
 
 Use direct item children. A native radio can be a direct child of its item. For an existing selection control, reflect selection on the item using its established `aria-current`, `aria-pressed` or `aria-selected` value. The library follows radio changes automatically and measures the active item after resizing. Call `selection.sync(root)` after a programmatic selection change or after reconciling the item's children. Use one selected item per group.
 
-The indicator moves in 180 ms. The controls retain their geometry, semantics and existing keyboard behavior. Omit `vertical` for the inline layout. Set `--pair-motion-selection-fill`, `--pair-motion-selection-radius` and `--pair-motion-focus-color` to the application's theme tokens where appropriate. Call `selection.unmount(root)` before removing a mounted group during partial navigation.
+At normal speed, the indicator moves and resizes in 180 ms with `ease-in-out`, accelerating from rest and decelerating as it reaches the selected item. The controls retain their geometry, semantics and existing keyboard behavior. Omit `vertical` for the inline layout. Set `--pair-motion-selection-fill`, `--pair-motion-selection-radius` and `--pair-motion-focus-color` to the application's theme tokens where appropriate. Call `selection.unmount(root)` before removing a mounted group during partial navigation.
 
-After a completed slide, the background grows slightly around its centre and settles in 220 ms at normal speed. Both phases use `ease-in-out`. Its total growth is capped at 8 px across and 4 px vertically. The text, radio and hit area keep their position and appearance. Quick changes let only the last completed slide settle. Reduced motion keeps the selected background static.
+After the slide, the background settles around its centre in 110 ms at normal speed. It starts taller and narrower, briefly becomes wider and shorter by half as much, then returns to its resting size. These changes use `ease-in-out` and are capped at 8 px across and 4 px vertically. The text, radio and hit area keep their position and appearance. Quick changes let only the last completed slide settle. Reduced motion keeps the selected background static.
 
 ## Progress
 
@@ -201,10 +201,12 @@ Use `PairMotion.page.ready(root, element)` to start an effect inside a card once
 
 ```js
 PairMotion.page.enter(dashboard, { effect: 'lift', trigger: 'viewport' });
-if (await PairMotion.page.ready(dashboard, counter)) {
-  PairMotion.counter.enter(counter);
-}
+PairMotion.counter.enter(counter, { after: PairMotion.page.ready(dashboard, counter) });
 ```
+
+### Prepare the first paint
+
+Load the optional `PairMotionBoot.js` in the head before the body, without `async` or `defer`, and add `data-pair-motion-prepaint` to the opening `data-pair-motion-page` root. PairMotion starts the initially visible cards in the same frame that releases the guard. Reserve space for controls and media that become interactive after initialization. The guard applies only to opted-in pages and expires after 650 ms. With JavaScript unavailable, reduced motion enabled, or initialization arriving after the guard expires, the server-rendered layout stays visible. Explicit replays still use the normal entrance.
 
 ### Compose cards, then contents
 
@@ -225,12 +227,12 @@ Pass `contents: true` to `page.enter()` and mark non-overlapping sections inside
 PairMotion.page.enter(dashboard, {
   effect: 'lift', trigger: 'viewport', contents: true, contentsOverlap: 1
 });
-if (await PairMotion.page.ready(dashboard, orders)) {
-  PairMotion.counter.enter(orders);
-}
+PairMotion.counter.enter(orders, {
+  after: PairMotion.page.ready(dashboard, orders, { phase: 'reveal' })
+});
 ```
 
-Both `page.enter()` and `page.ready()` include the contents phase in their completion promises. Pass the same promise to `chart.reveal({ after })` to trace the series as the last phase. The page duration multiplier applies to all three phases.
+By default `page.enter()` and `page.ready()` include the contents phase in their completion promises. `page.ready(root, element, { phase: 'reveal' })` resolves as the card contents become visible and follows the card's stagger, overlap and tempo. Use this earlier signal for rolling counters while keeping bars and plotted series after the completed entrance. Pass the same promise to `chart.reveal({ after })` to trace the series as the last phase. The page duration multiplier applies to all three phases.
 
 ### Card flip
 
