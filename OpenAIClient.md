@@ -17,7 +17,7 @@ OPENAI_API_KEY=
 OPENAI_API_BASE_URL="https://api.openai.com/v1"
 OPENAI_RESPONSES_MODEL=gpt-5.4-mini
 OPENAI_EMBEDDINGS_MODEL=text-embedding-3-small
-OPENAI_REALTIME_MODEL=gpt-realtime
+OPENAI_REALTIME_MODEL=gpt-realtime-2.1
 OPENAI_TIMEOUT=30
 OPENAI_CONNECT_TIMEOUT=5
 OPENAI_STORE_RESPONSES=false
@@ -29,7 +29,7 @@ Keys:
 * `OPENAI_API_BASE_URL` defaults to the OpenAI REST API base URL.
 * `OPENAI_RESPONSES_MODEL` is the default model for `/responses`.
 * `OPENAI_EMBEDDINGS_MODEL` is the default model for `/embeddings`.
-* `OPENAI_REALTIME_MODEL` is the default model for Realtime client secrets.
+* `OPENAI_REALTIME_MODEL` defaults to `gpt-realtime-2.1` for Realtime client secrets. Update any explicit `gpt-realtime` or `gpt-realtime-2025-08-28` override before January 20, 2027. [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)
 * `OPENAI_STORE_RESPONSES=false` makes Responses API calls privacy-first by default; override per request only when later retrieval is required.
 
 ## Extension path
