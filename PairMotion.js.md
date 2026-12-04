@@ -1,6 +1,6 @@
 # PairMotion.js
 
-PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. Pair 4.4.1 adds staged card contents, lift and flip entrances, and a settling motion for the sliding selection background. PairMotion also runs on plain HTML pages, without a build step or runtime dependencies.
+PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. Pair 4.4.1 adds staged card contents, lift and flip entrances, and a settling motion for the sliding selection background. Pair 4.4.5 adds interactive control presets, progressive writing, card coloring, spatial page entrances and chart reveals. PairMotion also runs on plain HTML pages, without a build step or runtime dependencies.
 
 ## Install
 
@@ -18,6 +18,105 @@ Outside Pair, copy `assets/PairMotion.js` and `assets/pair-motion.css` to the di
 ```
 
 The same API is available as `window.PairMotion` and `window.Pair.Motion`. Use the source and documentation that match the Pair version installed in the application. Try the [operations dashboard](https://viames.github.io/pair/docs/examples/pair-motion-dashboard.html) for a complete example, or open the [individual component examples](https://viames.github.io/pair/docs/examples/pair-motion.html). The source is in the repository under `docs/examples`.
+
+## Buttons, switches, dialogs and notifications
+
+The [interactive controls playground](https://viames.github.io/pair/docs/examples/pair-motion-controls.html) includes five presets per family, adjustable timing and amplitude, and a snippet for the selected configuration. All four families work on standalone HTML pages. The [composed sequences demo](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html) combines a confirmed save with a revision reel and receipt, a priority switch with keyed row movement, and a report with staggered bars and a word-by-word caption. Change playback speed to compare the phases.
+
+### Button activation
+
+```js
+saveButton.addEventListener('click', () => {
+  PairMotion.button.press(saveButton, { effect: 'press', duration: 240, strength: 1, easing: 'ease-out' });
+});
+```
+
+Choose `press` (compression and rebound), `lift` (hop and land), `tilt` (rock and settle), `elastic` (squash, stretch and land), or `flick` (anticipation followed by a lateral arc in the reading direction). Duration accepts 0–1000 ms, strength 0–2, and easing accepts `ease-out`, `ease-in-out` or `linear`. A new click supersedes its previous animation. The native button still owns activation, submission and focus.
+
+### Native switch
+
+```html
+<label data-pair-motion-switch="spring">
+  <input type="checkbox" role="switch" name="updates">
+  <span data-pair-motion-track aria-hidden="true"></span>
+  Delivery updates
+</label>
+```
+
+Load the stylesheet. Choose `slide`, `spring` (overshoot) `roll` (a rotating thumb marker), `liquid` (the leading edge travels ahead of the trailing edge), or `relay` (the thumb at one end shrinks as the other appears). Set `--pair-motion-switch-travel` on the label to tune the travel and track width, or customize `--pair-motion-switch-on`, `--pair-motion-switch-off` and `--pair-motion-switch-thumb`. The checked state, form submission, RTL layout and keyboard focus use the native input. Forced-colors mode uses the browser checkbox.
+
+### Modal dialog
+
+```html
+<dialog data-pair-motion-dialog="fold" aria-labelledby="summary-title">
+  <h2 id="summary-title">Order summary</h2>
+  <form method="dialog"><button autofocus>Close</button></form>
+</dialog>
+```
+
+Call the native `dialog.showModal()` from the trigger. Escape, `dialog.close()` and `method="dialog"` follow the browser lifecycle. The `lift`, `zoom` and `fold` presets use `--pair-motion-control-distance`, `--pair-motion-control-scale` and `--pair-motion-control-angle` respectively. The bottom-aligned `sheet` uses the distance setting. The `iris` opens around a horizontal focus set with `--pair-motion-control-focus` (default 50%). The backdrop fades with the surface.
+
+### Inline or stacked notifications
+
+```html
+<div data-pair-motion-notification="slide" hidden inert>Report ready</div>
+```
+
+Choose `slide` (from the logical end), `drop` (from above) or `pop` (scale). Slide and drop use `--pair-motion-control-distance`. Pop uses `--pair-motion-control-scale`. Two angular variants use `--pair-motion-control-angle`: `unroll` rotates from the top edge in perspective, while `fan` opens from the lower reading-start corner. Clear both `hidden` and `inert` to show the notification and set both to dismiss it. Keep the node attached during the exit. Move focus back to the trigger before dismissing a focused action. For an announcement, update text in an existing `role="status"` region when the notification appears. The application controls stacking, dismissal and lifetime.
+
+Switches, dialogs and notifications read `--pair-motion-control-duration` (220 ms for switches, 260 ms for surfaces) and inherit the page tempo. Dialogs and notifications also accept a CSS timing function via `--pair-motion-control-easing`. Reduced motion shows the resting state immediately. Browser support for CSS starting styles, discrete display transitions and top-layer retention determines which entrances and exits animate; the native state change works independently.
+
+## Card appearance
+
+Load `pair-motion.css` in the head and mark the card in its HTML. The stylesheet handles its first render, insertion into an existing page, and redisplay after `hidden` or `display: none`. No JavaScript initialization is needed.
+
+```html
+<article data-pair-motion-appear="rise">Out for delivery</article>
+```
+
+Use `fade` for opacity alone, `rise` for opacity plus a short upward movement, `zoom` for opacity plus a gentle increase in scale, `glide` for a slide from the reading start edge, or `tilt` for a small rotation and scale. Set `--pair-motion-appear-angle` (default `-3deg`) to tune tilt. Glide uses the distance setting and mirrors in RTL. The default duration is 260 ms and follows the inherited page tempo. Customize a card or container using CSS:
+
+```css
+.deliveries {
+  --pair-motion-appear-duration: 320ms;
+  --pair-motion-appear-distance: 16px;
+  --pair-motion-appear-opacity: .4;
+  --pair-motion-appear-scale: .94;
+  --pair-motion-appear-easing: ease-out;
+}
+```
+
+The entrance uses CSS `@starting-style`. Browsers without it show the card immediately, as does reduced-motion mode. Focusing the card or a descendant settles the entrance. Mark a wrapper if the card already owns CSS transitions. Use `page.enter()` instead for viewport-triggered or staggered groups, and choose one entrance per element.
+
+## Card color and progressive writing
+
+Call `effect.highlight()` after an update to tint a card and fade back to its computed background. Choose a CSS color with sufficient text contrast, a duration from 0 to 2000 ms, and an easing of `ease-out`, `ease-in-out` or `linear`. Omitting options uses the existing theme highlight and 480 ms duration.
+
+```js
+PairMotion.effect.highlight(card, { color: 'var(--card-accent-soft)', duration: 700 });
+PairMotion.text.write(message, { unit: 'word', duration: 1200 });
+```
+
+For writing, use a heading or paragraph containing one plain text node. The complete text stays available for layout, copying and assistive technology. The stylesheet and CSS Custom Highlight API mask the unwritten range. The default reveals one grapheme at a time over 800 ms. Use `word` for a phrase at reading speed. Duration accepts 0–4000 ms and follows page tempo. Calling `write()` again restarts the effect. Call `PairMotion.text.finish(message)` to show the whole text immediately. Focus, reduced motion and leaving the tab also settle it. Rich text, strings over 4096 UTF-16 code units and browsers without the required APIs display the original text.
+
+### Two-color emphasis
+
+```js
+PairMotion.effect.highlight(card, {
+  mode: 'duotone', color: 'var(--soft-teal)', accent: 'var(--soft-violet)',
+  duration: 900, peak: .4, easing: 'linear'
+});
+```
+
+Define the two theme colors in CSS. The default `fade` starts tinted. A `pulse` moves from the painted background into the primary tint and settles back. A `duotone` passes from the primary tint through the accent on its return. The primary stop defaults to 35% of the keyframe timeline; `peak` accepts 0.1–0.8. The accent defaults to `--pair-motion-accent` with a translucent current-color fallback.
+
+### Writing rhythm
+
+```js
+PairMotion.text.write(message, { unit: 'sentence', pauseWeight: 3, duration: 1800 });
+```
+
+Choose `grapheme`, `word` or `sentence`. The browser segments the original text. A `pauseWeight` of 3 adds three timing units between a revealed punctuation mark and the next unit. Zero gives an even cadence. Values up to 12 redistribute the same total duration. Use graphemes for a typing effect, words for short notices and sentences for a paragraph that should emerge in phrases.
 
 ## Rolling counter
 
@@ -182,9 +281,11 @@ Call `enter(root, options)` after the rendered page is attached. Empty or omitte
 
 | Option | Default | Accepted values |
 | --- | --- | --- |
+| `focalX`, `focalY` | `0.5` | For center and edges sequences, set the focus within the batch bounds. Coordinates range from 0 (left/top) to 1 (right/bottom). |
 | `effect` | `slide` | `slide`, `lift` for a rise and a slight scale change, or `flip` for marked two-sided cards. |
 | `duration` | `220` (`310` for lift, `360` for flip) | Duration per block, 0–800 ms. Zero disables the entrance. |
 | `stagger` | `40` | Interval between steps, 0–200 ms. Zero starts all blocks together. |
+| `sequence` | Markup order | `center` uses the geometric center of the batch instead of step numbers. Equidistant cards start together. `edges` reverses those rings. `diagonal` crosses the batch from its top reading-start corner and mirrors in RTL. Viewport mode measures each arriving batch independently. |
 | `maxDelay` | `160` | Cap on the start delay, 0–400 ms. |
 | `distance` | `8` | Offset, 0–32 px. Zero leaves only the fade. |
 | `origin` | `bottom` | `bottom`, `top`, `start`, `end`, or `none`. Start and end follow text direction. |
@@ -282,7 +383,13 @@ const chart = new Chart(canvas, {
 });
 ```
 
-The plugin clips the drawing of the datasets while keeping chart axes, grid, legend, and data coordinates available. It defaults to 400 ms and accepts durations from 0 to 1000 ms, with 0 disabling the effect. Choose `start`, `end`, `top` or `bottom` as the origin. Start and end follow the chart's text direction.
+The plugin clips the drawing of the datasets while keeping chart axes, grid, legend, and data coordinates available. It defaults to 400 ms and accepts durations from 0 to 1000 ms, with 0 disabling the effect. Choose `start`, `end`, `top`, `bottom` or `center` as the origin. Start and end follow the chart's text direction. Center opens horizontally towards both edges. Two shaped masks are also available. `iris` expands a circle around `focalX` and `focalY` (0–1, default 0.5). `diagonal` draws a curtain from the top reading-start corner. Both masks stay inside the plot. All origins accept `easing` of `ease-out` (default), `linear` or `ease-in-out`.
+
+```js
+const iris = PairMotion.chart.reveal({
+  origin: 'iris', focalX: .25, focalY: .7, duration: 800, easing: 'ease-in-out'
+});
+```
 
 Pass the entrance promise as `after` to keep axes, grid and legend visible during composition and begin drawing the series once the cards settle.
 
