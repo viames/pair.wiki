@@ -21,7 +21,7 @@ The same API is available as `window.PairMotion` and `window.Pair.Motion`. Use t
 
 ## Buttons, switches, dialogs and notifications
 
-The [interactive controls playground](https://viames.github.io/pair/docs/examples/pair-motion-controls.html) includes five presets per family, adjustable timing and amplitude, and a snippet for the selected configuration. All four families work on standalone HTML pages. The [composed sequences demo](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html) combines a confirmed save with a revision reel and receipt, a priority switch with keyed row movement, and a report with staggered bars and a word-by-word caption. Change playback speed to compare the phases.
+The [interactive controls playground](https://viames.github.io/pair/docs/examples/pair-motion-controls.html) includes five presets per family, adjustable timing and amplitude, and a snippet for the selected configuration. All four families work on standalone HTML pages. The [composed sequences demo](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html) combines a confirmed save with a revision reel and receipt, a priority switch with keyed row movement, and a report with staggered bars and a word-by-word caption. The Studio scene coordinates three concentric meters, a traced waveform and a tempo counter. Quadrante synchronizes a rotary dial with a native timbre selector. Partitura plays one of three eight-step patterns using spatial entrances. Use playback speed, overlap and spacing to compare the phases. Pair 4.4.6 includes these scenes and the [Production card](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html#produzione), whose daily curve expands into the month and returns to the first week.
 
 ### Button activation
 
@@ -281,11 +281,11 @@ Call `enter(root, options)` after the rendered page is attached. Empty or omitte
 
 | Option | Default | Accepted values |
 | --- | --- | --- |
-| `focalX`, `focalY` | `0.5` | For center and edges sequences, set the focus within the batch bounds. Coordinates range from 0 (left/top) to 1 (right/bottom). |
+| `focalX`, `focalY` | `0.5` | For radial and angular sequences, set the focus within the batch bounds. Coordinates range from 0 (left/top) to 1 (right/bottom). |
 | `effect` | `slide` | `slide`, `lift` for a rise and a slight scale change, or `flip` for marked two-sided cards. |
 | `duration` | `220` (`310` for lift, `360` for flip) | Duration per block, 0–800 ms. Zero disables the entrance. |
 | `stagger` | `40` | Interval between steps, 0–200 ms. Zero starts all blocks together. |
-| `sequence` | Markup order | `center` uses the geometric center of the batch instead of step numbers. Equidistant cards start together. `edges` reverses those rings. `diagonal` crosses the batch from its top reading-start corner and mirrors in RTL. Viewport mode measures each arriving batch independently. |
+| `sequence` | Markup order | `center` uses the geometric center of the batch instead of step numbers. Equidistant cards start together. `edges` reverses those rings. `diagonal` crosses the batch from its top reading-start corner and mirrors in RTL. From Pair 4.4.6, `clockwise` and `counterclockwise` sweep from twelve o’clock around the chosen focus. A card at the focus starts first, and cards on the same ray start together. Viewport mode measures each arriving batch independently. |
 | `maxDelay` | `160` | Cap on the start delay, 0–400 ms. |
 | `distance` | `8` | Offset, 0–32 px. Zero leaves only the fade. |
 | `origin` | `bottom` | `bottom`, `top`, `start`, `end`, or `none`. Start and end follow text direction. |
@@ -368,6 +368,19 @@ PairMotion.page.enter(document.getElementById('dashboard'), {
 By default the viewport is the browser window. Pass a scroll container as `viewport` to watch intersections inside a pane. With reduced motion or without Intersection Observer, the content keeps its normal appearance. Call `page.cancel(root)` before removing a page or replacing its marked children. This also disconnects the observer.
 
 In viewport mode the promise normally waits for all marked blocks, including those below the fold. Pass a marked block as `waitFor` to resolve when that block and all card entrances already playing have settled. Other blocks can still enter later on scroll.
+
+## SVG stroke drawing
+
+Available in Pair 4.4.6. Call `PairMotion.path.draw(path, options)` on a rendered solid SVG stroke, such as a route or waveform. A new call cancels the previous draw on that element. The stroke returns to its authored appearance on completion or cancellation. An explicit positive SVG `pathLength` determines the dash units.
+
+```js
+const run = PairMotion.path.draw(document.querySelector('path.route'), {
+  duration: 650, delay: 80, direction: 'reverse', easing: 'linear'
+});
+// When leaving the scene, the caller can use run?.cancel().
+```
+
+Duration defaults to 600 ms (0–4000). Delay defaults to zero (0–2000). Use `reverse` to draw from the end or omit the direction to draw from the start. Both timings follow the inherited tempo. Set `fraction` between 0 and 1 for a partial stroke, for example on a circular meter with a matching resting dash offset. An optional `after` promise holds the first frame until a card is ready. A rejection or a result of `false` restores the resting appearance. The method returns the running Web Animation, or `null` for reduced motion, zero duration or unmeasurable geometry.
 
 ## Chart.js series reveal
 
