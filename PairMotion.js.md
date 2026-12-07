@@ -21,7 +21,7 @@ The same API is available as `window.PairMotion` and `window.Pair.Motion`. Use t
 
 ## Buttons, switches, dialogs and notifications
 
-The [interactive controls playground](https://viames.github.io/pair/docs/examples/pair-motion-controls.html) includes five presets per family, adjustable timing and amplitude, and a snippet for the selected configuration. All four families work on standalone HTML pages. The [composed sequences demo](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html) combines a confirmed save with a revision reel and receipt, a priority switch with keyed row movement, and a report with staggered bars and a word-by-word caption. The Studio scene coordinates three concentric meters, a traced waveform and a tempo counter. Quadrante synchronizes a rotary dial with a native timbre selector. Partitura plays one of three eight-step patterns using spatial entrances. Use playback speed, overlap and spacing to compare the phases. Pair 4.4.6 includes these scenes and the [Production card](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html#produzione), whose daily curve expands into the month and returns to the first week.
+The [interactive controls playground](https://viames.github.io/pair/docs/examples/pair-motion-controls.html) includes five presets per family, adjustable timing and amplitude, and a snippet for the selected configuration. All four families work on standalone HTML pages. The [composed sequences demo](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html) combines a confirmed save with a revision reel and receipt, a priority switch with keyed row movement, and a report with staggered bars and a word-by-word caption. The Studio scene coordinates three concentric meters, a traced waveform and a tempo counter. The Harmonic Engraver synchronizes a rotary dial with a native timbre selector. The Punched Score plays one of three eight-step patterns using spatial entrances. Use playback speed, overlap and spacing to compare the phases. Pair 4.4.6 includes these scenes and the [Production card](https://viames.github.io/pair/docs/examples/pair-motion-sequences.html#produzione), whose daily curve expands into the month and returns to the first week.
 
 ### Button activation
 
@@ -32,6 +32,41 @@ saveButton.addEventListener('click', () => {
 ```
 
 Choose `press` (compression and rebound), `lift` (hop and land), `tilt` (rock and settle), `elastic` (squash, stretch and land), or `flick` (anticipation followed by a lateral arc in the reading direction). Duration accepts 0–1000 ms, strength 0–2, and easing accepts `ease-out`, `ease-in-out` or `linear`. A new click supersedes its previous animation. The native button still owns activation, submission and focus.
+
+### Mobile cart and delivery tracking
+
+The stepper, action bar and `path.track()` described here are available from Pair 4.4.8.
+
+The [delivery example](https://viames.github.io/pair/docs/examples/pair-motion-delivery.html) combines native quantity buttons, a sticky cart total, a modal sheet and a simulated delivery. Mark a group of minus/value/plus controls with `data-pair-motion-stepper` for touch targets. Put `data-pair-motion-actionbar` on the cart summary inside the scrolling menu to keep it near the bottom safe area. Use `hidden` when empty. The application owns quantities, bounds, names, and totals.
+
+Call `PairMotion.path.track(marker, path, fraction, options)` with a dedicated SVG group centered on its local origin and a path in the same SVG coordinate system. The helper owns the group's transform. Put any artwork transforms on its children. Fractions are numbers from 0 to 1. The first call places the marker immediately. Subsequent calls travel from its current position, including in reverse and during an unfinished movement.
+
+```js
+PairMotion.path.track(marker, route, 0);
+PairMotion.path.track(marker, route, 0.65, { duration: 900, easing: 'ease-in-out' });
+```
+
+Duration accepts 0–2400 ms (default 460). Choose `ease-out`, `ease-in-out` or `linear`. The scoped tempo applies. Zero duration and reduced motion position the marker immediately. Keep the delivery stage and arrival information available in text.
+
+### Particle feedback
+
+The `effect.burst()` API is available from Pair 4.4.8.
+
+Place an empty decorative origin inside a positioned button or icon. Update the real state or confirmation message first, then play the burst.
+
+```html
+<button type="button" style="position:relative">
+  Save <span data-pair-motion-burst aria-hidden="true"></span>
+</button>
+```
+
+```js
+PairMotion.effect.burst(button.querySelector('[data-pair-motion-burst]'), {
+  shape: 'fountain', count: 12, distance: 46, duration: 600
+});
+```
+
+Choose `ring` (default, all directions) or `fountain` (upward arc with a falling tail). Count accepts 0–24 particles, distance 0–120 CSS pixels and duration 0–1200 ms. Defaults are 10, 32 and 480 respectively. The usual `easing` and scoped tempo apply. Style the dots with `--pair-motion-particle-size`, `--pair-motion-particle-color` and `--pair-motion-particle-accent`. A new call replaces the current burst. A zero count clears it, and reduced motion skips it. See the [interactive ticket example](https://viames.github.io/pair/docs/examples/pair-motion-booking.html).
 
 ### Native switch
 
@@ -158,6 +193,32 @@ Use direct item children. A native radio can be a direct child of its item. For 
 The indicator moves as one surface in 360 ms at normal speed. The leading edge advances first, the tail follows, and a smaller cross-axis wave softens the landing. Fast changes continue from the currently painted geometry and outline. Text, native controls and focus retain their own geometry throughout.
 
 The layout and selection semantics are the same in vertical and inline groups. Set `--pair-motion-selection-fill`, `--pair-motion-selection-radius` and `--pair-motion-focus-color` to use the application's theme tokens. Call `selection.unmount(root)` before removing a mounted group during partial navigation. When the outline cannot be animated or forced colors are active, the indicator uses the 180 ms ease-in-out slide. Reduced motion aligns the selected background immediately.
+
+### Elastic radio groups
+
+Elastic radio groups and `pair-motion-choice.css` are available from Pair 4.4.8.
+
+Load `PairMotion.js` and `pair-motion-choice.css`. The latter provides the standalone choice styles and animated check without requiring the other PairMotion styles. In a server-rendered form, use the same radio name and distinct input IDs:
+
+```html
+<fieldset>
+  <legend>Delivery method</legend>
+  <div class="pair-motion-choice-group" data-pair-motion-selection data-pair-motion-selection-effect="elastic">
+    <div data-pair-motion-item>
+      <input id="pickup" name="delivery" type="radio" value="pickup" checked>
+      <label for="pickup">Pickup</label>
+    </div>
+    <div data-pair-motion-item>
+      <input id="courier" name="delivery" type="radio" value="courier">
+      <label for="courier">Courier delivery</label>
+    </div>
+  </div>
+</fieldset>
+```
+
+Mount the root with `PairMotion.selection.mount(root)`. The radio value and keyboard behavior belong to the native control. The surface stretches on the main axis and retains its rounded outline during the 250 ms trip. An ease-in-out curve softens the start and landing. The check is drawn with a short spring and a fading ring, starting 160 ms into the trip. The first selection has a 160 ms entrance and a 45 ms confirmation cue. A new choice starts from the painted surface and cancels the previous check. Initial checked values, resets synchronized with `selection.sync(root, true)`, layout changes, reduced motion and forced colors render without the elastic effect.
+
+Use `data-pair-motion-selection="vertical"` to stack the choices. For existing two-state buttons, make each button a marked item and update its mutually exclusive `aria-pressed` state before calling `selection.sync(root)`. Use `--pair-motion-choice-fill`, `--pair-motion-choice-track`, `--pair-motion-choice-border`, `--pair-motion-choice-radius`, `--pair-motion-choice-shadow` and `--pair-motion-choice-check-color` to match product tokens. Applications with their own styles can omit `pair-motion-choice-group`; supply a positioned group, size and style `.pair-motion-selection-indicator`, and reserve space for `.pair-motion-selection-check` in the option. See the [standalone example](https://viames.github.io/pair/docs/examples/pair-motion-choice.html).
 
 ## Progress
 

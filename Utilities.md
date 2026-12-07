@@ -49,12 +49,13 @@ Utilities::jsonResponse(['saved' => true], 201);
 * `arrayToInt(array $array): array`
 * `arrayToPositive(array $array): array`
 * `getExecutablePath(string $executable, ?string $envKey = null): ?string`
-* `showNoDataAlert(?string $customMessage = null): void`
+* `showNoDataAlert(?string $customMessage = null)` prints the alert.
 
 ## Notes
 
 * This class is intentionally wide; prefer app-specific helpers for domain logic.
 * JSON helpers are commonly used by API and AJAX exception flows.
 * `showNoDataAlert()` follows the UI framework selected through `Application::uiFramework()`: native `<div role="alert">` by default, Bootstrap alerts when `bootstrap` is selected, and Bulma notifications when `bulma` is selected.
+  The helper renders `$customMessage` as HTML. Escape plain text before passing it in.
 
 See also: [ApiResponse](ApiResponse), [Request](Request), [UploadedFile](UploadedFile).

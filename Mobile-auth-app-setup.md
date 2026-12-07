@@ -4,185 +4,34 @@ This guide shows how a Pair v4 application can enable the built-in mobile authen
 
 ## 1. Apply the token migration
 
-Apply the framework migration that creates `api_tokens`:
-
-```sh
-php migrate.php
-```
-
-or apply the file explicitly in projects that run migrations manually:
-
-```text
-migrations/20260510_api_tokens.sql
-migrations/20260510_api_tokens_device_metadata.sql
-```
-
-The table stores only token hashes. Raw access and refresh tokens are returned once, in login, registration, or refresh responses.
+Apply the Pair token migrations through the application migration runner. The Pair starter uses `php migrate-cli.php`. [Migration files and order](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#1-apply-the-token-migration).
 
 ## 2. Configure token lifetimes
 
-Use short-lived access tokens and longer refresh tokens:
-
-```ini
-PAIR_MOBILE_ACCESS_TOKEN_LIFETIME=900
-PAIR_MOBILE_REFRESH_TOKEN_LIFETIME=2592000
-```
-
-Invalid or non-positive values fall back to the framework defaults above.
+Default access tokens last 900 seconds and refresh tokens last 2,592,000 seconds. [Configuration and fallback behavior](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#2-configure-token-lifetimes).
 
 ## 3. Expose the standard API module
 
-Applications that extend [`Pair\Api\ApiController`](ApiController) get these routes through `authAction()`:
-
-```text
-POST /api/auth/login
-POST /api/auth/register
-POST /api/auth/refresh
-GET  /api/auth/me
-POST /api/auth/logout
-POST /api/auth/passkey/options
-POST /api/auth/passkey/verify
-GET /api/auth/passkeys
-POST /api/auth/passkeys/options
-POST /api/auth/passkeys/verify
-DELETE /api/auth/passkeys/{id}
-```
-
-The same contract works under versioned API prefixes such as `/api/v1` when the application router maps the API module there.
-The runtime also accepts `DELETE /api/auth/logout`; the OpenAPI helper publishes `POST` as the standard documented operation.
+The standard API controller exposes login, registration, refresh, session validation and logout under `/api/auth`. It also provides native passkey endpoints. [Route list and versioned prefixes](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#3-expose-the-standard-api-module).
 
 ## 4. Override registration and payload hooks
 
-`login`, `refresh`, `me`, and `logout` are usable without app code. Registration is intentionally app-owned because products differ on required fields, privacy consent, tenant bootstrap, and welcome flows.
-
-```php
-<?php
-
-namespace App\Modules\Api;
-
-use App\Models\User;
-use Pair\Api\ApiController as BaseApiController;
-use Pair\Api\ApiErrorResponse;
-
-class ApiController extends BaseApiController {
-
-	/**
-	 * Return the user snapshot exposed to native clients.
-	 */
-	protected function mobileAuthUserSnapshot(\Pair\Models\User $user): array {
-
-		return [
-			'id' => (int)$user->id,
-			'email' => $user->email,
-			'name' => $user->fullName(),
-		];
-
-	}
-
-	/**
-	 * Return optional application context restored at startup.
-	 */
-	protected function mobileAuthContext(\Pair\Models\User $user): ?array {
-
-		return [
-			'tenant' => 'default',
-		];
-
-	}
-
-	/**
-	 * Validate signup input and create the application user.
-	 */
-	protected function mobileAuthRegisterUser(array $body): \Pair\Models\User|ApiErrorResponse {
-
-		if (empty($body['email']) or empty($body['password']) or empty($body['privacy_accepted'])) {
-			return $this->errorResponse('BAD_REQUEST');
-		}
-
-		$user = new User();
-		$user->email = trim((string)$body['email']);
-		$user->username = $user->email;
-		$user->name = trim((string)($body['name'] ?? ''));
-		$user->hash = User::getHashedPasswordWithSalt((string)$body['password']);
-		$user->enabled = true;
-		$user->store();
-
-		return $user;
-
-	}
-
-}
-```
-
-Adapt the example to the application's actual user fields, tenant ownership, validation rules, and consent records.
+Customize the user snapshot and optional context in the application API controller. Signup requires an application implementation. [Hooks and examples](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#4-override-registration-and-payload-hooks).
 
 ## 5. Publish the OpenAPI contract
 
-Use `SpecGenerator::addMobileAuthPaths()` when generating the application OpenAPI document:
-
-```php
-use Pair\Api\OpenApi\SpecGenerator;
-
-$spec = new SpecGenerator('Example API', '1.0.0');
-$spec->addMobileAuthPaths('/api/v1');
-
-return $spec->toJson();
-```
-
-The helper adds the standard auth paths, component schemas, and `bearerAuth` security scheme.
+Call [`SpecGenerator::addMobileAuthPaths()`](SpecGenerator) with the prefix used by the application. [OpenAPI example](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#5-publish-the-openapi-contract).
 
 ## 6. Wire the native client
 
-Both native libraries expect:
-
-* `access_token`
-* optional `refresh_token`
-* `expires_in` or `expires_at`
-* `user`
-* optional `context`
-
-Startup must run through the platform session manager before internal screens are shown. Network failures should keep the local snapshot; definitive auth failures should clear it.
+Use the shared JSON and Bearer contract from [the mobile auth guide](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#6-wire-the-native-client), then wire [iOS](Mobile-iOS-stack) or [Android](Mobile-Android-stack).
 
 ## 7. Administrative revocation
 
-Pair does not expose generic admin revocation endpoints in the core API because admin ACL, tenant scope, support impersonation, and audit policy are application-specific.
-
-Recommended application endpoints:
-
-```text
-GET    /api/admin/users/{userId}/tokens
-DELETE /api/admin/users/{userId}/tokens/{tokenId}
-DELETE /api/admin/users/{userId}/tokens
-```
-
-Implementation rules:
-
-* require an explicit admin permission before reading or mutating token rows
-* resolve `userId` inside the application's tenant or ownership scope
-* never return raw token hashes
-* show only safe metadata such as token ID, device name, created time, last used time, expiration, and revocation state
-* use `ApiToken::revokeByIdForUser()` for device/session revocation
-* use `ApiToken::revokeAllForUserAndDevice()` when the app records a stable device hash and needs to revoke all bearer tokens for one device
-* use `ApiToken::revokeAllForUser()` for account-wide mobile logout
-* write an audit record when support or admin users revoke another user's tokens
-
-This keeps the generic token model reusable while leaving sensitive authorization policy in the application.
+Use the [ApiToken](ApiToken) methods inside an app-owned, permission-checked endpoint. [Revocation scope and safe response fields](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#7-administrative-revocation).
 
 ## 8. Enable native passkeys
 
-Apply `migrations/20260918_user_passkeys.sql`, then configure the relying party and every trusted web or signed Android origin:
+Apply the user-passkey migration and configure the relying party and allowed origins. Verify the signed app association for each platform. [Configuration and verification](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#8-enable-native-passkeys).
 
-```ini
-PASSKEY_RP_ID=example.test
-PASSKEY_RP_NAME="Example App"
-PASSKEY_ALLOWED_ORIGINS="https://example.test,android:apk-key-hash:BASE64URL_SHA256_CERTIFICATE"
-PASSKEY_REQUIRE_USER_VERIFICATION=true
-```
-
-The mobile endpoints always request and enforce user verification, use discoverable credentials for username-free login, keep challenges in short-lived cookie-free flow sessions, and issue the same `api_tokens` Bearer session used by password login. Registration accepts browser-extracted public keys as well as native iOS and Android CBOR attestation objects.
-
-Only `POST /auth/passkey/options` and `POST /auth/passkey/verify` are public. Listing, registration, and revocation under `/auth/passkeys*` require a valid Bearer token and return `401` when it is missing. Revocation is owner-scoped, exposes a foreign identifier as not found, and remains idempotent when the owned credential is already revoked.
-
-For iOS, add `webcredentials:example.test` to Associated Domains and publish an AASA file containing the app identifier. For Android, publish `/.well-known/assetlinks.json` with the production package and signing-certificate fingerprint. A simulator, debug signature, or local unit test does not prove either signed association chain.
-
-See also: [ApiController](ApiController), [ApiToken](ApiToken), [Mobile iOS stack](Mobile-iOS-stack), [Mobile Android stack](Mobile-Android-stack), [API](API).
+See also [ApiController](ApiController), [ApiToken](ApiToken) and [API](API).

@@ -147,7 +147,7 @@ $combined = $copy->concat([5, 6]);
 * `keys(): static` returns collection of keys.
 * `values(): Collection` returns collection with reset numeric keys.
 * `keyBy(string|callable $key): Collection` rekeys collection by field/callback.
-* `key(): int` iterator current position.
+* `key(): mixed` current iterator key, or `null` at the end.
 * `value(string $key): mixed` returns `$this->first()[$key]`.
 
 ### 4) Membership and existence
@@ -188,7 +188,7 @@ $combined = $copy->concat([5, 6]);
 * `firstOrFail(): mixed` first item or `PairException`.
 * `last(): mixed` last item.
 * `slice(int $offset, ?int $length = null): static` slices preserving keys.
-* `skip(int $count): static` alias for `slice($count)`.
+* `skip(int $count): static` returns the slice beginning after the first `$count` items.
 * `take(int $limit): static` first N (or last N for negative limit).
 * `forPage(int $page, int $perPage): Collection` offset/limit extraction.
 * `nth(int $step, int $offset = 0): Collection` every n-th element.
@@ -238,7 +238,7 @@ $combined = $copy->concat([5, 6]);
 
 * `count(): int`
 * `countBy(string $key): Collection` frequency map for key values.
-* `sum(string $key): int` sums numeric property values.
+* `sum(?string $key = null): int|float` sums numeric items or the specified field.
 * `avg(?string $key = null): float` `sum / count`.
 * `min(string $key): mixed` minimum plucked value.
 * `mode(?string $key = null): mixed` mode-like helper based on count frequencies.
@@ -296,7 +296,9 @@ These notes reflect current source behavior:
 
 * `random($number > 1)` returns a collection of random **keys**, not random items.
 * `where(...)` does not normalize two-argument syntax (`where('x', 10)`), it expects operator/value style.
-* `whereNull(...)` delegates to `where($key, null)` and may not behave like SQL-style null filtering.
+* Use `whereStrict('field', '=', null)` for a strict null comparison. The
+  current `whereNull()` implementation passes a null operator to `where()`
+  and does not select matching null values.
 * `forget(...)` reindexes numeric keys with `array_values`.
 * `pull($key)` internally calls `forget(int $position)`; non-numeric keys can cause type issues.
 * `sum(...)` expects property-based objects and validates key/value on first item.

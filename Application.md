@@ -542,6 +542,15 @@ Queues plain JavaScript source code to be printed at the end of the page.
 $app->addScript("console.log('hello from Pair');");
 ```
 
+### `Application::loadSkeletonAssets(string $assetsPath = '/assets'): void`
+
+Registers `pair-skeleton.css` and deferred `PairSkeleton.js` once for the given
+public path. Call it when preparing a page with [a loading skeleton](PairUI.js#skeletons-for-an-area).
+Pass the same public path application templates use for their copied Pair assets.
+This method is available from Pair 4.4.8. In 4.4.7, load the CSS
+and deferred script explicitly. The 4.4.7 `loadPwaScripts()` bundle loads the
+script, so PWA pages only need to add the stylesheet.
+
 ### `Application::loadPwaScripts(string $assetsPath = '/assets', bool $includePairUi = false, bool $includePairPush = false, bool $includePairPasskey = false): void`
 
 Registers the default Pair PWA asset bundle.

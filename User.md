@@ -215,27 +215,32 @@ $user->redirectToDefault();
 
 The main reset path is:
 
-* `getByPwReset(string $token): ?User`
+* `getByPwReset(string $pwReset): ?User`
 * `setNewPassword(string $newPassword, string $timezone): bool`
 
 `setNewPassword()` clears the reset token, stores the new hash, creates a new session, resets faults, and writes the audit event.
 
+Run the following inside the application's password-reset submission handler
+after validating the request, CSRF token and new password.
+
 ```php
 use App\Models\User;
 
-$user = User::getByPwReset((string)($_GET['token'] ?? ''));
+$user = User::getByPwReset($resetToken);
 
 if (!$user) {
     throw new \RuntimeException('Invalid reset token');
 }
 
-$user->setNewPassword((string)$_POST['password'], 'Europe/Rome');
+if (!$user->setNewPassword($newPassword, 'Europe/Rome')) {
+    throw new \RuntimeException('Password reset could not be saved');
+}
 ```
 
 The low-level helpers are also useful:
 
-* `checkPassword($plain, $hash)` verifies a local password
-* `getHashedPasswordWithSalt($plain)` builds the stored hash
+* `checkPassword(string $password, string $hash): bool` verifies a local password
+* `getHashedPasswordWithSalt(string $password): string` builds the stored hash
 
 By default, new password hashes use Argon2id when available, with bcrypt as fallback. Successful web and token logins rehash older verified passwords in place.
 

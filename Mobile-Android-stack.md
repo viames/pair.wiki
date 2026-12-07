@@ -6,6 +6,8 @@ This is not a mechanical port of `PairMobileKit`. Android gets Android-native de
 
 The iOS counterpart is [Mobile iOS stack](Mobile-iOS-stack).
 
+The [versioned Android guide](https://github.com/viames/pair/blob/main/docs/MOBILE_ANDROID_STACK.md) is maintained with the library source.
+
 ## Boundaries
 
 Pair provides:
@@ -55,115 +57,13 @@ Applications that include this checkout as a Gradle subproject should align thei
 
 ## Minimum API contract
 
-Pair v4 ships a default mobile auth action in `Pair\Api\ApiController`. Applications that expose the standard API module can use:
-
-* `POST /api/v1/auth/login`
-* `POST /api/v1/auth/register`
-* `POST /api/v1/auth/refresh`
-* `GET /api/v1/auth/me`
-* `POST /api/v1/auth/logout`
-* `POST /api/v1/auth/passkey/options`
-* `POST /api/v1/auth/passkey/verify`
-* `GET /api/v1/auth/passkeys`
-* `POST /api/v1/auth/passkeys/options`
-* `POST /api/v1/auth/passkeys/verify`
-* `DELETE /api/v1/auth/passkeys/{id}`
-
-Auth endpoints use JSON and respond with a `data` envelope.
-
-Login:
-
-```http
-POST /api/v1/auth/login
-```
-
-```json
-{
-  "email": "mario@example.test",
-  "password": "password",
-  "remember_me": true
-}
-```
-
-Registration:
-
-```http
-POST /api/v1/auth/register
-```
-
-```json
-{
-  "name": "Mario Rossi",
-  "email": "mario@example.test",
-  "password": "password",
-  "privacy_accepted": true,
-  "remember_me": true
-}
-```
-
-Response:
-
-```json
-{
-  "data": {
-    "user": {
-      "id": 1,
-      "email": "mario@example.test",
-      "name": "Mario Rossi"
-    },
-    "access_token": "short-lived-access-token",
-    "refresh_token": "persistent-refresh-token",
-    "expires_in": 900
-  }
-}
-```
-
-`expires_at` may be returned instead of `expires_in`. The refresh token is optional in the model, but short-lived access-token deployments should return one so the app can refresh without sending the user back to login. Backends may rotate the refresh token; apps must persist the refreshed snapshot only after the refresh response succeeds.
-
-Refresh:
-
-```http
-POST /api/v1/auth/refresh
-```
-
-```json
-{
-  "refresh_token": "persistent-refresh-token"
-}
-```
-
-The response has the same token payload as login and may contain a rotated `refresh_token`.
-
-`PairAuthService.refresh(refreshToken:)` calls the standard refresh endpoint. `PairAuthSessionManager` still receives a `refresh` closure so the host app can update the shared API client, preserve app context, and adapt custom endpoint paths when needed.
-
-Logout:
-
-```http
-POST /api/v1/auth/logout
-```
-
-```json
-{
-  "refresh_token": "persistent-refresh-token"
-}
-```
-
-The refresh token is optional on logout. Sending it lets the backend revoke the persisted token row even when the current access token is no longer useful.
+Use the [shared mobile API setup](Mobile-auth-app-setup#3-expose-the-standard-api-module)
+and the [request and response examples](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#6-wire-the-native-client).
 
 ## Backend storage
 
-Pair v4 stores mobile bearer sessions in `api_tokens`. Apply the Pair auth migrations, including `migrations/20260510_api_tokens.sql` and `migrations/20260510_api_tokens_device_metadata.sql`, before enabling the default mobile auth endpoints in an application.
-
-The table stores only SHA-256 token hashes. Access tokens are short lived and refresh tokens are optional but rotated atomically by [`ApiToken::refresh()`](ApiToken). Concurrent refresh calls using the same old refresh token result in one successful rotation; later calls fail because the old hash no longer matches. Applications can also persist a safe `device_hash` and `password_version_hash` for device-scoped logout and password-change invalidation without storing raw credentials.
-
-Token lifetimes are configured with:
-
-```ini
-PAIR_MOBILE_ACCESS_TOKEN_LIFETIME=900
-PAIR_MOBILE_REFRESH_TOKEN_LIFETIME=2592000
-```
-
-Applications can override `mobileAuthUserSnapshot()`, `mobileAuthContext()`, and `mobileAuthRegisterUser()` in their API controller. The default registration hook returns `NOT_IMPLEMENTED` so each product owns its signup validation and consent requirements. See [Mobile auth app setup](Mobile-auth-app-setup) for the end-to-end application guide.
+Use the [token migration and configuration guide](Mobile-auth-app-setup#1-apply-the-token-migration)
+for the storage and lifecycle of mobile sessions.
 
 ## Session and device transfer
 
@@ -210,30 +110,9 @@ Credential Manager cancellation and provider exceptions remain distinct from API
 
 ## Android example
 
-```kotlin
-import kotlinx.serialization.Serializable
-import dev.pair.mobile.android.PairMobileStack
-
-@Serializable
-data class AppUser(
-    val id: Int,
-    val email: String,
-    val name: String
-)
-
-val pair = PairMobileStack.create(
-    context = applicationContext,
-    apiBaseUrl = "https://example.test/api/v1",
-    userSerializer = AppUser.serializer()
-)
-
-val session = pair.auth.login(
-    email = "mario@example.test",
-    password = "password"
-)
-
-pair.sessionManager.save(pair.storedSession(session = session, context = "crotone"))
-```
+Follow the [complete integration example](https://github.com/viames/pair/blob/main/docs/MOBILE_ANDROID_STACK.md#example) for client setup and
+session handling. See the [package README](https://github.com/viames/pair/tree/main/mobile/android/PairMobileAndroid)
+for the library's quick start.
 
 ## Application headers and binary transfers
 

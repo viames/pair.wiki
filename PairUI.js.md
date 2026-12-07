@@ -580,9 +580,11 @@ and emits:
 
 #### Skeletons for an area
 
-Load `PairSkeleton.js` and `pair-skeleton.css` from Pair's assets. Mark the area
-and its replaceable content. The same markup works with a normal GET form and
-with a region refreshed by PairUI.
+Scoped skeletons are available from Pair 4.4.7. Load `pair-skeleton.css` and
+defer `PairSkeleton.js` on the full page. Use the application's public asset
+path, especially under a subdirectory. Pair 4.4.8 also provides
+[`Application::loadSkeletonAssets()`](Application#applicationloadskeletonassetsstring-assetspath--assets-void)
+to register both assets together.
 
 ```html
 <section data-pair-skeleton data-pair-region="orders" data-pair-source="/orders">
@@ -602,31 +604,49 @@ with a region refreshed by PairUI.
 </section>
 ```
 
-By default the status appears immediately and the placeholder appears after
-150 ms. Use `data-pair-skeleton-delay="0"` for known slow views, or
-`data-pair-skeleton-media="(max-width: 767.98px)"` to opt in on small screens.
-Style the shapes with your theme's colors and spacing through the
-`--pair-skeleton-*` CSS properties, or supply your own decorative markup. Put
-the status outside the busy results so it can be announced without moving focus.
-Keep controls you want to use during loading outside the declared content.
+| Marker | Responsibility |
+| --- | --- |
+| `data-pair-skeleton` | Owns one independently updated area and its loading lifecycle. |
+| `data-pair-skeleton-results` | Receives `aria-busy` for the duration of the request. |
+| `data-pair-skeleton-content` | Marks each piece of stale content to hide while its placeholder is visible. |
+| `data-pair-skeleton-placeholder` | Marks one structural substitute for the results. Render it with `hidden aria-hidden="true"` and no interactive controls. |
+| `data-pair-skeleton-status` | Holds the localized loading message. Put this initially empty `role="status"` outside the busy results. |
+| `data-pair-skeleton-trigger` | Opts a same-tab link, a form, or a container of forms into loading during native navigation. PairUI refreshes need no trigger. |
 
-An opted-in same-tab form or link keeps its normal browser behavior. For a
-navigation started in app code, call
+Keep controls you want to use during loading outside the declared content.
+Use the same grid, columns, and approximate row heights as the real results.
+The bundled lines pulse in staggered phases inside direct `.pair-skeleton__row`
+or table rows and remain static with reduced motion. Customize color, spacing
+or timing with the `--pair-skeleton-*` CSS properties.
+
+The status appears immediately. The placeholder waits 150 ms by default to
+avoid flashing on fast requests. Use `data-pair-skeleton-delay="0"` for a known
+slow area, or `data-pair-skeleton-media="(max-width: 767.98px)"` for small screens.
+
+An opted-in same-tab form or link keeps its normal browser behavior. The
+browser decides whether to paint the outgoing document before replacing it.
+For a navigation started in app code, call
 `PairSkeleton.begin(area, {navigation: true})` just before assigning the URL.
 An interrupted navigation releases the busy state after 30 seconds. Returning
 from the browser's page cache releases it immediately.
 
 `PairUI.region.refresh('orders')` starts and settles the nearest opted-in area
-automatically. Give independently refreshed regions their own areas. If a
-request fails, PairUI restores the previous content and still emits
-`pair:region:error` for the application to report. Use the same region and
-skeleton markup when the server returns a replacement for the whole area.
+and lets PairSkeleton handle the busy state. Give independently refreshed
+regions their own areas. A newer refresh supersedes the older one. On error
+PairUI restores the previous content and emits `pair:region:error` for the
+application to report. Use the same region and skeleton markup when the server
+returns a replacement for the whole area.
 
-For a first visit with expensive data, return the surrounding page first and
-explicitly request its independently renderable region after it loads. Provide
-a normal full-page route for navigation without JavaScript. If the server
-waits for the data before sending any HTML, the browser has no skeleton to show
-while it waits.
+For custom asynchronous work, call `const finish = PairSkeleton.begin(area)`
+before the request and `finish()` in `finally`. Finishing an older update
+leaves the latest one active.
+
+For a first visit with expensive data, return a lightweight page shell with
+the region already declared. Load the independently renderable results with
+`PairUI.region.refresh()` after the DOM is ready. Give the shell a normal
+full-page link that works without JavaScript and can be used after a failed
+request. If the server waits for the data before sending any HTML, the browser
+has no skeleton to show while it waits.
 
 Progressive form submission is also opt-in:
 

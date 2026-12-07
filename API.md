@@ -70,6 +70,7 @@ For web-module actions that extend `Pair\Web\Controller`, use `dataResponse()` a
 namespace App\Modules\Api;
 
 use Pair\Api\ApiController as BaseApiController;
+use Pair\Http\JsonResponse;
 
 class ApiController extends BaseApiController {
 
@@ -85,10 +86,9 @@ class ApiController extends BaseApiController {
     /**
      * Return a minimal health-check response.
      */
-    public function healthAction(): \Pair\Http\ResponseInterface
+    public function healthAction(): JsonResponse
     {
-        // Returns an explicit JSON response.
-        return new \Pair\Http\JsonResponse(['ok' => true]);
+        return $this->dataResponse(['ok' => true]);
     }
 
 }

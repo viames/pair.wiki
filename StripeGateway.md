@@ -232,7 +232,7 @@ return $gateway->webhookResponse(
 * [Checkout Sessions](https://docs.stripe.com/checkout/quickstart)
 * [Embedded Checkout](https://docs.stripe.com/checkout/embedded/quickstart)
 * [Customer Portal Sessions](https://docs.stripe.com/api/customer_portal/sessions/create)
-* [Webhook signature verification](https://docs.stripe.com/webhooks/signature)
+* [Webhook signature verification](https://docs.stripe.com/webhooks#verify-events)
 * [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
 
 See also: [API](API), [Integrations](Integrations), [AdapterRegistry](AdapterRegistry), [Options](Options).

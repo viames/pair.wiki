@@ -6,6 +6,9 @@
 
 Use this service for targeted or segmented push delivery from Pair backend processes.
 
+Install `guzzlehttp/guzzle` in the application and set `ONE_SIGNAL_APP_ID` and
+`ONE_SIGNAL_REST_API_KEY` in [the server environment](Configuration-file#onesignal).
+
 ## Main methods
 
 * `send(array $userUuids, string|array $title, string|array $message, array $data = [], array $options = []): ?stdClass`
@@ -41,7 +44,8 @@ $result = \Pair\Services\OneSignalNotification::send(
 
 ## Common pitfalls
 
-* Missing `ONE_SIGNAL_APP_ID` or `ONE_SIGNAL_REST_API_KEY` causes silent operational failures.
+* Pair logs missing credentials and API request failures. Sends can return
+  `null`, and cancellation can return `false`.
 * Avoid oversized payloads in `data`.
 
 See also: [PushDispatcher](PushDispatcher), [Notification](Notification), [PWA](PWA).

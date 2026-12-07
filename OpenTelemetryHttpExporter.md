@@ -57,6 +57,6 @@ The Pair correlation ID is converted into a stable trace id.
 ## OpenTelemetry references
 
 * [OTLP specification](https://opentelemetry.io/docs/specs/otlp/)
-* [OpenTelemetry tracing API](https://opentelemetry.io/docs/specs/otel/trace/api)
+* [OpenTelemetry tracing API](https://opentelemetry.io/docs/specs/otel/trace/api/)
 
 See also: [Observability](Observability), [SentryObservabilityAdapter](SentryObservabilityAdapter), [Configuration file](Configuration-file).

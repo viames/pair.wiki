@@ -8,6 +8,7 @@ Default assets:
 * `public/assets/PairSW.js`
 * `public/assets/PairRouter.js`
 * `public/assets/PairSkeleton.js`
+* `public/assets/pair-skeleton.css`
 * `public/assets/PairDevice.js`
 * `public/assets/PairPush.js`
 * `public/assets/PairPasskey.js`
@@ -26,7 +27,29 @@ Default assets:
 
 ## Frontend quick start
 
+Serve the worker over HTTPS or localhost. Keep `PairSW.js` with the Pair
+scripts it precaches. Serve `/assets/PairSW.js` with the response header
+`Service-Worker-Allowed: /` for the root deployment below. For an app
+mounted under `/my-app/`, use that prefix consistently in the worker URL,
+scope, response header, fallback and asset URLs. The built-in precache also
+requests the origin root, so make sure `/` returns a public response that can
+be cached. See [browser scope rules](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Service-Worker-Allowed).
+
+For Apache, enable `mod_headers` and use this inside the public assets
+directory or the corresponding server configuration:
+
+```apache
+<Files "PairSW.js">
+    Header set Service-Worker-Allowed "/"
+</Files>
+```
+
+Serve a public `/offline.html` for the fallback below. Include only the
+public files that the worker should precache. Use `data-pair-router-view` on
+the server-rendered container that PairRouter replaces.
+
 ```html
+<link rel="stylesheet" href="/assets/pair-skeleton.css">
 <script src="/assets/PairUI.js" defer></script>
 <script src="/assets/PairPWA.js" defer></script>
 <script src="/assets/PairRouter.js" defer></script>
@@ -45,6 +68,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     swOfflineFallback: '/offline.html',
     reloadOnControllerChange: true,
     serviceWorkerConfig: {
+      precache: ['/assets/pair-skeleton.css'],
       cache: {
         pageStrategy: 'network-first',
         apiStrategy: 'network-first',
@@ -54,7 +78,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   PairRouter.start({ viewSelector: '[data-pair-router-view]' });
-  PairSkeleton.autoBind({ withStyles: true });
 });
 </script>
 ```
@@ -319,6 +342,10 @@ Router events:
 * `pair:router:error`
 
 ## PairSkeleton methods
+
+Use [the scoped skeleton markup and lifecycle](PairUI.js#skeletons-for-an-area)
+for new regions. The page-wide helpers below support existing
+`data-skeleton` widgets and PairRouter integrations.
 
 ### `PairSkeleton.autoBind(options)`
 

@@ -36,8 +36,7 @@ $spec = new \Pair\Api\OpenApi\SpecGenerator('My API', '1.0.0');
 ### Output
 
 * `build(): array`
-* `toJson(bool $pretty = true): string`
-* `toYaml(): string`
+* `toJson(int $options = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES): string`
 
 ## Implementation example
 
@@ -52,10 +51,10 @@ $spec->addLicense('MIT', 'https://opensource.org/licenses/MIT');
 $spec->addSecurityScheme('bearerAuth', 'http', ['scheme' => 'bearer']);
 
 // from CrudController instance
-$spec->addCrudResources($apiController, '/api');
+$spec->addCrudResources($apiController, '/api/v1');
 
 // standard Pair mobile auth contract
-$spec->addMobileAuthPaths('/api');
+$spec->addMobileAuthPaths('/api/v1');
 
 // reusable custom component schema
 $spec->addSchema('OrderSummary', [
@@ -67,8 +66,8 @@ $spec->addSchema('OrderSummary', [
 ]);
 
 // custom endpoint
-$spec->addPath('/api/auth/login', 'post', [
-    'summary' => 'Login',
+$spec->addPath('/api/v1/orders/summary', 'get', [
+    'summary' => 'Read the order summary',
     'responses' => [
         '200' => ['description' => 'Success'],
         '401' => ['description' => 'Unauthorized'],
@@ -81,7 +80,7 @@ $json = $spec->toJson();
 ## Notes
 
 * CRUD paths are auto-generated per registered slug.
-* `addMobileAuthPaths()` adds `/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/me`, and `/auth/logout` plus reusable schemas and `bearerAuth`.
+* `addMobileAuthPaths()` adds the [mobile session and passkey endpoints](Mobile-auth-app-setup#3-expose-the-standard-api-module), their schemas and `bearerAuth`.
 * `addSchema()` registers reusable component schemas that are merged with generated CRUD schemas.
 * Components include schemas from `SchemaGenerator`, which caches generated schema metadata per generator instance.
 * CRUD resource config is consumed through `CrudResourceConfig`, so OpenAPI defaults match runtime CRUD defaults.
@@ -108,9 +107,10 @@ $spec->addSecurityScheme('bearerAuth', 'http', [
 ### Export to JSON and YAML
 
 ```php
-file_put_contents(APPLICATION_PATH . '/public/openapi.json', $spec->toJson(true));
-file_put_contents(APPLICATION_PATH . '/public/openapi.yaml', $spec->toYaml());
+file_put_contents(APPLICATION_PATH . '/public/openapi.json', $spec->toJson());
 ```
+
+For YAML, pass `$spec->build()` to your application's YAML serializer.
 
 ## Common pitfalls
 

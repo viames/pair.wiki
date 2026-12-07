@@ -227,9 +227,9 @@ Pair does not generate embeddings inside `MeilisearchClient`. If the project use
 
 ## Meilisearch references
 
-* [Search API](https://www.meilisearch.com/docs/reference/api/search)
+* [Search API](https://www.meilisearch.com/docs/reference/api/search/search-with-post)
 * [Add or replace documents](https://www.meilisearch.com/docs/reference/api/documents/add-or-replace-documents)
-* [Filtering, sorting, and faceting](https://www.meilisearch.com/docs/reference/features/filtering)
-* [AI-powered search](https://www.meilisearch.com/docs/learn/experimental/vector_search)
+* [Filtering, sorting, and faceting](https://www.meilisearch.com/docs/capabilities/filtering_sorting_faceting/overview)
+* [AI-powered search](https://www.meilisearch.com/docs/capabilities/hybrid_search/overview)
 
 See also: [Integrations](Integrations), [Configuration file](Configuration-file), [Env](Env), [API](API), [CrudController](CrudController), [OpenAIClient](OpenAIClient).

@@ -30,6 +30,8 @@ Returns SW URL with optional query keys:
 
 ## Example
 
+Use the worker URL and server header from the [PWA quick start](PWA#frontend-quick-start).
+
 ```php
 use Pair\Helpers\PwaConfig;
 

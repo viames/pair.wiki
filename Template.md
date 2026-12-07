@@ -6,12 +6,11 @@
 
 * `getDefault(): ?Template`
 * `getByName(string $name): ?Template`
-* `getPath()`
+* `getPath(): string`
 * `getPackageBaseFolder(): string`
 * `getStyleFile(string $styleName): string`
 * `getInstallablePackage(): InstallablePackage`
 * `packageRecordExists(string $name): bool`
-* `setBase(string $templateName): void`
 * `storeFromPackageManifest(SimpleXMLElement $options): bool`
 
 Lifecycle hook:
@@ -22,15 +21,9 @@ Lifecycle hook:
 
 ```php
 $template = \Pair\Models\Template::getDefault();
-$styleFile = $template->getStyleFile('default');
-
-\Pair\Html\TemplateRenderer::parse($styleFile);
-```
-
-Switch base template for derived template:
-
-```php
-$template->setBase('default');
+if ($template !== null) {
+    \Pair\Html\TemplateRenderer::parse($template->getStyleFile('default'));
+}
 ```
 
 See also: [TemplateRenderer](TemplateRenderer), [InstallablePackage](InstallablePackage), [Application](Application).

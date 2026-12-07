@@ -51,7 +51,7 @@ The `Logger::LEVEL_NAMES` constant maps numeric levels to their string names.
 
 ### Always: LogBar event
 
-Every call ends up in LogBar:
+When the logger and LogBar are enabled for the request, messages use these categories:
 
 - `debug`, `info`, `notice` → `LogBar::event(..., 'notice')`
 - `warning` → `LogBar::event(..., 'warning')`
@@ -103,6 +103,7 @@ The database row includes the rendered message and sanitized context, plus relea
 
 Additionally:
 
+- `PAIR_LOGGER_DEBUG_ENABLED` enables `Logger::debug()`. It defaults to off.
 - `APP_DEBUG` controls handler behavior (see `errorHandler()`).
 - `SENTRY_DSN` enables forwarding errors to Sentry (when SDK functions exist).
 - `TELEGRAM_BOT_TOKEN` remains supported as a legacy fallback for logger notifications.

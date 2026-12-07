@@ -4,6 +4,8 @@ This page documents the reusable native iOS stack for apps that talk to Pair API
 
 The Android counterpart is [Mobile Android stack](Mobile-Android-stack).
 
+The [versioned iOS guide](https://github.com/viames/pair/blob/main/docs/MOBILE_IOS_STACK.md) is maintained with the library source.
+
 ## Boundaries
 
 Pair provides:
@@ -45,117 +47,13 @@ Main components:
 
 ## Minimum API contract
 
-Pair v4 ships a default mobile auth action in `Pair\Api\ApiController`. Applications that expose the standard API module can use:
-
-* `POST /api/v1/auth/login`
-* `POST /api/v1/auth/register`
-* `POST /api/v1/auth/refresh`
-* `GET /api/v1/auth/me`
-* `POST /api/v1/auth/logout`
-* `POST /api/v1/auth/passkey/options`
-* `POST /api/v1/auth/passkey/verify`
-* `GET /api/v1/auth/passkeys`
-* `POST /api/v1/auth/passkeys/options`
-* `POST /api/v1/auth/passkeys/verify`
-* `DELETE /api/v1/auth/passkeys/{id}`
-
-Auth endpoints use JSON and respond with a `data` envelope.
-
-Login:
-
-```http
-POST /api/v1/auth/login
-```
-
-```json
-{
-  "email": "mario@example.test",
-  "password": "password",
-  "remember_me": true
-}
-```
-
-Registration:
-
-```http
-POST /api/v1/auth/register
-```
-
-```json
-{
-  "name": "Mario Rossi",
-  "email": "mario@example.test",
-  "password": "password",
-  "privacy_accepted": true,
-  "remember_me": true
-}
-```
-
-Response:
-
-```json
-{
-  "data": {
-    "user": {
-      "id": 1,
-      "email": "mario@example.test",
-      "name": "Mario Rossi"
-    },
-    "access_token": "short-lived-access-token",
-    "refresh_token": "persistent-refresh-token",
-    "expires_in": 900
-  }
-}
-```
-
-`expires_at` may be returned instead of `expires_in`. The refresh token is optional in the model, but short-lived access-token deployments should return one so the app can refresh without sending the user back to login. Backends may rotate the refresh token; apps must persist the refreshed snapshot only after the refresh response succeeds.
-
-Refresh:
-
-```http
-POST /api/v1/auth/refresh
-```
-
-```json
-{
-  "refresh_token": "persistent-refresh-token"
-}
-```
-
-The response has the same token payload as login and may contain a rotated `refresh_token`.
-
-`PairAuthService.refresh(refreshToken:)` calls the standard refresh endpoint. `PairAuthSessionManager` still receives a `refresh` closure so the host app can update the shared API client, preserve app context, and adapt custom endpoint paths when needed.
-
-Logout:
-
-```http
-POST /api/v1/auth/logout
-```
-
-```json
-{
-  "refresh_token": "persistent-refresh-token"
-}
-```
-
-The refresh token is optional on logout. Sending it lets the backend revoke the persisted token row even when the current access token is no longer useful.
+Use the [shared mobile API setup](Mobile-auth-app-setup#3-expose-the-standard-api-module)
+and the [request and response examples](https://github.com/viames/pair/blob/main/docs/MOBILE_AUTH_APP_SETUP.md#6-wire-the-native-client).
 
 ## Backend storage
 
-Pair v4 stores mobile bearer sessions in `api_tokens`. Apply the Pair auth migrations, including `migrations/20260510_api_tokens.sql` and `migrations/20260510_api_tokens_device_metadata.sql`, before enabling the default mobile auth endpoints in an application.
-
-The table stores only SHA-256 token hashes. Access tokens are short lived and refresh tokens are optional but rotated atomically by [`ApiToken::refresh()`](ApiToken). Concurrent refresh calls using the same old refresh token result in one successful rotation; later calls fail because the old hash no longer matches. Applications can also persist a safe `device_hash` and `password_version_hash` for device-scoped logout and password-change invalidation without storing raw credentials.
-
-Token lifetimes are configured with:
-
-```ini
-PAIR_MOBILE_ACCESS_TOKEN_LIFETIME=900
-PAIR_MOBILE_REFRESH_TOKEN_LIFETIME=2592000
-```
-
-Applications can override `mobileAuthUserSnapshot()`, `mobileAuthContext()`, and `mobileAuthRegisterUser()` in their API controller. The default registration hook returns `NOT_IMPLEMENTED` so each product owns its signup validation and consent requirements.
-
-See [Mobile auth app setup](Mobile-auth-app-setup) for the end-to-end application guide, including migration, registration override, OpenAPI publishing, and administrative revocation recommendations.
+Use the [token migration and configuration guide](Mobile-auth-app-setup#1-apply-the-token-migration)
+for the storage and lifecycle of mobile sessions.
 
 ## Session and device transfer
 
@@ -198,55 +96,9 @@ The app target must declare `webcredentials:example.test` in Associated Domains.
 
 ## iOS example
 
-```swift
-import PairMobileKit
-
-struct AppUser: Codable, Sendable {
-    let id: Int
-    let email: String
-    let name: String
-}
-
-let client = PairAPIClient(
-    apiBaseURL: URL(string: "https://example.test/api/v1")!
-)
-let auth = PairAuthService<AppUser>(client: client)
-
-let session = try await auth.login(
-    email: "mario@example.test",
-    password: "password"
-)
-
-let store = PairKeychainStore<PairStoredAuthSession<AppUser, String>>(
-    service: "it.example.app"
-)
-let manager = PairAuthSessionManager(store: store)
-await manager.save(PairStoredAuthSession(session: session, context: "crotone"))
-
-let bootstrap = await manager.bootstrap { saved in
-    client.setBearerToken(saved.accessToken)
-    let response: PairCurrentUserResponse<AppUser> = try await auth.currentAuthentication()
-
-    return PairStoredAuthSession(
-        user: response.user,
-        accessToken: saved.accessToken,
-        refreshToken: saved.refreshToken,
-        expiresAt: saved.expiresAt,
-        context: saved.context
-    )
-} refresh: { expired in
-    guard let refreshToken = expired.refreshToken else {
-        throw PairAPIError.server(statusCode: 401, payload: nil)
-    }
-
-    let refreshed = try await auth.refresh(refreshToken: refreshToken)
-
-    return PairStoredAuthSession(
-        session: refreshed,
-        context: expired.context
-    )
-}
-```
+Follow the [complete integration example](https://github.com/viames/pair/blob/main/docs/MOBILE_IOS_STACK.md#ios-example) for client setup and
+session handling. See the [package README](https://github.com/viames/pair/tree/main/mobile/ios/PairMobileKit)
+for the library's quick start.
 
 ## Adoption rules
 

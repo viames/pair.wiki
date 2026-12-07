@@ -54,6 +54,6 @@ Using `AdapterKeys::OBSERVABILITY` also activates the [`Observability`](Observab
 ## Sentry references
 
 * [Sentry PHP options](https://docs.sentry.io/platforms/php/configuration/options/)
-* [Sentry envelopes](https://develop.sentry.dev/sdk/envelopes/)
+* [Sentry envelopes](https://develop.sentry.dev/sdk/foundations/envelopes/)
 
 See also: [Observability](Observability), [ObservabilityEvent](ObservabilityEvent), [OpenTelemetryHttpExporter](OpenTelemetryHttpExporter), [Configuration file](Configuration-file).

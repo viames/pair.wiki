@@ -150,9 +150,9 @@ Prefer logging operational metadata only:
 
 ## Gemini References
 
-* [Text generation](https://ai.google.dev/gemini-api/docs/text-generation)
-* [Embeddings](https://ai.google.dev/gemini-api/docs/embeddings)
-* [Models](https://ai.google.dev/gemini-api/docs/models)
-* [OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai)
+* [Text generation](https://aistudio.google.com/docs/text-generation)
+* [Embeddings](https://aistudio.google.com/docs/embeddings)
+* [Models](https://aistudio.google.com/docs/models)
+* [OpenAI compatibility](https://aistudio.google.com/docs/openai)
 
 See also: [API](API), [Integrations](Integrations), [AdapterRegistry](AdapterRegistry), [JsonResponse](JsonResponse), [OpenAIClient](OpenAIClient), [ClaudeClient](ClaudeClient).

@@ -65,7 +65,9 @@ $id = Router::get(0);
 $status = Router::get('status'); // from query string
 ```
 
-`Router::get()` and `$router->getParam()` are equivalent accessors.
+`Router::get()` and `$router->getParam()` are equivalent accessors. Query string
+inputs such as `status[]=open` can return arrays. Check that the result has
+the expected shape before using it as a string.
 
 You can also read through magic properties:
 
@@ -351,8 +353,8 @@ These methods are used less often in day-to-day module code, but they matter whe
 
 Read route context:
 
-* `Router::get(int|string $paramIdx, bool $decode = false): ?string`
-* `getParam(int|string $paramIdx, bool $decode = false): ?string`
+* `Router::get(int|string $paramIdx, bool $decode = false): string|array|null`
+* `getParam(int|string $paramIdx, bool $decode = false): string|array|null`
 * `getAction(): ?string`
 * `getPage(): int`
 * `sendLog(): bool`

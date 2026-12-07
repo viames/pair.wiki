@@ -40,15 +40,16 @@ LogBar chrome is delegated through [UiTheme](UiTheme). Custom renderers can impl
 
 ## SQL safety
 
-LogBar is a local debug tool, not a production data export channel.
-
-By default, SQL query previews are normalized and do not render bound values:
+Set `PAIR_LOGBAR_SHOW_SQL_VALUES=false` to show normalized SQL previews with
+placeholders:
 
 ```sql
 SELECT * FROM sessions WHERE id = ? LIMIT ?
 ```
 
-Set `PAIR_LOGBAR_SHOW_SQL_VALUES=true` only for a controlled local debugging session. Even with that opt-in enabled, values are masked when parameter names or nearby column names suggest sensitive data such as tokens, secrets, passwords, authorization headers, cookies, sessions, SIDs, emails, keys, or hashes.
+Pair defaults to displaying SQL values when LogBar is active. Masking uses
+recognizable parameter and column names such as tokens, passwords, emails and
+keys. Use placeholders when query previews could contain application data.
 
 Pair does not add raw SQL parameters to `db.query` observability spans.
 
@@ -61,11 +62,15 @@ Defaults:
 * `PAIR_LOGBAR_QUERY_BUDGET=30`
 * `PAIR_LOGBAR_DUPLICATE_QUERY_BUDGET=3`
 * `PAIR_LOGBAR_MAX_EVENTS=500`
-* `PAIR_LOGBAR_SHOW_SQL_VALUES=false`
+* `PAIR_LOGBAR_SHOW_SQL_VALUES=true`
 * `PAIR_LOGBAR_CSS_PATH=`
 * `PAIR_LOGBAR_JS_PATH=`
 
 `PAIR_LOGBAR_CSS_PATH` and `PAIR_LOGBAR_JS_PATH` are optional public asset path overrides for projects that copy Pair assets into a custom directory.
+
+`PAIR_LOGBAR_ENABLED` defaults to off in production and on elsewhere. CLI
+requests skip collection. Display also depends on the request context,
+application options and user permissions.
 
 ## Implementation examples
 
@@ -84,7 +89,6 @@ echo \Pair\Helpers\LogBar::getInstance()->render();
 ## Notes
 
 * DB layer automatically writes safe query events to LogBar.
-* Visibility depends on user permissions and options.
-* AJAX LogBar output remains a compact event list for compatibility and follows the same SQL value hiding defaults.
+* AJAX LogBar output uses a compact event list and the same SQL value settings.
 
 See also: [Database](Database), [Logger](Logger), [Application](Application), [UiTheme](UiTheme), [UiLogBarRenderer](UiLogBarRenderer), [Observability](Observability), [Configuration-file](Configuration-file).

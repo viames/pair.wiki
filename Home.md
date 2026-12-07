@@ -2,7 +2,7 @@
 
 Pair is a compact PHP framework for server-rendered applications. It combines a classic MVC flow, an ActiveRecord-oriented ORM, API tooling, and lightweight frontend utilities without forcing a heavy build chain.
 
-The current stable release is [Pair 4.4.7](https://github.com/viames/pair/releases/tag/4.4.7).
+The current stable release is [Pair 4.4.8](https://github.com/viames/pair/releases/tag/4.4.8).
 This wiki tracks Pair v4 on the default `main` branch; unreleased changes may appear before the next tag.
 Pair v4 is the current stable line; the `v3` branch and `3.x` tags remain available for applications on the previous maintenance line.
 
@@ -19,10 +19,10 @@ The default database driver requires MySQL 8.0 or later. Pair 4.1.12 adds
 MySQL 26.10/`utf8mb4` coverage documented in [Database](Database#mysql-compatibility-and-unicode);
 compare that page with the release installed in your application.
 
-Install Pair 4.4.7 or a later compatible Pair 4 release:
+Install Pair 4.4.8 or a later compatible Pair 4 release:
 
 ```sh
-composer require "viames/pair:^4.4.7"
+composer require "viames/pair:^4.4.8"
 ```
 
 For a ready-to-run application, use the [starter project](https://github.com/viames/pair_boilerplate).
@@ -98,6 +98,12 @@ Read [Mobile auth app setup](Mobile-auth-app-setup), [Mobile iOS stack](Mobile-i
 
 Start from [Integrations](Integrations) for optional SDK requirements and adapter registration, then use the relevant service reference below.
 
+### 7) Progressive enhancement
+
+Start with [PairUI](PairUI.js), then add [scoped loading](PairUI.js#skeletons-for-an-area),
+[PairMotion](PairMotion.js) or the [PWA helpers](PWA) when the application needs them.
+Pair 4.4.8 also includes [PairNavigation](PairNavigation.js).
+
 ## Navigation tree
 
 * Pair framework
@@ -118,4 +124,4 @@ Start from [Integrations](Integrations) for optional SDK requirements and adapte
 
 * When a page is about a class, prefer it for method-by-method reference.
 * When a page is about a feature area or hub such as [API](API) or [Integrations](Integrations), expect overview material, architecture notes, recipes, and cross-links rather than a full method inventory.
-* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag. [Pair 4.4.7 source](https://github.com/viames/pair/tree/4.4.7/src) is the current stable baseline. This wiki follows `main`.
+* Use `composer show viames/pair` to identify the version installed in an application. Compare its source with the matching Git tag. [Pair 4.4.8 source](https://github.com/viames/pair/tree/4.4.8/src) is the current stable baseline. This wiki follows `main`.
