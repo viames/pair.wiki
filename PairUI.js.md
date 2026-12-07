@@ -578,6 +578,56 @@ and emits:
 * `pair:region:replaced` after a successful replacement
 * `pair:region:error` after a non-aborted refresh error
 
+#### Skeletons for an area
+
+Load `PairSkeleton.js` and `pair-skeleton.css` from Pair's assets. Mark the area
+and its replaceable content. The same markup works with a normal GET form and
+with a region refreshed by PairUI.
+
+```html
+<section data-pair-skeleton data-pair-region="orders" data-pair-source="/orders">
+  <form method="get" action="/orders" data-pair-skeleton-trigger>
+    <label>Order <input type="search" name="q"></label>
+    <button>Search</button>
+  </form>
+  <p role="status" data-pair-skeleton-status="Updating orders…"></p>
+  <div data-pair-skeleton-results>
+    <div data-pair-skeleton-content><!-- render the actual results here --></div>
+    <div data-pair-skeleton-placeholder hidden aria-hidden="true">
+      <div class="pair-skeleton__row">
+        <span class="pair-skeleton__line"></span>
+      </div>
+    </div>
+  </div>
+</section>
+```
+
+By default the status appears immediately and the placeholder appears after
+150 ms. Use `data-pair-skeleton-delay="0"` for known slow views, or
+`data-pair-skeleton-media="(max-width: 767.98px)"` to opt in on small screens.
+Style the shapes with your theme's colors and spacing through the
+`--pair-skeleton-*` CSS properties, or supply your own decorative markup. Put
+the status outside the busy results so it can be announced without moving focus.
+Keep controls you want to use during loading outside the declared content.
+
+An opted-in same-tab form or link keeps its normal browser behavior. For a
+navigation started in app code, call
+`PairSkeleton.begin(area, {navigation: true})` just before assigning the URL.
+An interrupted navigation releases the busy state after 30 seconds. Returning
+from the browser's page cache releases it immediately.
+
+`PairUI.region.refresh('orders')` starts and settles the nearest opted-in area
+automatically. Give independently refreshed regions their own areas. If a
+request fails, PairUI restores the previous content and still emits
+`pair:region:error` for the application to report. Use the same region and
+skeleton markup when the server returns a replacement for the whole area.
+
+For a first visit with expensive data, return the surrounding page first and
+explicitly request its independently renderable region after it loads. Provide
+a normal full-page route for navigation without JavaScript. If the server
+waits for the data before sending any HTML, the browser has no skeleton to show
+while it waits.
+
 Progressive form submission is also opt-in:
 
 ```html
