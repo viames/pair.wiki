@@ -2,6 +2,8 @@
 
 PairMotion is an optional browser library for animating values, selection, progress, ranked lists, disclosures, page entrances, chart reveals, and progressive regions. Pair includes it as static assets from 4.2.0. Page entrances and chart reveals are available from 4.3.0. Pair 4.4.0 adds configurable page tempo, chart updates, list exits, related-element transitions, action confirmation, and selection arrival accents. Pair 4.4.1 adds staged card contents, lift and flip entrances, and a settling motion for the sliding selection background. Pair 4.4.5 adds interactive control presets, progressive writing, card coloring, spatial page entrances and chart reveals. PairMotion also runs on plain HTML pages, without a build step or runtime dependencies.
 
+Pair 4.4.9 adds declarative controls, region updates and the [standalone animation catalog](https://viames.github.io/pair/docs/examples/pair-motion-recipes.html).
+
 ## Install
 
 In a Pair application, the standard asset copy step copies both files from the installed package:
@@ -18,6 +20,33 @@ Outside Pair, copy `assets/PairMotion.js` and `assets/pair-motion.css` to the di
 ```
 
 The same API is available as `window.PairMotion` and `window.Pair.Motion`. Use the source and documentation that match the Pair version installed in the application. Try the [operations dashboard](https://viames.github.io/pair/docs/examples/pair-motion-dashboard.html) for a complete example, or open the [individual component examples](https://viames.github.io/pair/docs/examples/pair-motion.html). The source is in the repository under `docs/examples`.
+
+## Update a card from data
+
+With a build containing `PairMotion.update`, load the two assets above, render the initial values in HTML and name the fields that should react to new data.
+
+```html
+<section id="orders">
+  <strong data-pair-motion-counter="fulfilled">64</strong>
+  <div data-pair-motion-progress="fulfilled"><progress max="100" value="64" aria-label="Weekly target"></progress></div>
+  <p data-pair-motion-label="delivery">Ships tomorrow</p>
+</section>
+```
+
+```js
+PairMotion.update(document.getElementById('orders'), { fulfilled: 82, delivery: 'Ships today' });
+```
+
+Call this after selecting a product variant, receiving a response or changing a period. The method looks inside the supplied container. Omitted keys and unchanged values keep their current presentation. Multiple components can share a key. The semantic value changes immediately, including with reduced motion.
+
+| Attribute | Markup and value | Effect |
+| --- | --- | --- |
+| `data-pair-motion-counter="key"` | Plain text or the existing counter markup. Supply a finite number or formatted string. | Changed digits roll. |
+| `data-pair-motion-progress="key"` | Wrapper around a direct native `progress` child with the desired maximum. Supply a finite number or `null` for indeterminate progress. | The fill follows the native value. |
+| `data-pair-motion-label="key"` | A dedicated text-only element. Supply a string or finite number. | Changed text fades into place. |
+| `data-pair-motion-series="key"` | An SVG `polyline` inside a sized `viewBox`. Supply an array of finite numbers. | Fits the series and traces the new line. An empty array clears it. Set `data-pair-motion-max` on the line for a common upper bound across periods (larger values extend it). Include a text equivalent in the SVG or nearby. |
+
+Try the [reusable patterns](https://viames.github.io/pair/docs/examples/pair-motion-recipes.html) for a weekly KPI and a product variant selector. Each example exposes the working HTML and JavaScript. For Chart.js canvases, use the chart integration below.
 
 ## Buttons, switches, dialogs and notifications
 
@@ -229,7 +258,7 @@ Use `data-pair-motion-selection="vertical"` to stack the choices. For existing t
 ```
 
 ```js
-PairMotion.progress.set(document.getElementById('production'), 80, 100);
+PairMotion.progress.set('#production', 80, 100);
 ```
 
 The native progress value is updated immediately. A decorative fill moves from the current proportion to the new one in 180 ms. Pass a finite number for the value and, if supplied, a positive finite maximum. Pass `null` for an indeterminate state. Update any visible text around the bar with the exact source amount, especially when it exceeds the maximum and the native fill is full.
@@ -294,13 +323,10 @@ Use `PairMotion.disclosure.set(details, true)` or `false` for programmatic chang
 ```
 
 ```js
-const report = document.getElementById('report');
-PairMotion.region.replace(report, () => {
-  report.firstElementChild.textContent = '12 orders processed.';
-});
+PairMotion.region.replace('#report', '12 orders processed.');
 ```
 
-Keep the region wrapper in the document and give it one direct content wrapper. PairMotion runs the render callback synchronously and returns its result. The incoming content fades in while the region moves from its visible height to its natural height over 180 ms. A second update starts from the height already on screen. Use `--pair-motion-region-min-block-size` to reserve a common amount of space across states and keep adjacent controls fixed when both states fit. Give an empty initial region a minimum size if it should animate on the first update.
+Keep the region wrapper in the document and give it one direct content wrapper. A string updates a text-only content wrapper via `textContent`. An unchanged string preserves any running effect. Pass a rendering callback for structured content. PairMotion runs the render callback synchronously and returns its result. The incoming content fades in while the region moves from its visible height to its natural height over 180 ms. A second update starts from the height already on screen. Use `--pair-motion-region-min-block-size` to reserve a common amount of space across states and keep adjacent controls fixed when both states fit. Give an empty initial region a minimum size if it should animate on the first update.
 
 Fetch, validate and resolve competing responses before calling this helper. The callback owns the DOM change and any focus or busy state associated with it. When motion ends, the region uses its normal layout again.
 
@@ -548,3 +574,33 @@ A factor of `2` doubles the duration and plays at half speed. The speed slider i
 ## Accessibility and fallback
 
 With `prefers-reduced-motion: reduce`, the result is shown immediately. Active effects settle if the preference switches while they run. The indicator, progress fill and chevron use CSS transitions that respect this preference. Absent animation support, the helpers still apply their semantic updates. Initial values come from the HTML. Screen readers can read the true value and controls retain their native operation.
+
+## Portable controls and one-line calls
+
+The **Use in your site** section on each example shows the public call next to a working example and its minimal HTML. In the Travel ticket example, **Issue** and **Retract** operate the displayed ticket. The complete scene source is available separately.
+
+Load the matching library and stylesheet once. The opt-in script attribute connects native controls after the markup is available.
+
+```html
+<link rel="stylesheet" href="/assets/pair-motion.css">
+<script defer data-pair-motion-auto src="/assets/PairMotion.js"></script>
+```
+
+| Use | Markup | Application call |
+| --- | --- | --- |
+| Issue or retract a receipt | Button with `aria-controls` referencing a `data-pair-motion-panel="ticket"` sleeve. Inside it, wrap the receipt in one clipping element. Start the sleeve with `inert` when closed. Mark an optional seal with `data-pair-motion-stamp`. | `PairMotion.panel.set('#issue', true)` or `PairMotion.panel.set('#issue', false)` |
+| Open a bottom sheet | Reference a native `dialog[data-pair-motion-dialog="sheet"]` from the button. Put `data-pair-motion-grip` on its drag handle and provide a native close button. | `PairMotion.panel.set('#details', true)` |
+| Show a notification | Reference a `data-pair-motion-notification` element, initially `hidden inert`. | `PairMotion.panel.set('#notify', true)` |
+| Expand and return along the same curve | Mark the panel with `data-pair-motion-panel="plot"`, its SVG with `data-pair-motion-plot`, and the series group with `data-pair-motion-curve`. An optional `data-pair-motion-detail` wraps a single child and starts inert in the overview. | `PairMotion.panel.set('#expand', true)` |
+| Follow a delivery or job along a route | Mark an SVG path with `data-pair-motion-line` and the marker group with `data-pair-motion-marker`. | `PairMotion.route.set('#route', 0.75)` |
+| Reorder a queue | Mark every direct row with a unique `data-pair-motion-key` and supply the complete new order. Missing, unknown and duplicate keys leave the list untouched. | `PairMotion.layout.order('#queue', [2, 1])` |
+| Move rows between containers | Supply the existing nodes that may move and a synchronous DOM change. | `PairMotion.layout.move(rows, () => queue.append(order))` |
+| Native selection, disclosure and buttons | Use the selection/disclosure markup in this guide, or add `data-pair-motion-press="elastic"` to a button. | `PairMotion.mount('#filters')` |
+
+For automatic button activation, add `data-pair-motion-toggle` and `type="button"` to the controlling button. The framework updates `aria-expanded` on ticket, plot and notification controls. A non-dialog panel emits a bubbling `pairmotion:toggle` event with `event.detail.open` when its state changes. Native dialogs keep their own focus, Escape and close events.
+
+Call `PairMotion.mount(fragment)` after inserting markup and `PairMotion.unmount(fragment)` before removing a fragment permanently. Mounting the same controls twice is safe. A native range with `data-pair-motion-scrub` and `aria-controls="route"` maps its min/max to the entire SVG route. For custom drag visuals, `PairMotion.gesture.pull(handle, { axis, start, move, end })` captures the primary pointer. The default axis is vertical. Return false from `start(event)` to ignore the gesture. `move(delta)` receives pixels, and `end(delta, cancelled)` runs after release. Use the returned handle's `cancel()` to drop capture silently or `destroy()` to release the listeners as well. Choose an appropriate CSS `touch-action` on custom handles.
+
+For tickets, set `--pair-motion-paper-travel` and `--pair-motion-stamp-delay`. For plots, set `--pair-motion-plot-zoom` to the full horizontal extent divided by the overview extent. The default is 3. Optional `--pair-motion-plot-width`, `--pair-motion-plot-height` and `--pair-motion-plot-detail-height` control the two layouts. These presets respect reduced motion. DOM methods accept an element or a CSS selector. A selector resolves to the first match in the current document. Pass a node when addressing a shadow root or another document. For a transfer, `layout.move` accepts an iterable of nodes or a selector matching all participating nodes. Both the marker and path in `path.track`, both elements in `page.ready`, and the optional status element in `effect.confirm` accept selectors. The Chart.js helpers take a chart instance, options or a chart configuration.
+
+The [complete JavaScript API index](https://viames.github.io/pair/docs/examples/pair-motion-recipes.html#api) shows a one-line example for each public operation, including capture, synchronization and cleanup. The same catalog includes runnable examples and CSS-only entrances and switches.
