@@ -8,6 +8,7 @@
 * [ActiveRecord](ActiveRecord) and [queries](Query)
 * [Forms](Form) and [validation](FormValidationPreset)
 * [PairUI.js](PairUI.js), [PairMotion.js](PairMotion.js) and [HTML fragments](FragmentResponse)
+* [Camera and code scanning](PairCodeScanner.js)
 * [Loading skeletons](PairUI.js#skeletons-for-an-area) and [PairNavigation.js](PairNavigation.js) (development)
 
 **APIs and authentication**

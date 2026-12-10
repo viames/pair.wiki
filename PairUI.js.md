@@ -609,7 +609,7 @@ to register both assets together.
 | `data-pair-skeleton` | Owns one independently updated area and its loading lifecycle. |
 | `data-pair-skeleton-results` | Receives `aria-busy` for the duration of the request. |
 | `data-pair-skeleton-content` | Marks each piece of stale content to hide while its placeholder is visible. |
-| `data-pair-skeleton-placeholder` | Marks one structural substitute for the results. Render it with `hidden aria-hidden="true"` and no interactive controls. |
+| `data-pair-skeleton-placeholder` | Marks a structural substitute for the results. Render placeholders with `hidden aria-hidden="true"` and no interactive controls. An area can have multiple placeholders with different responsive visibility. |
 | `data-pair-skeleton-status` | Holds the localized loading message. Put this initially empty `role="status"` outside the busy results. |
 | `data-pair-skeleton-trigger` | Opts a same-tab link, a form, or a container of forms into loading during native navigation. PairUI refreshes need no trigger. |
 
