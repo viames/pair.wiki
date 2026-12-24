@@ -13,6 +13,8 @@ Provider selection is controlled by `PAIR_HUMAN_CHALLENGE_PROVIDER`:
 * `recaptcha` or `captcha` forces Google reCAPTCHA
 * `none`, `off`, `false`, or `disabled` disables rendering and validation
 
+Disabled mode creates no provider clients. Explicit selection creates only the chosen client. Auto mode reads both configurations at construction time and preserves Turnstile priority. Even a single configured key selects that provider, so incomplete credentials cannot silently bypass validation.
+
 Turnstile uses:
 
 * `CLOUDFLARE_TURNSTILE_SITE_KEY`

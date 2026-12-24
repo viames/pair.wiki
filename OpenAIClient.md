@@ -130,7 +130,7 @@ $vectors = $client->embedTexts([
 ]);
 ```
 
-`embedTexts()` returns vectors sorted by the API result index, so the result order matches the input order.
+`embedTexts()` returns vectors sorted by the API result index, so the result order matches the input order. It requires one non-empty numeric vector per input. If every result omits the index, Pair keeps response order. Missing rows, mixed indexing, duplicate or out-of-range indices and malformed vectors raise `PairException`.
 
 ## Realtime Client Secrets
 

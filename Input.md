@@ -34,12 +34,12 @@ $input->bool('featured'); // true
 $input->header('Content-Type'); // application/json
 ```
 
-Merged accessors read from `query + body`, with body values taking precedence.
+Merged accessors read from `query + body`, with body values taking precedence. Numeric field keys retain their original positions. For example, a form field named `7` overrides the query parameter named `7`.
 
 ## From globals
 
 `Input::fromGlobals()` reads `$_SERVER`, `$_GET`, and `$_POST`.
-When there is no `$_POST` payload and the request advertises `application/json`, it parses the raw JSON body into the body array.
+When there is no `$_POST` payload and the request advertises `application/json`, it parses the raw JSON body into the body array. The media type is case-insensitive and accepts valid parameters such as `charset=UTF-8`. A malformed header, `application/jsonp` or a different media type with `application/json` inside a parameter leaves the raw body unparsed.
 
 ```php
 use Pair\Http\Input;

@@ -469,7 +469,7 @@ $button = (new \Pair\Html\FormControls\Button('save'))
 
 ## Notes and caveats
 
-* `class('a b')` is treated as one class string; use `class(['a', 'b'])` when you want two separate classes.
+* `class('a b')` and `class(['a', 'b'])` add the same two CSS classes. Repeated names keep their first position. Distinct names such as `01` and `1` are preserved.
 * `title(...)` is accepted by the current implementation on every control, even though an internal unsupported list exists.
 * `value(...)` stores a string in the base class; format dates explicitly before passing them in.
 * `Toggle` overrides `value(...)` and accepts only booleans because its PHP API represents checked state, while the rendered checkbox value remains `"1"`.

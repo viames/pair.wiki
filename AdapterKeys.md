@@ -12,7 +12,11 @@
 | `PAYMENTS` | `payments` |
 | `NOTIFICATIONS` | `notifications` |
 | `AI` | `ai` |
+| `EMBEDDINGS` | `ai.embeddings` |
+| `STORAGE` | `storage` |
 | `UI` | `ui` |
+
+See the [shared service contracts](Integrations#shared-service-contracts) for the corresponding interfaces and implementations.
 
 ## Registration
 

@@ -76,6 +76,8 @@ CDN loaders:
 
 ## Important notes
 
+* `padding(8)->padding(['right' => 0])` keeps 8 on the other three sides. Another integer resets all sides.
+* `rangeLabels()` orders the two endpoints chronologically, includes the earlier endpoint and excludes the later one.
 * `decimation(...)` is allowed only for `line` charts and validates algorithm/samples/threshold.
 * `rangeLabels(...)` requires current user and session (`User::current()` and `Session::current()`) and throws `AppException` otherwise.
 * `render()` adds JS to `Application::addScript(...)`; include Chart.js before page output.

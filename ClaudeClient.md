@@ -98,6 +98,8 @@ $summary = $client->createTextResponse('Summarize this CRM note.', [
 
 ## Chat
 
+Each message must be an array. A supplied role must be a string or a `Stringable` value. An omitted or null role defaults to `user`. Invalid roles raise `PairException` before the transport is called.
+
 The Claude Messages API is stateless. Store conversation state in the Pair application and send the relevant history on each turn.
 
 ```php

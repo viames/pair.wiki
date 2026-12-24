@@ -19,6 +19,10 @@ Some codes are treated as critical and can escalate to `CriticalException`.
 
 This keeps error-handling behavior deterministic across framework layers.
 
+## Persistent state
+
+`COOKIE_ERROR` (1073) identifies a failed cookie write in [`Application::setPersistentState()`](Application#persistent-state-cookies). `UNSERIALIZE_ERROR` (1031) is for errors decoding a stored value.
+
 ## Recommended pattern
 
 * choose the most specific code available

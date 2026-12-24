@@ -9,6 +9,8 @@ major version.
 
 ### Release-specific changes
 
+* [ORM fixes, adapter contracts and quality checks in 4.5.0](https://github.com/viames/pair/blob/4.5.0/UPGRADE_V4.md#pair-450-orm-adapter-contracts-and-framework-quality)
+* [Shared CSS text wrapping in 4.4.11](https://github.com/viames/pair/blob/4.4.11/UPGRADE_V4.md#pair-4411-text-wrapping-in-shared-css)
 * [Motion and navigation assets in 4.4.8](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-448-motion-and-navigation-assets)
 * [Scoped loading skeletons in 4.4.7](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-447-scoped-loading-skeletons)
 * [PairMotion from 4.2.0](https://github.com/viames/pair/blob/main/UPGRADE_V4.md#pair-420-pairmotion)

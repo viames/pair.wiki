@@ -46,6 +46,8 @@ The framework does not reserve a core adapter key for search providers yet. This
 
 ## Search-indexable read models
 
+If any item is a plain `ReadModel`, pass the target index explicitly to `indexReadModels()`. The rule applies in either batch order. Documents must encode as JSON objects with fields. Pair rejects empty entries and lists before sending the batch.
+
 Use [`SearchIndexableReadModel`](SearchIndexableReadModel) when a read model can describe its own search document.
 
 ```php

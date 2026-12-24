@@ -28,7 +28,7 @@ The normalized config is cached per model class through [CrudResourceMetadata](C
 ### `isSearchable(string $property): bool`
 ### `isIncludable(string $relation): bool`
 
-Convenience checks against merged configuration.
+Convenience checks against merged configuration. Each helper compares names as exact strings. A field listed as `01` does not grant access to `1`.
 
 ## Pair v4 response contract
 

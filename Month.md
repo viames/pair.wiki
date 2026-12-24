@@ -13,7 +13,9 @@
 
 * `min()` and `max()` convert `DateTime` values to `Y-m`.
 * `value(DateTime ...)` converts to `Y-m`.
-* If `Env::get('UTC_DATE')` is enabled and value is `DateTime`, timezone is converted to current user timezone before formatting.
+* Assigning a `\DateTime` directly to `$control->min` or `$control->max` stores the same formatted string as the fluent setter. Assign `null` to clear the bound. The protected property types remain compatible with subclasses written for Pair 4.4.11.
+* With `UTC_DATE` enabled, `value()` formats a copy of the `DateTime` in the current user's time zone. Guest forms use [`Application::getTimeZone()`](Application). The original object keeps its time zone.
+* With `UTC_DATE` disabled, `value()` uses the object's own time zone. Strings pass through unchanged.
 
 ## Examples
 

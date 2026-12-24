@@ -7,14 +7,14 @@
 `__construct(string $message, int $code = 0, ?Throwable $previous = null)`:
 
 * logs error message (prefers previous exception message when available)
-* keeps API-oriented exception semantics from `PairException` hierarchy
+* preserves the message, numeric code and previous exception for the caller
 
 ## Static reply helper
 
 ### `ApiException::reply(string $message, ?int $code = null, int $httpCode = 400): void`
 
 * in production, replaces message with translated generic message
-* sends JSON error response
+* sends `code` as a string and `error` as the message. An omitted or null code becomes `"0"`. The default HTTP status remains 400.
 
 ## Implementation example
 

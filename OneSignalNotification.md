@@ -9,6 +9,8 @@ Use this service for targeted or segmented push delivery from Pair backend proce
 Install `guzzlehttp/guzzle` in the application and set `ONE_SIGNAL_APP_ID` and
 `ONE_SIGNAL_REST_API_KEY` in [the server environment](Configuration-file#onesignal).
 
+If Guzzle is unavailable, the service logs the missing package. Send methods return `null` and cancellation returns `false`. A send response must decode to a JSON object.
+
 ## Main methods
 
 * `send(array $userUuids, string|array $title, string|array $message, array $data = [], array $options = []): ?stdClass`

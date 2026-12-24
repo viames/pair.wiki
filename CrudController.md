@@ -41,7 +41,7 @@ This generates the following endpoints for `faqs`:
 - `PUT /api/faqs/{id}` and `PATCH /api/faqs/{id}`
 - `DELETE /api/faqs/{id}`
 
-If `$config` is `null` and the model exposes `getApiConfig()`, `CrudController` uses that model-level API configuration automatically.
+When `$config` is `null`, Pair checks `getCrudResourceConfig()` and then the legacy `getApiConfig()`. Registration and relation includes use only public static methods callable without arguments. Explicit mappings take priority.
 
 Array configs remain fully supported. Internally, Pair v4 normalizes every resource config through [CrudResourceConfig](CrudResourceConfig), so defaults and config keys are handled in one place.
 
@@ -76,7 +76,7 @@ The create flow:
 - returns an explicit `ApiErrorResponse` with `UNSUPPORTED_MEDIA_TYPE` or `BAD_REQUEST` when the request body cannot be accepted
 - optionally validates against `rules.create`
 - returns an explicit `ApiErrorResponse` with `INVALID_FIELDS` when `rules.create` rejects the payload on the migrated v4 path
-- writes only properties that exist in the model binds
+- writes only properties listed by `ActiveRecord::getColumnBindings()`. Custom model mappings can keep `getBinds()` protected
 - returns the created resource with HTTP `201` using the configured explicit response contract
 - now returns an explicit `JsonResponse` on the migrated v4 success path
 

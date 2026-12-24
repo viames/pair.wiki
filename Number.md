@@ -57,12 +57,7 @@ $amount = (new \Pair\Html\FormControls\Number('amount'))
 
 ## Rendering behavior
 
-`render()` has one detail that makes `Number` slightly different from the simpler text controls:
-
-* Pair temporarily switches `LC_NUMERIC` to `en_US`
-* it prints `type="number"`
-* it adds `min`, `max`, `step`, `minlength`, and `maxlength` when present
-* it restores the previous locale at the end
+`render()` prints `type="number"` and the configured constraints. PHP converts numeric values independently of the process locale.
 
 Practical example:
 
@@ -84,14 +79,10 @@ echo $amount->render();
 
 `Number::validate()` implements its own checks; it does not call the base `FormControl::validate()` method.
 
-Current behavior:
-
-* if the field is required, the submitted value must be numeric
-* non-zero `min(...)` values enable the lower-bound check; `min(0)` is rendered but does not enable that server-side check
-* non-zero `max(...)` values enable the upper-bound check; `max(0)` is rendered but does not enable that server-side check
-* if `minLength()` or `maxLength()` were set, Pair checks the string length of the submitted value
-* `step(...)` is a browser constraint only: the server validator does not enforce integer-only values or decimal increments
-* optional non-empty fields are not independently checked with `is_numeric()`; add an application numeric rule when optional values must be numeric
+* Required fields must contain a numeric value. Optional fields may be empty.
+* Pair checks both bounds when present, including `min(0)` and `max(0)`.
+* Length constraints apply to the submitted numeric string.
+* The browser checks `step`. Validate integer or decimal increments separately on the server when required.
 
 Example:
 
@@ -165,8 +156,6 @@ $threshold = (new \Pair\Html\FormControls\Number('threshold'))
 
 ## Notes and caveats
 
-* `render()` temporarily switches the numeric locale to `en_US` and then restores the original locale.
-* A field with `min(0)` must have an explicit application-side lower-bound check when negative values are forbidden. Likewise, `step(1)` does not establish integer validation on the server.
 * Applying a preset does not activate the base preset validator on this subclass. Use the application request/domain validator for constraints beyond the checks listed above.
 * `Number::validate()` is stricter than `Text`, but it is still not a full business validation layer.
 

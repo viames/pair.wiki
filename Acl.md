@@ -5,7 +5,7 @@
 ## Main methods
 
 * `checkPermission($super, $groupId, $module, $action = null): bool`
-* `getModuleName(): string`
+* `getModuleName(): string` returns the linked module name or an empty string if the relation is missing.
 
 Lifecycle hooks:
 

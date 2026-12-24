@@ -53,6 +53,8 @@ Also handles:
 * defaults -> typed `default` values
 * auto-increment/virtual columns -> `readOnly: true`
 
+Only `char` and `varchar` lengths set `maxLength`. Temporal precision is independent of string length. Quoted SQL choices retain commas, parentheses and doubled apostrophes decoded as single characters. Nullable SQL and PHP enums include `null` in the allowed values. Defaults for `tinyint(1)` and `bit` use booleans. A `set` default is an array, including `[]` for the empty set.
+
 ## Implementation example
 
 ```php
@@ -73,7 +75,7 @@ $updateSchema = $g->generateUpdateSchema(App\Models\Faq::class, [
 
 ## Notes
 
-* Uses `Database::describeTable()` and model `getBinds()`.
+* Uses `Database::describeTable()` and `ActiveRecord::getColumnBindings()`. Custom `getBinds()` implementations can stay protected.
 * Uses `TABLE_KEY` to identify key fields.
 * Caches generated full/create/update schemas per generator instance.
 * Use `clearCache()` in long-running schema export commands that modify model, read-model, or table metadata before generating again.

@@ -103,6 +103,10 @@ Boolean state should be converted to an explicit display value before translatio
 $label = $this->lang('ACTIVE_RECORD_CLASS_ERRORS', 3);
 ```
 
+### `sortable(string $title, int $ascOrder, int $descOrder): void`
+
+Prints the sorting link and the current direction indicator. The table stylesheet controls whether the header wraps. Use `white-space: nowrap` on a specific header if it must remain on one line.
+
 ## Recommended Pair v4 migration shape
 
 1. move record loading out of the view and into the controller

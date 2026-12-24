@@ -52,6 +52,10 @@ $telegram->call('setMyCommands', [
 ]);
 ```
 
+### `sendText(string $to, string $body, array $options = []): array`
+
+Implements the [text messaging contract](Integrations#shared-service-contracts) through `sendMessage()`. Use a numeric chat ID as a string or a Telegram channel name. The options and return value follow Telegram's usual message format.
+
 ### `sendMessage(int|string $chatId, string $text, array $options = []): array`
 
 Sends a text message.
@@ -241,7 +245,7 @@ That makes `TelegramBotClient` the shared Telegram integration point for both di
 ## Notes
 
 * Outbound methods throw if the bot token is missing.
-* `setWebhook()` can also upload a local certificate path; Pair converts it to `CURLFile` internally.
+* `setWebhook()` accepts a `CURLFile` or the path to a readable regular file. Invalid paths and directories fail before an HTTP request starts.
 * Null values are filtered out before request dispatch, while booleans and zeroes are preserved.
 
 See also: [Integrations](Integrations), [Configuration file](Configuration-file), [Env](Env), [Logger](Logger), [PairException](PairException).

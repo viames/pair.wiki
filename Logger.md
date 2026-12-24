@@ -131,7 +131,7 @@ SENTRY_DSN=https://public@sentry.example/1
 
 Email is sent only if:
 
-- a mail transport has been configured (`$logger->useTransport(...)`);
+- a mail transport has been configured through `useTransport()` or `useMailer()`
 - `emailRecipients` are set;
 - `level <= emailThreshold`.
 
@@ -143,14 +143,13 @@ use Pair\Core\Logger;
 $logger = Logger::getInstance();
 
 $logger->useTransport('smtp', [
-    // The config array is passed to the transport constructor.
-    // Keys depend on the transport implementation.
-    'host' => 'smtp.example.com',
-    'port' => 587,
-    'username' => 'user',
-    'password' => 'secret',
-    'encryption' => 'tls',
-    'from' => ['no-reply@example.com' => 'Pair'],
+    'smtpHost' => 'smtp.example.com',
+    'smtpPort' => 587,
+    'smtpUsername' => $smtpUsername,
+    'smtpPassword' => $smtpPassword,
+    'smtpSecure' => 'tls',
+    'fromAddress' => 'no-reply@example.com',
+    'fromName' => 'Pair',
 ]);
 
 $logger->setEmailRecipients(['ops@example.com']);
@@ -161,11 +160,11 @@ $logger->setEmailThreshold(Logger::ERROR);
 
 ```php
 $logger->useTransport('ses', [
-    // Passed as-is to AmazonSes transport
-    'region' => 'eu-west-1',
-    'accessKeyId' => '...',
-    'secretAccessKey' => '...',
-    'from' => ['no-reply@example.com' => 'Pair'],
+    'sesRegion' => 'eu-west-1',
+    'sesAccessKeyId' => $accessKeyId,
+    'sesSecretAccessKey' => $secretAccessKey,
+    'fromAddress' => 'no-reply@example.com',
+    'fromName' => 'Pair',
 ]);
 ```
 
@@ -173,8 +172,8 @@ $logger->useTransport('ses', [
 
 ```php
 $logger->useTransport('sendmail', [
-    // Passed as-is to Sendmail transport
-    'from' => ['no-reply@example.com' => 'Pair'],
+    'fromAddress' => 'no-reply@example.com',
+    'fromName' => 'Pair',
 ]);
 ```
 
@@ -186,11 +185,12 @@ $logger->useTransport('sendmail', [
 
 Telegram is sent only if:
 
-- `telegramBotToken` is set;
+- a bot token or a custom Telegram sender is set
 - `telegramChatIds` contains at least one chat ID;
 - `telegramThreshold >= level` (meaning: send on severe events only).
 
 ```php
+use Pair\Core\Env;
 use Pair\Core\Logger;
 
 $logger = Logger::getInstance();
@@ -371,6 +371,14 @@ $logger->critical('Database is not responding', ['errorCode' => 123]);
 
 ---
 
+### `public function useMailer(MailTransportInterface $mailer): void`
+
+Selects an explicit `Pair\Contracts\MailTransportInterface` for logger email. Pair checks its configuration before sending to the configured addresses. A later `useTransport()` replaces it. Delivery exceptions propagate to the caller. A custom transport is responsible for handling development and staging recipients.
+
+### `public function setTelegramSender(?TextMessengerInterface $sender): void`
+
+Selects an explicit `Pair\Contracts\TextMessengerInterface` that understands Telegram chat IDs. It takes precedence over the token until `setTelegramSender(null)` restores the built-in path. Pair passes chat IDs as strings, ignores zero and retains negative group IDs. Telegram delivery exceptions are caught. Registering a [service adapter](Integrations#shared-service-contracts) alone never changes alert destinations.
+
 ### `public function useTransport(string $type, array $config): void`
 
 Configures the email transport used for error notifications.
@@ -467,7 +475,7 @@ Cookies are intentionally not stored. The snapshot is performed only when the DB
 
 ---
 
-### `private function process(int $level, string $description, array $context = [], ?int $errorCode = null): void`
+### `private function process(int $level, string $description, array $context = [], int|string|null $errorCode = null): void`
 
 Runs the “severe log” pipeline for WARNING or worse:
 
@@ -477,18 +485,9 @@ Runs the “severe log” pipeline for WARNING or worse:
 
 ---
 
-### `private function ensureMailer(): void`
+### `private function notify(int $level, string $description, ?int $errorCode): void`
 
-Verifies mailer configuration and throws/logs on misconfiguration.  
-Called before sending email notifications.
-
----
-
-### `private function setSmtpMailerConfig(array $config): void`  
-### `private function setSesConfig(array $config): void`  
-### `private function setSendmailConfig(array $config): void`
-
-Transport-specific builders. Each one instantiates the corresponding transport object with `$config`.
+Applies thresholds and delivers alerts. Diagnostic messages logged by a transport still enter the log pipeline. They cannot trigger another alert while delivery is in progress. The next log entry can notify again, even if delivery failed.
 
 ---
 

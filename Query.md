@@ -214,7 +214,7 @@ $rows = Query::table('users u')
     ->get();
 ```
 
-Cross join for matrix-like output:
+A cross join pairs every row from one table with every row from the other, without an `ON` clause.
 
 ```php
 $rows = Query::table('sizes s')
@@ -225,7 +225,7 @@ $rows = Query::table('sizes s')
 
 ### 6) `joinSub()`, `leftJoinSub()`, `rightJoinSub()`
 
-Subquery joins are ideal for pre-aggregated datasets.
+Subquery joins are ideal for pre-aggregated datasets. Pass a `JoinClause` callback to combine column comparisons and bound values in the `ON` clause. With a single comparison, `where: true` binds the right operand as a value.
 
 ```php
 $totals = Query::table('orders')
@@ -349,6 +349,19 @@ $page = Query::table('orders')
 //   'from' => ?int,
 //   'to' => ?int,
 // ]
+```
+
+When `columns` is omitted, `paginate()` uses the query's existing selection and its parameters.
+Passing `columns` replaces that selection for this page only.
+For `groupBy()`, `having()` and `distinct()`, the total counts result rows before ordering and pagination.
+For example, six orders from three clients produce three rows and two pages at two clients per page.
+
+```php
+$clients = Query::table('orders')
+    ->select('client_id')
+    ->distinct()
+    ->orderBy('client_id')
+    ->paginate(perPage: 2, page: 2);
 ```
 
 ### 12) Unions: `union()`, `unionAll()`

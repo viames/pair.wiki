@@ -14,6 +14,8 @@
 
 Built-in implementations are `FileCacheStore`, `ApcuCacheStore`, and `RedisCacheStore`. See [Cache](Cache) for driver configuration and extension requirements.
 
+A `FileCacheStore` entry with an explicit `null` value is a hit. A serialized row missing its value field is a miss. In that case `has()` returns false and `get()` returns the supplied fallback.
+
 ## Register a store
 
 ```php

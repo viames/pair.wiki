@@ -96,7 +96,7 @@ Revokes every active mobile token row for one user and one device hash. Applicat
 
 ### `revoke(): bool`
 
-Revokes the current token row.
+Revokes the current token row and writes both `revoked_at` and `updated_at` in the same update.
 
 ### `getUser(): ?User`
 

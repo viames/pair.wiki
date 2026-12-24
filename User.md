@@ -269,7 +269,7 @@ $currentUser->impersonateStop();
 
 ## Secondary methods (short reference)
 
-* `current(): ?static` returns the `Application` current user or `null`.
+* `current(): ?static` returns the current user if it is an instance of the called class. It returns `null` for guests and for a subclass that does not match the current user.
 * `avatar(string $classPrefix = 'user'): string` renders initials with a deterministic template-based color.
 * `fullName(): string` returns `"name surname"`.
 * Virtual properties `fullName` and `groupName` are available through `__get()`.

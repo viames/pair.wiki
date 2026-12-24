@@ -196,6 +196,6 @@ Pair v4 does not add more concepts than Pair v3 had in practice. It replaces imp
 - simple object creation and array export
 - direct PHP layout rendering
 
-The new v4 path adds explicit mapping cost where data leaves persistence, but avoids repeated magic lookups and fallback behavior. Benchmarks are defined in `scripts/benchmark-v4.php` so the common-path overhead stays visible and reviewable.
+The new v4 path adds explicit mapping cost where data leaves persistence, but avoids repeated magic lookups and fallback behavior. The original five migration scenarios remain available through `composer run benchmark-v4`. In a framework checkout, use `composer benchmark` for repeated timings, including ActiveRecord hydration, SQL compilation, collection filtering and adapter lookup. The [quality guide](https://github.com/viames/pair/blob/main/docs/QUALITY.md) explains JSON reports, comparisons and static analysis with `composer analyse`.
 
 See also: [Upgrade-to-v4](Upgrade-to-v4), [Controller](Controller), [Input](Input), [ReadModel](ReadModel), [RecordMapper](RecordMapper), [Payload](Payload), [PageResponse](PageResponse), [JsonResponse](JsonResponse).

@@ -30,8 +30,11 @@ Utilities::jsonResponse(['saved' => true], 201);
 * `uniqueFilename(string $filename, string $path): string`
 * `randomFilename(string $extension, string $path): string`
 
+Both naming helpers check existing entries, including broken symbolic links. `uniqueFilename()` preserves extensions, names without an extension and leading dots. The returned name is a suggestion. The caller must handle concurrent file creation.
+
 ### File/media checks
 
+* `deleteFolder($dir): bool` removes the tree at the supplied path. Symbolic links, including broken links, are removed as entries without following their targets. A missing path returns `true`.
 * `isImage(string $file): bool`
 * `isPdf(string $file): bool`
 * `isJson(string $string): bool`
@@ -41,6 +44,12 @@ Utilities::jsonResponse(['saved' => true], 201);
 * `getDateTimeFromRfc(string $date): ?DateTime`
 * `intlFormat(?string $format = null, DateTimeInterface|null $dateTime = null): string`
 * `getTimeago($date): string`
+
+### CSV downloads and diagnostics
+
+* `exportCsvForExcel(array $data, ?string $name = null): bool` uses the public properties of the first object as column names. Later objects are matched by name. Missing values produce empty cells and extra properties are ignored. The output retains the UTF-8 BOM, semicolon delimiter, double-quote enclosure and backslash escape. An empty array produces just the BOM.
+* `getDebugBacktrace(): array` returns up to 32 caller frames. It includes function names and available source locations but omits arguments.
+* `varToText($var, bool $showTypes = true, ?int $indent = 0): string` renders a null value as `NULL:null` with types or `null` without them, including inside arrays and objects.
 
 ### Misc useful helpers
 

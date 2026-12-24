@@ -117,6 +117,8 @@ Cache::clearStore();
 
 ## APCu store
 
+`ApcuCacheStore::isAvailable()` requires APCu to be enabled and the fetch, exists, store and delete functions to be available. The constructor rejects a partial installation before the first cache operation.
+
 ```php
 use Pair\Cache\ApcuCacheStore;
 use Pair\Cache\Cache;

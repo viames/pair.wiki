@@ -17,7 +17,7 @@ Use it when maintaining existing form and ActiveRecord flows that already depend
 
 | Method | Behavior |
 | --- | --- |
-| `get(string $name, string $type = 'string', mixed $default = null): mixed` | Reads a value and applies the selected cast. |
+| `get(string $name, string $type = 'string', mixed $default = null): mixed` | Reads a value and applies the selected cast. Use `'raw'` to inspect the submitted shape before validation, including nested arrays. |
 | `string(string $name, ?string $default = null): string` | Casts the value to a string. |
 | `trim(string $name, ?string $default = null): string` | Reads a string and trims whitespace. |
 | `int($name, $default = null): int` | Casts to an integer. |

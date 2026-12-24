@@ -31,6 +31,7 @@ class ApiController extends \Pair\Api\PasskeyController {}
 * `passkeyAction()` routes by URL params and HTTP method; unknown combinations now return an explicit `ApiErrorResponse`.
 * All built-in passkey success endpoints now return explicit `JsonResponse` objects on the migrated v4 path, including `GET /api/passkey/list` and `DELETE /api/passkey/revoke/{id}`.
 * Method, media-type, body-shape, credential, and revoke validation errors now bubble as explicit `ApiErrorResponse` objects on migrated passkey action paths.
+* An optional JSON body may be empty. A non-empty malformed body, a scalar or JSON `null` returns HTTP 400 with `INVALID_OBJECT` before invoking the passkey service. Empty objects and arrays remain accepted by this parsing step.
 
 ## Payload shapes
 

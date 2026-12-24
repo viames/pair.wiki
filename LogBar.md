@@ -89,6 +89,6 @@ echo \Pair\Helpers\LogBar::getInstance()->render();
 ## Notes
 
 * DB layer automatically writes safe query events to LogBar.
-* AJAX LogBar output uses a compact event list and the same SQL value settings.
+* AJAX LogBar output uses a compact event list and the same SQL value settings. It also checks the current user's super flag, the `show_log` option and the request's `sendLog()` flag before returning any rows.
 
 See also: [Database](Database), [Logger](Logger), [Application](Application), [UiTheme](UiTheme), [UiLogBarRenderer](UiLogBarRenderer), [Observability](Observability), [Configuration-file](Configuration-file).

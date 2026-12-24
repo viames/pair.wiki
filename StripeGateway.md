@@ -185,9 +185,13 @@ $intent = $gateway->createPaymentIntent(
 
 When no `idempotency_key` is provided for PaymentIntent, Checkout, or refund creation, Pair generates one for the Stripe request. Capture calls derive a stable key from the target PaymentIntent because this gateway only exposes full capture. Project code must pass a domain-specific deterministic key for retryable refund, order, invoice, or subscription operations.
 
-Pass amounts to `toMinorUnits()` as strings when values come from decimal business data. The helper handles Stripe zero-decimal charge currencies such as `JPY` and rejects fractional charges for Stripe special cases such as `ISK`.
+Pass amounts to `toMinorUnits()` as strings when values come from decimal business data. The helper handles Stripe zero-decimal charge currencies such as `JPY` and rejects fractional charges for Stripe special cases such as `ISK`. If the rounded minor-unit amount would exceed `PHP_INT_MAX`, the helper throws `InvalidArgumentException`.
 
 ## Webhooks
+
+A handler for the event type takes precedence over `*`. If neither is configured, Pair acknowledges the event. A selected non-null handler must be callable. Invalid values including `''`, `false` and `[]` raise `InvalidArgumentException` before acknowledgement.
+
+Even with an injected payment client, event verification requires `stripe/stripe-php`. A missing webhook SDK raises a `PairException` naming the package.
 
 Use `webhookResponse()` when the controller receives a raw payload and the `Stripe-Signature` header.
 

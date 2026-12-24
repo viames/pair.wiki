@@ -55,6 +55,7 @@ Creates the client with explicit values or `Env` defaults.
 
 * `apiKeySet(): bool`
 * `generateContent(string|array $contents, array $options = []): array`
+* `createTextResponse(string $input, array $options = []): string` delegates to `generateText()` for [shared text generation](Integrations#shared-service-contracts).
 * `generateText(string|array $contents, array $options = []): string`
 * `chat(array $messages, array $options = []): array`
 * `chatText(array $messages, array $options = []): string`
@@ -96,6 +97,8 @@ $summary = $client->generateText('Summarize this CRM note.', [
 ```
 
 ## Chat
+
+Each message must be an array. A supplied role must be a string or a `Stringable` value. An omitted or null role defaults to `user`. Invalid roles raise `PairException` before the transport is called.
 
 Gemini chat is stateless at the HTTP layer. Store conversation state in the Pair application and send the relevant history on each turn.
 

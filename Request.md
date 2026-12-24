@@ -26,7 +26,7 @@ $page = $this->request->query('page', 1);
 $allQuery = $this->request->query();
 ```
 
-`all()` merges `$_GET` and the parsed JSON body, with JSON values taking precedence when the same key exists in both places:
+`all()` merges `$_GET` and the parsed JSON body. JSON values take precedence for matching keys, including numeric keys. The merge preserves the original keys.
 
 ```php
 // GET /api/users?page=2 with JSON body {"status":"active"}
@@ -36,7 +36,7 @@ $all = $this->request->all();
 
 ### 2) Body helpers: `rawBody()`, `json()`, `isJson()`
 
-`rawBody()` reads `php://input` lazily and caches it.
+`rawBody()` reads `php://input` lazily and caches it. It preserves a literal `0`. The parsed `json()` helper still returns its default for scalar input.
 
 `json()` parses the request body as JSON and returns either the whole associative array or a single key:
 

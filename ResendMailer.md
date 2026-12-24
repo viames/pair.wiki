@@ -154,6 +154,8 @@ $mailer->sendTransactional([
 
 ## Webhooks
 
+A handler for the event type takes precedence over `*`. If neither is configured, Pair acknowledges the event. A selected non-null handler must be callable. Invalid values including `''`, `false` and `[]` raise `InvalidArgumentException` before acknowledgement.
+
 Resend signs webhooks with Svix headers. Use the raw request body for verification.
 
 ```php

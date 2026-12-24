@@ -38,6 +38,7 @@ There is no automatic discovery, no mandatory manifest, and no dependency inject
 use Pair\Core\AdapterKeys;
 use Pair\Core\Application;
 use Pair\Core\RuntimeExtensionInterface;
+use Pair\Services\StripeGateway;
 
 final class StripeExtension implements RuntimeExtensionInterface {
 
@@ -45,11 +46,13 @@ final class StripeExtension implements RuntimeExtensionInterface {
      * Register Stripe as the application payments adapter.
      */
     public function register(Application $app): void {
-        $app->setAdapter(AdapterKeys::PAYMENTS, new StripeGateway());
+        $app->adapters()->setFactory(AdapterKeys::PAYMENTS, static fn() => new StripeGateway());
     }
 
 }
 ```
+
+The Stripe SDK is needed at the first payment lookup. See the [common interface for hosted checkout](Integrations#shared-service-contracts).
 
 ## AI adapter example
 

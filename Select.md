@@ -124,13 +124,11 @@ $status = (new \Pair\Html\FormControls\Select('status'))
     ->required();
 ```
 
-Important implementation detail:
-
-* `render()` prepends the empty option by mutating the internal list, so rendering the same instance multiple times after `empty()` can duplicate that first option
+`render()` prepends the empty option to a local copy. Repeated renders keep a single empty option.
 
 ## Multiple values with `multiple()`
 
-`multiple()` only adds the HTML `multiple` attribute. For practical usage you usually combine it with:
+`multiple()` enables multiple selections and validates each submitted value. Use the following helpers together.
 
 * a name ending in `[]`, or `arrayName()`
 * `value([...])` to preselect multiple items
@@ -139,7 +137,7 @@ Example:
 
 ```php
 $tags = (new \Pair\Html\FormControls\Select('tags[]'))
-    // multiple() affects HTML rendering only.
+    // Accept and check each submitted tag.
     ->multiple()
     ->options($allTags, 'id', 'label')
     // Preselect multiple option values.
@@ -178,12 +176,7 @@ echo $priority->render();
 
 `Select::validate()` overrides the base validation and adds list membership checks.
 
-For the current implementation:
-
-* if the field is required and the submitted value is empty, validation fails
-* if the select has options, the submitted value must match one top-level option value
-* if the field is optional, has an empty option, and the submitted value is empty, validation passes
-* if the select has no options and is not required, validation passes
+Required fields reject empty submissions. An optional multiple select can be absent, and `empty()` allows an empty optional single select. With a configured list, every supplied choice must match a rendered option, including options inside groups. Pair compares exact strings, so `01` and `1` are distinct and `0` is a valid value. Single selects reject arrays. Multiple selects reject nested arrays.
 
 Example:
 
@@ -200,18 +193,6 @@ $status = (new \Pair\Html\FormControls\Select('status'))
 $isValid = $status->validate();
 ```
 
-### Important caveat on grouped and multiple selects
-
-The current validator checks only the top-level internal list and compares it against a single submitted value.
-
-In practice this means:
-
-* flat single-value selects are the safest and best-supported case
-* grouped selects need extra attention because validation does not walk nested `optgroup` options
-* true multi-select submissions (`tags[]`) are not fully validated by `Select::validate()` because the posted value is an array
-
-If your form relies on grouped or multiple select values, add explicit validation in the model/request/controller layer.
-
 ## Secondary methods
 
 * `hasOptions(): bool`
@@ -219,7 +200,7 @@ If your form relies on grouped or multiple select values, add explicit validatio
 * `value(...)`
   Accepts arrays for preselection, unlike the base `FormControl::value(...)`.
 * `grouped(...)`
-  Useful when the UI needs semantic grouping, but keep the validation caveat above in mind.
+  Use groups to organize options under labels.
 
 ## Practical examples
 
@@ -264,7 +245,7 @@ $country = (new \Pair\Html\FormControls\Select('countryId'))
 ```php
 $tagSelect = (new \Pair\Html\FormControls\Select('tagIds[]'))
     ->label('Tags')
-    // multiple() changes the HTML widget, not the validator behavior.
+    // Validate each ID against the available options.
     ->multiple()
     ->options($tags, 'id', 'label')
     // The selected value can be preloaded as an array.
@@ -274,7 +255,6 @@ $tagSelect = (new \Pair\Html\FormControls\Select('tagIds[]'))
 ## Notes
 
 * `options(...)` is the most common path and the best choice for normal CRUD selectors.
-* `empty()` is useful for optional fields, but remember that it mutates the list during render.
-* If you need strict validation for grouped or multi-select inputs, do not rely on `Select::validate()` alone.
+* Keep application authorization and domain checks separate from membership in the option list.
 
 See also: [FormControl](FormControl), [Checkbox](Checkbox), [Toggle](Toggle), [Collection](Collection), [Form](Form).

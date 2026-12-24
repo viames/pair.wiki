@@ -114,7 +114,7 @@ class Order extends ActiveRecord {
 
 ## Constructor and loading modes
 
-The constructor supports four important modes.
+The constructor supports four important modes. When a lookup succeeds, the key properties retain the values returned by the database, including the original letter case. A missed lookup keeps the supplied key values and leaves `isLoaded()` false.
 
 ### 1. Empty object
 
@@ -246,7 +246,7 @@ $helpPage = HelpPage::findByAttributes((object) [
 
 It also handles common conversions for you:
 
-* `DateTime` values are formatted before querying
+* `DateTime` and `DateTimeImmutable` values are formatted as `Y-m-d H:i:s` in their existing time zone before querying
 * `bool` values are converted to integers
 * `null` becomes `whereNull(...)`
 
@@ -546,6 +546,7 @@ Important practical note:
 
 * because boolean properties are always processed, unchecked checkbox-like inputs do not preserve the old object value automatically
 * passing no property list accepts all matching binds, including identifiers or permission-sensitive fields if the model maps them; use an explicit editable-field list for public forms and assign ownership/tenant fields from trusted application state
+* only CSV and SET fields accept submitted arrays. Pair drops empty choices and keeps `0`. A nested array or an array for a scalar field stops population and returns `false`. Earlier assignments remain in memory. Validate the form before calling this method.
 * it does not parse raw JSON into form data. For JSON or PATCH endpoints, validate and assign the body explicitly rather than relying on `populateByRequest()`
 
 ### `store()`
@@ -605,6 +606,8 @@ Updates either:
 
 * all bound properties, when called without arguments
 * only the listed model properties, when called with a property list
+
+On partial updates, include `updatedAt` and `updatedBy` explicitly to refresh them. Omitted audit fields keep their existing values both on the record and in the database.
 
 ```php
 $order = Order::findOrFail(42);
@@ -676,7 +679,7 @@ $profile->delete();
 
 Important nuance:
 
-* after deletion, the object unsets most of its properties, clears errors, and is no longer marked as loaded from DB
+* deletion clears model fields, cached values, dynamic properties, errors and tracked changes. The detached record retains its database connection and bindings. Deletion and reload work independently of any public iterator on the model.
 
 ## Request errors, state, and diagnostics
 
@@ -696,7 +699,7 @@ $lastError = $profile->getLastError();
 
 ### `hasChanged()`
 
-Compares current object state with the current DB record.
+Compares bound properties with a fresh database row using the simple or compound key. A missing row or incomplete key counts as a change. The comparison leaves the current object intact.
 
 ```php
 $order = Order::findOrFail(42);
@@ -776,12 +779,12 @@ Current mapping behavior:
 * key properties -> hidden controls
 * `bool` -> checkbox
 * `DateTime` -> `date` or `datetime`
-* `float` -> number with `step('0.01')`
+* `float` -> number with `step(0.01)`
 * `int` -> number
-* `csv` -> multiple select
-* `json` -> textarea
-* `enum` -> select
-* `set` -> multiple select
+* `csv` -> multiple select with an array field name. Submitted lists preserve the value `0`.
+* `json` -> textarea populated with JSON text for arrays and objects
+* `enum` -> select using the declared column values
+* `set` -> multiple select prefilled from the stored values. Without a CSV binding, `populateByRequest()` joins submitted choices into a comma-separated string.
 * text-like DB types -> textarea
 * other strings -> text with `maxLength(...)` when available
 * non-nullable and non-emptiable fields -> `required()`
@@ -1267,6 +1270,8 @@ Country::unsetCachedList();
 
 These methods are less central than the ones above, but they are still useful in real Pair code.
 
+* `getColumnBindings(): array`
+  Returns the column names indexed by model property. API filters, CRUD writes and OpenAPI use this mapping. Override the protected `getBinds()` method for custom mappings. Private framework helpers remain internal even when a subclass declares a method with the same name.
 * `getMappedField(string $propertyName): ?string`
   Returns the DB column name for a model property.
 * `getMappedProperty(string $fieldName): ?string`
@@ -1282,7 +1287,7 @@ These methods are less central than the ones above, but they are still useful in
 * `unsetCachedList(): void`
   Invalidates that application-level cached list.
 * `getCache(...)`, `setCache(...)`, `unsetCache(...)`, `issetCache(...)`
-  Object-level cache helpers used mainly by relation-heavy logic.
+  Object-level cache helpers used mainly by relation-heavy logic. Calling `setCache('customer', null)` creates an entry. Use `issetCache('customer')` to distinguish it from a miss. `unsetCache('customer')` removes either a null or a non-null entry.
 * `hydrateFromRow(\stdClass $row): static`
   Small helper for custom loaders.
 * `serialize()` / `unserialize(...)`
@@ -1291,7 +1296,7 @@ These methods are less central than the ones above, but they are still useful in
 ## Practical notes
 
 * `store()` is the default persistence method for most CRUD flows.
-* `create()` and `update()` auto-manage `createdAt`, `updatedAt`, `createdBy`, and `updatedBy` when those properties exist.
+* `create()` and `update()` manage mapped audit fields. A partial update refreshes only the audit fields it includes.
 * `getAllObjects()` is often the best “Pair-native” read helper when you want property-name safety.
 * `query()` is the right escalation path when you need expressive SQL builder features.
 * `getObjectByQuery()` and `getObjectsByQuery()` are the right path for join-heavy custom SQL that still needs model hydration.

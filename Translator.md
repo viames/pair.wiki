@@ -60,7 +60,7 @@ Convenience helper that returns the current language code, for example `it` or `
 
 ### `setModuleName($moduleName): void`
 
-Defines the module namespace used for module-level translations.
+Defines the module namespace used for module-level translations. Switching modules invalidates the previously loaded dictionary.
 
 Controllers do this automatically in their constructor, but it is useful in scripts, widgets, or custom rendering flows.
 
@@ -85,7 +85,7 @@ Current loading order is important because the first matching key wins:
 This means:
 
 * module strings override app/framework strings
-* current-locale strings override default-locale fallback strings
+* the first non-empty string wins. An empty value allows fallback to the next file, and a literal `"0"` is a valid translation.
 * already-loaded keys are not overwritten by later files
 
 ## Main translation method

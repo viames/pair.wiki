@@ -21,6 +21,37 @@ This area is a plus of the framework, but it should be read as a family of equal
 
 Use this page as the hub for choosing the right integration page and understanding how these services fit into Pair projects.
 
+## Shared service contracts
+
+A Runtime Extension can publish any implementation of a `Pair\Contracts` interface. Consumers select the operation they need and ask the [registry](AdapterRegistry) to check its type.
+
+| `AdapterKeys` constant | Interface | Operation | Built-in implementations |
+| --- | --- | --- | --- |
+| `MAILER` | `MailTransportInterface` | `checkConfig()` and `send()` | SmtpMailer, AmazonSes, Sendmail, ResendMailer |
+| `STORAGE` | `FileStorageInterface` | `put()` | AmazonS3 |
+| `AI` | `TextGeneratorInterface` | `createTextResponse()` | OpenAIClient, ClaudeClient, GeminiClient |
+| `EMBEDDINGS` | `EmbeddingInterface` | `embedText()` | OpenAIClient, GeminiClient |
+| `NOTIFICATIONS` | `TextMessengerInterface` | `sendText()` | TelegramBotClient, WhatsAppCloudClient |
+| `PAYMENTS` | `CheckoutInterface` | `createCheckoutSession()` | StripeGateway |
+
+For example, an extension can register an AI client at startup and let the first consumer create it.
+
+```php
+use Pair\Contracts\TextGeneratorInterface;
+use Pair\Core\AdapterKeys;
+use Pair\Services\GeminiClient;
+
+$app->adapters()->setFactory(AdapterKeys::AI, static fn() => new GeminiClient());
+
+// At the point of use, with the selected provider configured
+$generator = $app->adapters()->require(AdapterKeys::AI, TextGeneratorInterface::class);
+$answer = $generator->createTextResponse($prompt);
+```
+
+Pair never chooses an alternative provider when a call fails. Keep credentials, SDK dependencies and provider-specific options in the extension. Direct construction and the existing concrete APIs remain available. An application can register an in-memory implementation for tests.
+
+The common calls cover a single text prompt, one embedding, a local file and destination key, a message to one address, mail delivery or a hosted checkout URL. Message addresses, response fields, checkout line items and optional parameters follow the selected provider's format. Keep embeddings from different models separate. Verify payment completion through the payment provider. Registering a service does not route [Logger](Logger) alerts to it.
+
 ## How to read this area
 
 Integration pages in the wiki usually fall into one of these shapes:
@@ -152,7 +183,7 @@ For new optional packages, prefer this shape:
 
 * provider SDK dependency stays in the extension package
 * application bootstrap registers the Runtime Extension explicitly
-* the Runtime Extension publishes one or more adapters through `Application::setAdapter(...)`
+* the Runtime Extension publishes instances through `Application::setAdapter(...)` or factories through `$app->adapters()->setFactory(...)`
 * API examples return explicit `ResponseInterface` objects
 * secrets are read from `.env` and never logged
 

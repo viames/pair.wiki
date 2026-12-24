@@ -57,6 +57,7 @@ Consumes registration challenge, validates payload, extracts/stores public key a
 
 * Challenges are session-based (`SESSION_KEY = "__pair_passkey_challenges"`) and single-use.
 * Challenge expiration defaults to 300 seconds.
+* Origin comparison omits the standard HTTPS port `443` and HTTP port `80` for their respective schemes. Other explicit ports remain part of the origin.
 * Client data origin must match configured HTTPS origins or an explicitly allowed Android `android:apk-key-hash:<base64url SHA-256 certificate hash>` origin.
 * Signature verification requires OpenSSL (`openssl_verify` / `openssl_pkey_get_public`).
 * Counter rollback is rejected during authentication.

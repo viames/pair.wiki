@@ -35,6 +35,8 @@ Builds an object around a trusted local file for tests, CLI flows, or internal i
 * `extension(): ?string`
 * `checksum(string $algorithm = 'md5'): string`
 
+`mediaType()` prefers the file contents detected by PHP 8 Fileinfo, then tries `mime_content_type()` when available. It falls back to the client value only when server detection yields no type.
+
 ## Storage
 
 ### `moveTo(string $directory, ?string $filename = null, bool $overwrite = false): string`
@@ -49,6 +51,18 @@ Behavior:
 * creates missing destination folders with `0775`
 * stores files with `0664`
 * avoids overwriting by appending a numeric suffix unless `$overwrite` is `true`
+
+### `putToStorage(string $objectKey, FileStorageInterface $storage): void`
+
+Validates the upload, trims the destination and rejects an empty key. The adapter receives the temporary path and key through `put()`. It must leave the local source intact and throw on failure. Select the destination on the server.
+
+```php
+use Pair\Contracts\FileStorageInterface;
+use Pair\Core\AdapterKeys;
+
+$storage = $app->adapters()->require(AdapterKeys::STORAGE, FileStorageInterface::class);
+$upload->putToStorage('avatars/user-42.png', $storage);
+```
 
 ### `putToS3(string $objectKey, AmazonS3 $amazonS3): void`
 

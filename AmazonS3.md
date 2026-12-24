@@ -19,7 +19,7 @@ Install AWS SDK v3 in your project:
 composer require aws/aws-sdk-php:^3
 ```
 
-The service validates dependencies at runtime and throws `PairException` with `ErrorCodes::AMAZON_S3_ERROR` if missing.
+The service validates dependencies at runtime and throws `PairException` with `ErrorCodes::AMAZON_S3_ERROR` if missing. Pair checks that `Aws\S3\S3Client` can actually be loaded. A registered autoloader may provide the SDK separately from the main Composer installation.
 
 ## Constructor
 

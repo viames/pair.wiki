@@ -4,6 +4,8 @@
 
 It is used by `CrudController` to parse request parameters and transform them into `Pair\Orm\Query` constraints.
 
+Both list and count queries use the same `ActiveRecord::getColumnBindings()` mapping, including custom protected `getBinds()` implementations.
+
 ## Supported query parameters
 
 * `filter[field]=value`

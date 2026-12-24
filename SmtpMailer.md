@@ -2,6 +2,8 @@
 
 `Pair\Services\SmtpMailer` is a `Mailer` implementation based on PHPMailer SMTP transport.
 
+Install `phpmailer/phpmailer` in the application or extension that sends mail. The constructor validates configuration. The built-in transport checks the optional library at delivery time and reports a missing package through `PairException` with `ErrorCodes::MISSING_CONFIGURATION`. See the [mail contract](Integrations#shared-service-contracts).
+
 ## Main methods
 
 * `setConfig(array $config): void`

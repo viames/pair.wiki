@@ -152,7 +152,7 @@ $combined = $copy->concat([5, 6]);
 
 ### 4) Membership and existence
 
-* `contains($key, $value = null): bool` loose check by model instance or key/value.
+* `contains($key, $value = null): bool` checks a model by identity or by table and complete mapped key, including compound keys. Key/value checks use loose comparison.
 * `containsStrict($key, $value = null): bool` strict (`===`) version for key/value checks.
 * `doesntContain($key, $value = null): bool` negation of `contains`.
 * `containsOneItem(): bool` true when count is exactly 1.
@@ -174,8 +174,8 @@ $combined = $copy->concat([5, 6]);
 * `whereNotInStrict(string $key, array $values): Collection`
 * `whereBetween(string $key, array $values): Collection`
 * `whereNotBetween(string $key, array $values): Collection`
-* `whereNull(string $key): Collection`
-* `whereNotNull(string $key): Collection`
+* `whereNull(string $key): Collection` selects values strictly equal to `null`.
+* `whereNotNull(string $key): Collection` retains all other values, including `0`, `false` and `''`.
 * `whereInstanceOf(string $type): Collection`
 * `firstWhere(string $key, $value): mixed` first match or `null`.
 * `before(string $key, string $value): Collection` items where `$item[$key] < $value`.
@@ -194,14 +194,14 @@ $combined = $copy->concat([5, 6]);
 * `nth(int $step, int $offset = 0): Collection` every n-th element.
 * `chunk(int $size): Collection` splits in fixed-size arrays.
 * `chunkWhile(int $size): Collection` currently same behavior as `chunk`.
-* `split(int $numberOfGroups): static` splits into balanced groups.
+* `split(int $numberOfGroups): static` splits into balanced, nonempty groups. A nonempty collection requires a positive group count and raises `PairException` with `INVALID_COLLECTION_VALUE` otherwise.
 
 ### 7) Transformations
 
 * `map(callable $callback): static` maps values, preserving original keys.
 * `transform(callable $callback): Collection` map-like transform with explicit key passing.
 * `flatMap(callable $callback): Collection` map then collapse one level.
-* `flatten(int $depth = INF): Collection` flattens nested `Collection` values.
+* `flatten(int $depth = PHP_INT_MAX): Collection` flattens arrays and nested collections. Omit the argument for all levels, pass `1` for one level or `0` for a shallow copy.
 * `collapse(): Collection` merges nested collections by one level.
 * `dot(): Collection` flattens nested collections while preserving composite key intent.
 * `pluck(string $value, ?string $key = null): Collection` extracts field values.
@@ -296,9 +296,6 @@ These notes reflect current source behavior:
 
 * `random($number > 1)` returns a collection of random **keys**, not random items.
 * `where(...)` does not normalize two-argument syntax (`where('x', 10)`), it expects operator/value style.
-* Use `whereStrict('field', '=', null)` for a strict null comparison. The
-  current `whereNull()` implementation passes a null operator to `where()`
-  and does not select matching null values.
 * `forget(...)` reindexes numeric keys with `array_values`.
 * `pull($key)` internally calls `forget(int $position)`; non-numeric keys can cause type issues.
 * `sum(...)` expects property-based objects and validates key/value on first item.

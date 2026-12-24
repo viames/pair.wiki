@@ -39,9 +39,23 @@ Names must be explicit stable keys such as:
 - `payments`
 - `notifications`
 - `ai`
+- `ai.embeddings`
+- `storage`
 - `ui`
 
 The conventional names are available through [`Pair\Core\AdapterKeys`](AdapterKeys).
+
+### `setFactory(string $name, callable $factory): void`
+
+Registers a zero-argument callable under the same normalized keys as `set()`. The first `get()` or `require()` invokes it and stores the returned object for subsequent lookups. A closure passed to `set()` remains an ordinary adapter.
+
+Construction exceptions reach the caller. A non-object result raises `UnexpectedValueException`. Either failure leaves the factory available for retry. Circular dependencies and changes to a registration during its construction raise `LogicException`. A type mismatch on lookup leaves the completed object in place.
+
+`set()` and `setFactory()` replace any previous registration for the key. `remove()` and `clear()` also discard pending factories. No provider is discovered automatically. See [shared contracts](Integrations#shared-service-contracts).
+
+### `all(): array`
+
+Returns a map of ready instances. Pending factories remain dormant and are omitted.
 
 ### `get(string $name, ?string $expectedType = null): ?object`
 
@@ -55,7 +69,7 @@ Returns the adapter or throws a `RuntimeException` when it has not been register
 
 ### `has(string $name): bool`
 
-Returns whether a capability has a registered adapter.
+Returns whether a capability has an instance or a pending factory. This check leaves the factory dormant and does not validate provider credentials.
 
 ### `remove(string $name): void`
 

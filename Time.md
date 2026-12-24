@@ -13,7 +13,7 @@
 
 * String values are stored as-is (typically `HH:MM` or `HH:MM:SS`).
 * `value(DateTime ...)` formats to `H:i`.
-* If `Env::get('UTC_DATE')` is enabled and value is `DateTime`, timezone is converted to current user timezone.
+* With `UTC_DATE` enabled, Pair formats a copy in the current user's time zone or the application time zone for guests.
 
 ## Example
 
@@ -36,7 +36,6 @@ $slot = (new \Pair\Html\FormControls\Time('slot'))
 
 ## Notes
 
-For `min()` and `max()`, when passing a `DateTime` object, current implementation formats it as `Y-m-d` instead of `H:i`.
-For predictable output, prefer passing string time values.
+For `min()` and `max()`, Pair formats `DateTime` bounds as `H:i` in the supplied time zone. Direct assignments to the two properties use the same format.
 
 See also: [Date](Date), [Datetime](Datetime), [FormControl](FormControl).

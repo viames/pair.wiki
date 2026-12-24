@@ -158,13 +158,13 @@ $app->setAdapter(AdapterKeys::PAYMENTS, $stripeGateway);
 
 ### `Application::adapter(string $name, ?string $expectedType = null): ?object`
 
-Returns a registered adapter or `null`. When `$expectedType` is provided, Pair verifies the adapter implements that contract.
+Returns a registered adapter or `null`. If a factory was registered through `$app->adapters()->setFactory()`, the first lookup builds the instance. When `$expectedType` is provided, Pair verifies the adapter implements that contract.
 
 ---
 
 ### `Application::hasAdapter(string $name): bool`
 
-Returns whether a capability has a registered adapter.
+Returns whether a capability has a registered instance or factory without creating a client. See [AdapterRegistry](AdapterRegistry).
 
 ---
 
@@ -354,6 +354,12 @@ $app->unsetState('filters');
 
 ---
 
+### `Application::getTimeZone(): \DateTimeZone`
+
+Returns the session time zone when available and valid. Otherwise Pair uses `BASE_TIMEZONE`, falling back to UTC if a minimal bootstrap has not defined that constant.
+
+---
+
 ## Persistent state (cookies)
 
 Persistent state is useful for “flash” values across redirects (messages, form errors, UI state, etc.).
@@ -366,7 +372,7 @@ Persistent state is useful for “flash” values across redirects (messages, fo
 Stores a value in a cookie for later retrieval.
 
 - Cookie lifetime: **30 days**
-- May throw an exception if `setcookie()` fails.
+- If `setcookie()` returns `false`, Pair throws `\Exception` with [`ErrorCodes::COOKIE_ERROR`](ErrorCodes). The current request retains the last accepted value. A rejected first write leaves the key unset.
 
 ```php
 $app = Application::getInstance();

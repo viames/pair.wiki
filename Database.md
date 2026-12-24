@@ -95,7 +95,7 @@ Supported result options:
 * `Database::RESULT_LIST`
   Array of scalar values from the first column.
 * `Database::RESULT`
-  First column of the first row.
+  First column of the first row, or `null` if there is no row.
 * `Database::COUNT`
   Integer count result.
 * `Database::DICTIONARY`
@@ -103,7 +103,7 @@ Supported result options:
 * `Database::COLLECTION`
   `Pair\Orm\Collection` of object rows.
 
-Current implementation detail: `load()` normalizes booleans, `null`, and `DateTime` values in bound parameters before execution.
+`load()`, `value()` and `iterateDictionary()` normalize bound booleans, `null` and both mutable and immutable PHP dates. Dates retain their time zone and use `Y-m-d H:i:s`.
 
 When [`Observability`](Observability) is enabled, database helpers emit `db.query` spans with safe metadata such as SQL operation, result mode, row count, and exception class. Pair does not put raw SQL parameters into span attributes.
 
@@ -132,7 +132,7 @@ $users = Database::load(
 ### `Database::value(string $query, array $params = []): string|int|float|null`
 
 Convenience helper for one scalar value.
-It wraps `load(..., Database::RESULT)` and normalizes PDO `false` to `null`.
+Both `value()` and `load(..., Database::RESULT)` return `null` for a missing row or SQL `NULL`. They preserve numeric zero and the empty string.
 
 Example:
 
@@ -183,7 +183,7 @@ For writes with `DateTime` objects or more complex value handling, prefer explic
 
 ### Legacy instance pattern: `setQuery()` + `loadObjectList()` + `loadCount()`
 
-Older Pair code sometimes stores the SQL on the `Database` instance first and then loads the result later.
+Older Pair code sometimes stores the SQL on the `Database` instance first and then loads the result later. Call `setQuery()` before `loadObjectList()` or `loadCount()`. Both methods reuse this statement until the next `setQuery()`. An intervening write or metadata lookup leaves it intact. Calling either reader without a staged statement raises `LogicException`.
 
 Example:
 

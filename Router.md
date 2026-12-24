@@ -281,6 +281,8 @@ With regex placeholders:
 Router::addRoute('/invoice/:id([0-9]+)', 'detail');
 ```
 
+Literal segments such as `0` retain their position. For `/reports/0/:id`, a request for `/reports/0/42` binds `id` to `42`.
+
 When placeholders are matched, Router stores values into named vars (`slug`, `id`) so `Router::get('id')` works.
 
 Example:
@@ -293,7 +295,8 @@ $invoiceId = Router::get('id'); // "1001"
 ## Route matching notes
 
 * custom routes are checked before standard parsing
-* module-level routes are prefixed with module path automatically
+* Module routes get their prefix before lookup, including routes declared after the first match. Only a complete leading segment counts. For module `report`, `/reports` becomes `/report/reports`, while `/report/preview` stays unchanged.
+* If a route file throws, its registrations are discarded, earlier routes remain available and the exception propagates.
 * URL prefixes `raw/` and `ajax/` are ignored in path matching
 
 Examples that can match the same custom rule:
@@ -371,7 +374,7 @@ Write/update route context:
 
 Route config and URLs:
 
-* `addRoute(string $path, string $action, ?string $module = null, ?bool $raw = false)`
+* `addRoute(string $path, string $action, ?string $module = null, ?bool $raw = false)` enables raw mode when the matching route sets `$raw` to true. A `/raw/` prefix also enables it independently.
 * `setDefaults(string $module, string $action): void`
 * `getDefaultUrl(): string`
 * `getUrl(): string`
