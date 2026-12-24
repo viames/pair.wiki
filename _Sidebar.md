@@ -27,6 +27,6 @@
 * [Logs](Logger) and [observability](Observability)
 * [PWA](PWA) and [push](PushDispatcher)
 * [Packages](InstallablePackage) and [distribution](Composer-Dist-Contents)
-* [Upgrade to v4](Upgrade-to-v4) and [quality checks](https://github.com/viames/pair/blob/4.5.0/docs/QUALITY.md)
+* [Upgrade to v4](Upgrade-to-v4) and [quality checks](https://github.com/viames/pair/blob/4.5.1/docs/QUALITY.md)
 
 [Browse the full reference](Home#navigation-tree)
